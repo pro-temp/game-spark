@@ -7,6 +7,13 @@
 - [pv](pv/README.md) 存放宣传片。复拍会直接引用游戏模块并覆盖写出文件，常规游戏验证无需重拍。改动游戏渲染接口时检查 [shoot.js](pv/work/shoot.js)、[battle.js](pv/ascension/battle.js) 和 [cinema.js](pv/ascension/cinema.js) 等调用方。
 - 迭代玩法、角色、特效或性能时可用 `$game-spark-iterate`。若当前工具没有加载本地技能，直接阅读[工作指引](.agents/skills/game-spark-iterate/SKILL.md)。
 
+## 视频和大厅发布
+
+- MP4、WebM 是本地成片。保留用户导出，不强制加入 Git，也不要通过清理忽略文件删除原片。源码、原画、封面、配乐和必要截图随项目提交。[视频目录](pv/README.md)列出首批附件和本地还原路径。
+- 需要发布视频时，在项目的 [GitHub Releases](https://github.com/pro-temp/game-spark/releases) 上传版本化附件。新标签基于不含成片的提交。确认附件下载、大小和 SHA-256 后，更新文档和[大厅](index.html)的 `href`。使用稳定的附件链接，避开重定向后会过期的临时网址。`data-local` 仅指向可选的本地副本。
+- 暂存后运行 `node tools/games.mjs check`，它会检查整个 Git 索引里的视频和文档链接。发布前用 `node tools/pages.mjs` 查看已提交的清单，确认只含大厅资源和游戏入口。发布步骤见[仓库说明](README.md#发布游戏大厅)。
+- 大厅交付需分别验证新克隆和保留原片的本机。线上检查打开大厅时不请求视频、两段预览可播放和拖动、关闭后停止传输、游戏可启动。更新视频通常只改附件和引用，常规发布不需要改写历史。
+
 ## 修改与交付
 
 - 沿输入、状态、渲染、持久化和调用方追踪实际契约。保留有意义的空值和现有错误恢复。只为可达的失败增加保护、回退、重试或锁，避免无依据的可选链、空值合并、`any` 和空的 `catch`。有后端时，鉴权、幂等和一致性由服务端落实，界面负责基础校验与反馈。

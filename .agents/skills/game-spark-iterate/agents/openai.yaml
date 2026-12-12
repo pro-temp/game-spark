@@ -1,4 +1,4 @@
 interface:
   display_name: "Game Spark 游戏迭代"
-  short_description: "在 Game Spark 中定位目标游戏，验证玩法、画面与离线交付"
+  short_description: "在 Game Spark 中迭代游戏，验证离线入口、网页大厅和视频预览"
   default_prompt: "用 $game-spark-iterate 修改 dead-rush 的游戏功能，并验证受影响的入口。"

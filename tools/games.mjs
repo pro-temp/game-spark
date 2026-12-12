@@ -56,12 +56,19 @@ async function check(ids) {
     }
   }
   const errors = []
+  if (exists('.git')) {
+    const { stdout } = await run('git', ['ls-files', '-z', '--', ':(icase)*.mp4', ':(icase)*.webm'], { cwd: root })
+    for (const path of stdout.split('\0').filter(Boolean)) {
+      errors.push(path + ' 已进入 Git 索引，请保留本地文件并改用 GitHub Releases。')
+    }
+  }
   let links = 0
   const lobby = read('index.html')
   for (const [, link] of lobby.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (link.startsWith('#') || link.startsWith('https://')) continue
     links++
-    if (!exists(link)) errors.push('游戏大厅找不到 ' + link)
+    if (/\.(mp4|webm)$/i.test(link)) errors.push('游戏大厅的视频链接应指向 Releases，当前为 ' + link)
+    else if (!exists(link)) errors.push('游戏大厅找不到 ' + link)
   }
   for (const [, image] of read('lobby/style.css').matchAll(/url\(([^)]+)\)/g)) {
     links++
@@ -89,7 +96,8 @@ async function check(ids) {
       if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) continue
       const path = relative(root, resolve(root, dirname(doc), decodeURIComponent(target)))
       links++
-      if (!exists(path)) errors.push(doc + ' 找不到链接目标 ' + address)
+      if (/\.(mp4|webm)$/i.test(path)) errors.push(doc + ' 请用 Releases 附件链接替代 ' + address)
+      else if (!exists(path)) errors.push(doc + ' 找不到链接目标 ' + address)
     }
   }
   // Use Node's own module parser without evaluating game code. Bound process

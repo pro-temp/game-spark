@@ -11,6 +11,10 @@ Thumbs.db
 .qa/
 dead-rush/screenshots/lan-*.png
 
+# Keep movie exports locally. Publish shareable copies on GitHub Releases.
+*.[mM][pP]4
+*.[wW][eE][bB][mM]
+
 # Intermediate files from the original trailer shoot
 pv/work/libs/
 pv/work/shoot/

@@ -50,7 +50,7 @@
           <p>左右走位，打爆补给桶，冲出重重尸潮。</p>
           <div class="actions">
             <a class="launch" href="dead-rush/index.html" aria-label="开始游戏 · 尸潮突围"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>开始游戏</a>
-            <a class="watch" href="pv/Dead-Rush-Ascension-720p.mp4" aria-label="观看尸潮突围预告片"><svg class="icon" aria-hidden="true"><use href="#video"/></svg>预告片</a>
+            <a class="watch" href="https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension-720p.mp4" data-local="pv/Dead-Rush-Ascension-720p.mp4" aria-label="观看尸潮突围预告片"><svg class="icon" aria-hidden="true"><use href="#video"/></svg>预告片</a>
           </div>
         </div>
       </article>
@@ -66,14 +66,18 @@
           <p>瞄准倍率门，用漫天弹雨轰倒对面城堡。</p>
           <div class="actions">
             <a class="launch" href="sky-salvo/index.html" aria-label="开始游戏 · 喵堡齐射"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>开始游戏</a>
-            <a class="watch" href="sky-salvo/screenshots/sky-salvo.mp4" aria-label="观看喵堡齐射实机演示"><svg class="icon" aria-hidden="true"><use href="#video"/></svg>实机演示</a>
+            <a class="watch" href="https://github.com/pro-temp/game-spark/releases/download/media-v1/sky-salvo.mp4" data-local="sky-salvo/screenshots/sky-salvo.mp4" aria-label="观看喵堡齐射实机演示"><svg class="icon" aria-hidden="true"><use href="#video"/></svg>实机演示</a>
           </div>
         </div>
       </article>
     </div>
   </main>
   <dialog id="cinema" aria-labelledby="film-name">
-    <div class="bar"><h2 id="film-name"></h2><form method="dialog"><button aria-label="关闭视频" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form></div>
+    <div class="bar">
+      <h2 id="film-name"></h2>
+      <a id="film-download" target="_blank" rel="noopener">下载视频</a>
+      <form method="dialog"><button aria-label="关闭视频" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form>
+    </div>
     <video controls playsinline preload="none"></video>
   </dialog>
   <dialog id="copy" aria-labelledby="copy-name">

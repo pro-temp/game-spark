@@ -2,7 +2,7 @@
 
 打开 [index.html](index.html) 即可离线游玩。点顶部的海图按钮可以切换关卡和模式。战役星级、纪录和偏好保存在当前浏览器的航海记录里。
 
-[31 秒有声实机片段](screenshots/sky-salvo.mp4)　[首关齐射](screenshots/volley.jpg)　[×50 弹雨](screenshots/storm.jpg)　[雪地王堡](screenshots/tundra.jpg)　[竖屏瞄准](screenshots/portrait.jpg)　[竖屏命中](screenshots/comet.jpg)
+[31 秒有声实机片段](https://github.com/pro-temp/game-spark/releases/download/media-v1/sky-salvo.mp4)　[首关齐射](screenshots/volley.jpg)　[×50 弹雨](screenshots/storm.jpg)　[雪地王堡](screenshots/tundra.jpg)　[竖屏瞄准](screenshots/portrait.jpg)　[竖屏命中](screenshots/comet.jpg)
 
 **想马上看弹雨**，进入第一关直接点「发射」。10 发连珠弹穿过 ×20，变成 200 发。想再多一点，进海图的「弹雨试射场」，先选钻地弹，点绿色 ×50 门后发射。等下一轮，保持高度和射程，改用流星弹。10 颗穿门后变成 500 颗，每颗再分成 3 颗，一轮共 1,500 发。
 

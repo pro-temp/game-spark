@@ -31,13 +31,13 @@
 | 5　赤鸾 · 第 6 波 | 威力 +30%，每局首次受到致命伤时恢复 50 生命并短暂无敌 | 焚天凰翼每秒派出火凤清扫桥面，恢复 5 生命 |
 | 6　夜冕 · 第 9 波 | 威力 +40%，两名影分身每 4 轮齐射协同攻击 | 永夜星蚀聚拢和减速近敌，分身加倍攻击，坍缩额外削去附近首领 8% 最大生命 |
 
-[高阶觉醒 PV](../pv/Dead-Rush-Ascension-720p.mp4)　[高阶角色开大](screenshots/champions.jpg)　[解锁画面](screenshots/unlock-proof.jpg)　[手机试用](screenshots/champion-trial.jpg)　[六人阵容](screenshots/six-heroes.jpg)
+[高阶觉醒 PV](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension-720p.mp4)　[高阶角色开大](screenshots/champions.jpg)　[解锁画面](screenshots/unlock-proof.jpg)　[手机试用](screenshots/champion-trial.jpg)　[六人阵容](screenshots/six-heroes.jpg)
 
 六人的技能基础时长都是 5 秒。获得「超频引擎」后延长到 7 秒。按暂停可以查看这局角色的技能和当前强化。
 
 进「武器试射场」就能直接开大。立绘会从角色对面切入，约 1.5 秒后退场。开大时仍可左右移动，靠近立绘时它会淡出。关闭暂停菜单里的「震动」可同时停用镜头冲击和立绘滑动。
 
-[开大实机短片（静音）](screenshots/ultimate-showcase.webm)　[三人开大](screenshots/ultimates.jpg)　[竖屏试射](screenshots/ultimate-touch.jpg)　[满火力首领战](screenshots/ultimate-boss.jpg)
+[开大实机短片（静音）](https://github.com/pro-temp/game-spark/releases/download/media-v1/ultimate-showcase.webm)　[三人开大](screenshots/ultimates.jpg)　[竖屏试射](screenshots/ultimate-touch.jpg)　[满火力首领战](screenshots/ultimate-boss.jpg)
 
 [原三人阵容](screenshots/hero-select.jpg)　[极寒封锁](screenshots/frost.jpg)　[反震壁垒](screenshots/guard.jpg)　[首领格挡](screenshots/deflect.jpg)
 

@@ -1,13 +1,24 @@
 const cinema = document.querySelector('#cinema')
 const film = cinema.querySelector('video')
 const title = cinema.querySelector('#film-name')
+const download = cinema.querySelector('#film-download')
 for (const preview of document.querySelectorAll('.watch')) {
   preview.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !cinema.showModal) return
     event.preventDefault()
     const game = preview.closest('article').querySelector('h2').textContent
     title.textContent = game + ' · ' + preview.textContent
-    film.src = preview.href
+    download.href = preview.href
+    const remote = document.createElement('source')
+    remote.src = preview.href
+    remote.onerror = () => { title.textContent = game + ' · 视频暂时无法播放' }
+    // A local export is optional. A fresh clone can still play the release.
+    if (location.protocol === 'file:' && preview.dataset.local) {
+      const local = document.createElement('source')
+      local.src = preview.dataset.local
+      film.append(local)
+    }
+    film.append(remote)
     cinema.showModal()
     film.play().catch(error => {
       // The browser can require a tap on the native play control.
@@ -19,7 +30,7 @@ for (const preview of document.querySelectorAll('.watch')) {
 }
 cinema.addEventListener('close', () => {
   film.pause()
-  film.removeAttribute('src')
+  film.replaceChildren()
   film.load()
 })
 for (const dialog of document.querySelectorAll('dialog')) {

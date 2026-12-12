@@ -9,8 +9,12 @@ const cwd = fileURLToPath(new URL('../', import.meta.url))
 const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 const source = git('rev-parse', 'HEAD')
 const html = git('show', source + ':index.html')
-const media = [...html.matchAll(/href="([^"]+\.(?:html|mp4))"/g)].map(match => match[1])
-const paths = ['.nojekyll', 'index.html', 'lobby', ...media]
+// The movies are Release assets. Only local game entry points belong to Pages.
+const games = [...html.matchAll(/href="([^":]+\.html)"/g)].map(match => match[1])
+const paths = ['.nojekyll', 'index.html', 'lobby', ...games]
+const tracked = git('ls-tree', '-r', '--name-only', source).split('\n')
+const movies = tracked.filter(path => /\.(mp4|webm)$/i.test(path))
+if (movies.length) throw new Error('请先将视频移至 Releases 并取消 Git 跟踪。\n' + movies.join('\n'))
 
 function siteTree() {
   const temp = mkdtempSync(join(tmpdir(), 'game-spark-pages-'))

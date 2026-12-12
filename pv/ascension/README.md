@@ -1,6 +1,6 @@
 # 尸潮突围 · 高阶觉醒
 
-[1080p 成片](../Dead-Rush-Ascension.mp4)　[720p 分享版](../Dead-Rush-Ascension-720p.mp4)　[画面预览](preview.jpg)　[三人同框](../Dead-Rush-Ascension.jpg)　[立体声混音母带](soundtrack.wav)
+[1080p 成片](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension.mp4)　[720p 分享版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension-720p.mp4)　[画面预览](preview.jpg)　[三人同框](../Dead-Rush-Ascension.jpg)　[立体声混音母带](soundtrack.wav)
 
 总时长 30.4 秒，60 fps，共 1,824 帧。两个版本均使用 H.264 视频和 48 kHz 立体声 AAC。影片单独保存，离线游戏无需加载视频。
 

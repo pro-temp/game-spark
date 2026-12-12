@@ -153,6 +153,7 @@ dialog::backdrop { background: #02040be0; backdrop-filter: blur(9px) }
 body:has(dialog[open]) { overflow: hidden }
 .bar { padding: 9px 13px 9px 20px }
 .bar h2 { font-size: 17px }
+#film-download { margin-left: auto; padding: 10px; font-size: 14px; white-space: nowrap; color: var(--gold) }
 .bar button { justify-content: center; border-radius: 50%; width: 42px; height: 42px }
 video { display: block; width: 100%; max-height: calc(92svh - 62px); aspect-ratio: 16/9; background: black }
 #copy { width: min(90vw,438px) }
