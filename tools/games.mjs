@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lobbyFiles } from './lobby.mjs'
+import { inspectIndex } from './asset-policy.mjs'
 
 const run = promisify(execFile)
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -42,8 +43,9 @@ function* files(dir, recursive) {
 }
 
 async function check(ids) {
-  const docs = ['README.md', 'AGENTS.md', '.agents/skills/game-spark-iterate/SKILL.md']
-  const scripts = ['tools/games.mjs', 'tools/lobby.mjs', 'tools/pages.mjs', 'lobby/lobby.js']
+  const docs = ['README.md', 'AGENTS.md', 'docs/assets.md', '.agents/skills/game-spark-iterate/SKILL.md']
+  const scripts = [...files('tools', false)].filter(path => path.endsWith('.mjs'))
+  scripts.push('lobby/lobby.js')
   const generated = new Set(discover().filter(id => exists(id + '/src/game.html') &&
     inspect(id).scripts.includes('build')).map(id => id + '/index.html'))
   // PV is a companion project. Keep generated frame trees and local
@@ -59,14 +61,7 @@ async function check(ids) {
     }
   }
   const errors = []
-  if (exists('.git')) {
-    const { stdout } = await run('git', ['ls-files', '-z', '--', ':(icase)*.mp4', ':(icase)*.webm', ...generated], { cwd: root })
-    for (const path of stdout.split('\0').filter(Boolean)) {
-      errors.push(path + ' 已进入 Git 索引。' + (generated.has(path)
-        ? '请保留本地构建产物，发布时由 Actions 重新构建。'
-        : '请保留本地视频并改用 GitHub Releases。'))
-    }
-  }
+  if (exists('.git')) errors.push(...inspectIndex().errors)
   let links = 0
   for (const link of lobbyFiles()) {
     links++

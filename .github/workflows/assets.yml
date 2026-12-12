@@ -1,0 +1,29 @@
+name: 素材检查
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: 检查仓库、单文件预算和重复素材
+        run: node tools/games.mjs check
+      - name: 安装项目锁定的 sharp
+        run: npm --prefix dead-rush ci --ignore-scripts --no-audit --no-fund
+      - name: 检查历史大文件、无损原画与重复像素
+        run: node tools/assets.mjs check --history

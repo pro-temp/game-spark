@@ -50,6 +50,12 @@ node tools/pages.mjs
 
 原画和音频母带分别采用无损 WebP 和 FLAC。图像要保留透明像素的颜色，配乐导出会核对解码后的采样。游戏单文件、录像和临时渲染文件保留在本地。成片存放于 [GitHub Releases](https://github.com/pro-temp/game-spark/releases)，详见[视频目录](pv/README.md)。
 
+## 素材检查
+
+首次克隆后按[素材入库说明](docs/assets.md)开启本地提交钩子。原画上限 3 MiB，大厅展示图 384 KiB，其他图片 1 MiB，单个文件总上限 5 MiB。原画导入后一起暂存图片和校验表，运行 `node tools/assets.mjs check` 验证无损编码、像素一致性和重复素材。
+
+分支推送和 PR 都会运行[素材检查](https://github.com/pro-temp/game-spark/actions/workflows/assets.yml)。`main` 保持可直接推送，手动发布时会再次检查完整历史和素材。失败会阻止构建与部署，已上线版本不受影响。
+
 ## 再加一款游戏
 
 新建独立子目录，写明游玩入口、构建步骤和验证方法。工具会识别包含 `index.html`、`src/game.html` 或同时有 `src/` 和 `package.json` 的游戏目录。已有两款游戏将生成的 `/index.html` 写入各自的 `.gitignore`。
@@ -62,7 +68,7 @@ node tools/pages.mjs
 
 1. 完成本地检查和试玩，将源码推送到 `main`。
 2. 打开 [Actions → 发布游戏大厅](https://github.com/pro-temp/game-spark/actions/workflows/pages.yml)，点 **Run workflow**，选择 `main` 并运行。
-3. [工作流](.github/workflows/pages.yml)安装锁定的依赖、构建两款游戏，按[大厅引用](tools/lobby.mjs)收集网页文件。构建成功后才会部署到 Pages。无需维护 `gh-pages` 分支。
+3. [工作流](.github/workflows/pages.yml)先运行[素材检查](.github/workflows/assets.yml)。通过后安装锁定的依赖、构建两款游戏，按[大厅引用](tools/lobby.mjs)收集网页文件，再部署到 Pages。无需维护 `gh-pages` 分支。
 4. 部署成功后，用未登录的浏览器验证游戏、预览和下载。对照构建日志中「收集网页文件并输出 SHA-256」的校验值，断网后打开下载的文件确认可以游玩。
 
 ```powershell

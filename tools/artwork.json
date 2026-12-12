@@ -1,0 +1,296 @@
+{
+  "dead-rush/assets/boss-2.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "ed06c4e0fd949769278b86ea69c579bf47782a7484794c1d6b5e641093312846"
+  },
+  "dead-rush/assets/boss-3.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "37e0b77854d45ce33e655925b9bff8597f14f7926a8eaca8e67ab737e87cfd62"
+  },
+  "dead-rush/assets/boss-4.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "caee9d7758f7c5358b88fbe495a4080e0537f28529b2e966b9cc5dbd12d8ce45"
+  },
+  "dead-rush/assets/boss-5.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "f2fbcfafc2abe64ed617fdd4ca67ebb0de77a3253366c8e822f1c29fd32e7617"
+  },
+  "dead-rush/assets/boss-6.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "8b057feba7aad0482e4507c9c4e04607be1ff651ae939c3cb51fd211ca34490d"
+  },
+  "dead-rush/assets/champions.webp": {
+    "width": 2172,
+    "height": 724,
+    "alpha": false,
+    "rgbaSha256": "9bb50a3df621a80e7db1870f423c61c21d8199a5ebbbf7ee840184d058260809"
+  },
+  "dead-rush/assets/eclipse.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "1d643b1b7627189a4e33d7a507a12c6c8a7bdd1a4d391eaf4fc78001944626ad"
+  },
+  "dead-rush/assets/elite.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "ea131fc5da9a7ca73a1e003a68f766a2808a6923a5f4603ebed87be14de572b0"
+  },
+  "dead-rush/assets/frost.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "836d0be237de56fabe1698cfe7e113a22b88052935776fb48b0ade7d434e0b90"
+  },
+  "dead-rush/assets/guard.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "9acdce8644ca0d977c0b8287b23449a9dc2eca7d299fb623293faf6b649376c0"
+  },
+  "dead-rush/assets/heroes.webp": {
+    "width": 2172,
+    "height": 724,
+    "alpha": false,
+    "rgbaSha256": "4090140c9d449d735ba432bba88ff665479f8a6e938411382eb43f957df18b09"
+  },
+  "dead-rush/assets/infected.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "42af4a343b6e473947eadac590d90dd6d2b5fa546add12f23f17b4d0fe3d610d"
+  },
+  "dead-rush/assets/logo.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "abe49c62bb2efc9b9a32d19657fc268da904d50261e0b37a4441d291520b5efa"
+  },
+  "dead-rush/assets/mutant.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "92c0922f4b7b6afd5ba4fd68bfc616e19064015bc813b72bff856e6ac1ad4524"
+  },
+  "dead-rush/assets/phoenix.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "a88aa3ea33483617caf116fc2b8f607f5519d785c0e5d05bd5d235a7f8188ae2"
+  },
+  "dead-rush/assets/poster-eclipse.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "beaad070c23c94ac7fc60e0b3d170a14ac8abf2084153b8d898bc2dafe612920"
+  },
+  "dead-rush/assets/poster-frost.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "faa5ae84279987e9252628de0d11d6ef5b3b9886e9550f89d18ee9e70e7a75c1"
+  },
+  "dead-rush/assets/poster-guard.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "8d95c1c6cc00d764f1110d5c00ec7bcd6da3d8bcefad8f0231804e66f434a897"
+  },
+  "dead-rush/assets/poster-phoenix.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "08c7a63513b2318ca7f17db372e22dae0871735b1e4179457b8bd83c607f0212"
+  },
+  "dead-rush/assets/poster-volt.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "5f3e3ed30615b2f8fc990f4bcfa42c8f94f5681bf922545e61929be183761f45"
+  },
+  "dead-rush/assets/poster.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "cad4f0def62b7a4de8f1b17f441db6dc9f70a9fc2c1cc7a8001fb78ac00c5ad1"
+  },
+  "dead-rush/assets/road.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "0d1faf9a69e9fb1888d2b89132abb08ef973c724d4f6cb17e25d5f0887e2a5eb"
+  },
+  "dead-rush/assets/ruins.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "c80d0ad02bcf03ee5fcbe5f4adb547c3cfa287258c1fb84e17bb1038c30e29a0"
+  },
+  "dead-rush/assets/soldier.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "e7bd7d82929ee86cc1ce8b02ab3cb274d4723229d56107970c1ffccaafb80b84"
+  },
+  "dead-rush/assets/ult-assault.webp": {
+    "width": 1199,
+    "height": 1312,
+    "alpha": true,
+    "rgbaSha256": "effd456698fc0f25422a917eee573d3ccb2d78dd153d76b4c3f9741f3ea94773"
+  },
+  "dead-rush/assets/ult-eclipse.webp": {
+    "width": 1190,
+    "height": 1322,
+    "alpha": true,
+    "rgbaSha256": "4a2cbe61d527e9cc9a14bbb1d78047734aaba91e33e8ff2497a5c14c11885e96"
+  },
+  "dead-rush/assets/ult-frost.webp": {
+    "width": 1206,
+    "height": 1304,
+    "alpha": true,
+    "rgbaSha256": "5bba16b4d9f50823599d6aa4f8885c53ac4fdc78e1210cfc014aa4c2510ae654"
+  },
+  "dead-rush/assets/ult-guard.webp": {
+    "width": 1187,
+    "height": 1326,
+    "alpha": true,
+    "rgbaSha256": "5a21d6b55fcac6cabe26eb661d7f068df3f91a207ba220b19aced747d54e8e38"
+  },
+  "dead-rush/assets/ult-phoenix.webp": {
+    "width": 1312,
+    "height": 1199,
+    "alpha": true,
+    "rgbaSha256": "f26a2992b9d9503705ae9c761d5ff9fd729bb4a91025141eb7e07660f5de4953"
+  },
+  "dead-rush/assets/ult-volt.webp": {
+    "width": 1209,
+    "height": 1300,
+    "alpha": true,
+    "rgbaSha256": "dd917308f990f4b995430858ee12341cb53250e4f94c088b932ec6c27d02de35"
+  },
+  "dead-rush/assets/volt.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "ba8335f3fa0e34612693c62a8051ffd36872c185aefc8d4403bc75023328070c"
+  },
+  "pv/ascension/assets/eclipse-front.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "4591f373b60115ad402e6f38f19e22ae1626e89a86f977458ee64c993e9db95a"
+  },
+  "pv/ascension/assets/eclipse-head.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "812bb3a7c33e851c66cb7b9e1088e60809a007b389726bccb1ed28c578b99ab4"
+  },
+  "pv/ascension/assets/phoenix-front.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "1dde797490e3089ac7f90aeb733d1380acf0daac354fe92a55511d19920faada"
+  },
+  "pv/ascension/assets/phoenix-head.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "270cd82606d86a83f2ed49855b4dffc600bb2344f6e73a4f7c33bc134a068c93"
+  },
+  "pv/ascension/assets/volt-front.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "aa75106c689fa7c5767af6260b71bb8fff5867e6fe5ef733a156f6bcbb00141f"
+  },
+  "pv/ascension/assets/volt-head.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "3e1761de539568c012d87c9d36c1c3542260af8aa53add3fc730c6ffe4273065"
+  },
+  "sky-salvo/assets/aurora.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "5c73e6a14123b634b27714e73fa386c05e4959b6177a4cb8a3e135e35730b325"
+  },
+  "sky-salvo/assets/autumn.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "5844fad8565e839a63c396d9dd7b08cef6133ef272d281ff67713d937a33ea2e"
+  },
+  "sky-salvo/assets/azure.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "8852118e2840e91a0266dc7d5c53ea88599f07c1900b3c80eb53507934b3b032"
+  },
+  "sky-salvo/assets/cliffs.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "8b86e33d263eb414d0a75b4799d7939f04eadb30a9db328233f1188c001f305e"
+  },
+  "sky-salvo/assets/honey.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "88cc8feb9cb0581f21f567fa800c13960e5530af1df8cd3ef498bf5efd4942e6"
+  },
+  "sky-salvo/assets/keeps.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "ac8e67b739bc8bfcd425121735eca99cf001814fefb79407a5f82b078c1ea6ad"
+  },
+  "sky-salvo/assets/moods.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "12d74627783ae5a7b1df5e814d268622cb169474e956a60b9adbbe26546fe8a3"
+  },
+  "sky-salvo/assets/relics.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "e7ed30c6472811f11eedce052d87801b4b75239d5a6ad3d6c6f54860e34a81c1"
+  },
+  "sky-salvo/assets/royals.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "7bf7fed7a4f64ce9565241860091de2b0fcfe8e52d0f12eda05d6f86a5c8ca0f"
+  },
+  "sky-salvo/assets/skippers.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "9487f8da809fdb6e2052905076fa60717d64d5ebac9ff8fad15aad8122e9d6a7"
+  },
+  "sky-salvo/assets/skylines.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": false,
+    "rgbaSha256": "7867b6257d76cb8717e6754ea56fd05c2847b57d058ef19c79c2603289ff7245"
+  },
+  "sky-salvo/assets/tundra.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "82804d69bab819a2cdfcdeb012bd8128359bb7ba1c4279cb2eb0d6b1fdb0c192"
+  }
+}

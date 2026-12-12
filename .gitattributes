@@ -3,3 +3,4 @@
 *.jpg binary
 *.webp binary
 *.flac binary
+.githooks/* text eol=lf
