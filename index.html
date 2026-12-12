@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d0e14">
+  <meta name="description" content="Game Spark 游戏大厅，在线玩《尸潮突围》和《喵堡齐射》。支持电脑和手机，打开即玩。">
+  <title>Game Spark · 游戏大厅</title>
+  <link rel="icon" href="lobby/spark.svg">
+  <link rel="stylesheet" href="lobby/style.css">
+  <script src="lobby/lobby.js" defer></script>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 13.7a4.6 4.6 0 0 0 6.5.2l4-4a4.6 4.6 0 1 0-6.5-6.5l-2.2 2.2M14 10.3a4.6 4.6 0 0 0-6.5-.2l-4 4a4.6 4.6 0 0 0 6.5 6.5l2.2-2.2"/></symbol>
+    <symbol id="gamepad" viewBox="0 0 24 24"><path d="M7 5h10c2.7 0 3.8 2.3 4.3 5.2l1 6.2c.5 3.4-2.5 4.5-4.4 2.6l-3-3H9.1l-3 3c-1.9 1.9-4.9.8-4.4-2.6l1-6.2C3.2 7.3 4.3 5 7 5Z"/><path d="M6 10.5h4m-2-2v4m7-1h.1m2.3-2.2h.1"/></symbol>
+    <symbol id="video" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4a1 1 0 0 1 1.6-.9L21 11.2a1 1 0 0 1 0 1.6L7.6 20.9A1 1 0 0 1 6 20Z" stroke="none"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11c0 1.1-.9 2-2 2H5a2 2 0 0 1-2-2V5c0-1.1.9-2 2-2zM8 3v6h7V3M7 21v-7h10v7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap mast">
+      <div class="brand" aria-label="Game Spark">
+        <img src="lobby/spark.svg" alt="" width="44" height="40">
+        <span>GAME<span>SPARK</span></span>
+      </div>
+      <nav aria-label="分享和源码">
+        <button type="button" id="share" title="复制游戏大厅链接" aria-label="复制游戏大厅链接" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#link"/></svg><span>复制链接</span>
+        </button>
+        <a class="github" href="https://github.com/pro-temp/game-spark" aria-label="GitHub 源码" title="GitHub 源码" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.6.1.8-.25.8-.57v-2.2c-3.26.69-3.95-1.37-3.95-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.08-.7.08-.7 1.19.08 1.81 1.21 1.81 1.21 1.04 1.8 2.74 1.28 3.4.98.11-.75.41-1.28.74-1.57-2.6-.3-5.32-1.29-5.32-5.78 0-1.28.45-2.33 1.2-3.15-.12-.3-.52-1.49.11-3.1 0 0 .98-.31 3.2 1.21a11.3 11.3 0 0 1 5.86 0c2.23-1.52 3.2-1.21 3.2-1.21.64 1.61.24 2.8.12 3.1.75.82 1.2 1.87 1.2 3.15 0 4.5-2.74 5.47-5.35 5.76.42.36.79 1.07.79 2.17v3.2c0 .32.21.69.81.57A11.6 11.6 0 0 0 12 .7Z"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>选择游戏</h1>
+      <span class="save"><svg class="icon" aria-hidden="true"><use href="#save"/></svg>进度保存在当前浏览器</span>
+    </div>
+    <div class="games">
+      <article class="game dead">
+        <div class="art" aria-hidden="true"></div>
+        <span class="mode"><svg class="icon" aria-hidden="true"><use href="#gamepad"/></svg>单人</span>
+        <div class="details">
+          <div class="en" lang="en">DEAD RUSH</div>
+          <h2>尸潮突围</h2>
+          <p>左右走位，打爆补给桶，冲出重重尸潮。</p>
+          <div class="actions">
+            <a class="launch" href="dead-rush/index.html" aria-label="开始游戏 · 尸潮突围"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>开始游戏</a>
+            <a class="watch" href="pv/Dead-Rush-Ascension-720p.mp4" aria-label="观看尸潮突围预告片"><svg class="icon" aria-hidden="true"><use href="#video"/></svg>预告片</a>
+          </div>
+        </div>
+      </article>
+      <article class="game sky">
+        <div class="art" aria-hidden="true">
+          <div class="keep left"></div><div class="keep right"></div>
+          <div class="crew"></div>
+        </div>
+        <span class="mode"><svg class="icon" aria-hidden="true"><use href="#gamepad"/></svg>单人 / 双人轮流</span>
+        <div class="details">
+          <div class="en" lang="en">SKY SALVO</div>
+          <h2>喵堡齐射</h2>
+          <p>瞄准倍率门，用漫天弹雨轰倒对面城堡。</p>
+          <div class="actions">
+            <a class="launch" href="sky-salvo/index.html" aria-label="开始游戏 · 喵堡齐射"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>开始游戏</a>
+            <a class="watch" href="sky-salvo/screenshots/sky-salvo.mp4" aria-label="观看喵堡齐射实机演示"><svg class="icon" aria-hidden="true"><use href="#video"/></svg>实机演示</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+  <dialog id="cinema" aria-labelledby="film-name">
+    <div class="bar"><h2 id="film-name"></h2><form method="dialog"><button aria-label="关闭视频" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form></div>
+    <video controls playsinline preload="none"></video>
+  </dialog>
+  <dialog id="copy" aria-labelledby="copy-name">
+    <div class="bar"><h2 id="copy-name">复制游戏大厅链接</h2><form method="dialog"><button aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></form></div>
+    <input aria-label="游戏大厅链接" readonly>
+  </dialog>
+  <div class="notice" role="status"></div>
+</body>
+</html>

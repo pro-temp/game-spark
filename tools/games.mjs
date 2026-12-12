@@ -42,7 +42,7 @@ function* files(dir, recursive) {
 
 async function check(ids) {
   const docs = ['README.md', 'AGENTS.md', '.agents/skills/game-spark-iterate/SKILL.md']
-  const scripts = ['tools/games.mjs']
+  const scripts = ['tools/games.mjs', 'tools/pages.mjs', 'lobby/lobby.js']
   // PV is a companion project. Keep generated frame trees and local
   // dependencies out of the inventory even after an offline render.
   if (exists('pv/README.md')) {
@@ -57,6 +57,16 @@ async function check(ids) {
   }
   const errors = []
   let links = 0
+  const lobby = read('index.html')
+  for (const [, link] of lobby.matchAll(/(?:href|src)="([^"]+)"/g)) {
+    if (link.startsWith('#') || link.startsWith('https://')) continue
+    links++
+    if (!exists(link)) errors.push('游戏大厅找不到 ' + link)
+  }
+  for (const [, image] of read('lobby/style.css').matchAll(/url\(([^)]+)\)/g)) {
+    links++
+    if (!exists('lobby/' + image)) errors.push('游戏大厅找不到封面 ' + image)
+  }
   for (const id of ids) {
     const game = inspect(id)
     const html = game.entry && statSync(join(root, game.entry))

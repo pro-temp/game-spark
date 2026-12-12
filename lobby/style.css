@@ -1,0 +1,228 @@
+:root {
+  color-scheme: dark;
+  --gold: #ffcb45;
+  --fg: #f7f8fc;
+  --soft: #a6a8b6;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  background: #0d0e14;
+  color: var(--fg);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  min-height: 100svh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 12% 46%, #ff7e2414, transparent 39%),
+    radial-gradient(ellipse at 90% 42%, #2f94ff18, transparent 45%),
+    radial-gradient(circle at 1px 1px, #d8dbff0c 1px, transparent 1.3px) 50% 50% / 20px 20px;
+}
+button, a {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid white; outline-offset: 4px }
+h1,h2,p { margin: 0 }
+.symbols { position: absolute }
+.icon { width: 1.25em; height: 1.25em; stroke: currentColor; stroke-width: 1.9; fill: none; stroke-linejoin: round; stroke-linecap: round }
+.wrap { width: min(1160px, 89vw); margin-inline: auto }
+header { background: #0d0e14c9; border-bottom: 1px solid #ffffff12 }
+.mast, .heading, .bar, nav, .brand, .save, .mode, .actions, h1, a, button { display: flex; align-items: center }
+.mast, .heading, .bar { justify-content: space-between }
+.mast { min-height: 82px }
+.brand { gap: 7px; letter-spacing: -1.4px; font: 1000 26px/1 "Arial Black", "Segoe UI", Arial, sans-serif }
+.brand > span { transform: skew(-10deg) scaleX(1.04); transform-origin: left; -webkit-text-stroke: .7px }
+.brand span span { color: var(--gold); margin-left: 4px }
+nav { gap: 18px }
+nav > * { color: #dddfe9; font-size: 14px; justify-content: center; height: 40px; gap: 8px; font-weight: 600 }
+#share { background: #ffffff09; border: 1px solid #ffffff20; border-radius: 10px; padding-inline: 15px }
+.github { width: 36px }
+main { padding-block: clamp(42px, 7vh, 96px) 36px }
+.heading { margin-bottom: clamp(22px, 3.6vh, 38px) }
+h1 { font-size: clamp(28px, 2.7vw, 40px); font-weight: 900; line-height: 1.3; letter-spacing: .025em }
+h1::after {
+  content:"";
+  width: .16em;
+  height: .73em;
+  margin-left: .45em;
+  transform: skewX(-20deg);
+  background: var(--gold);
+  box-shadow: .26em 0 #ffcb4599, .52em 0 #ffcb4544;
+}
+.save { gap: 8px; font-size: 14px; color: var(--soft) }
+.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px,2vw,30px) }
+.game {
+  --space: clamp(24px, 2.8vw, 40px);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(450px, min(44vw, 66svh), 585px);
+  isolation: isolate;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 14px 35px #0004;
+  transition: transform .26s ease, box-shadow .3s ease;
+}
+.game::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 1px solid #ffffff2b;
+  transition: border-color .2s;
+}
+.art { position: absolute; z-index: -2; inset: 0; transition: transform .6s cubic-bezier(.2,.7,.2,1) }
+.dead { --accent: #ffb749; --base: #201611; background: var(--base) }
+.dead .art { background: url(dead-rush.webp) right top / auto 93% no-repeat }
+.sky { --accent: #61e2ff; --base: #091e35; background: var(--base) }
+.sky .art { background: url(sky.webp) center top / auto 100% no-repeat }
+.game::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(0deg, var(--base) 15%, transparent 65%),
+              linear-gradient(28deg,#080a0ff0 5%,transparent 61%);
+}
+.sky .crew {
+  position: absolute;
+  width: 86%;
+  aspect-ratio: 2;
+  top: 11%;
+  left: 7%;
+  transform: rotate(-5deg);
+  background: url(captains.webp) center/contain no-repeat;
+  filter: drop-shadow(0 8px 14px #123d7655);
+}
+.keep { position: absolute; top: 36%; width: 34%; aspect-ratio: 1; background: url(castles.webp) 0 50%/200% no-repeat }
+.keep.left { left: -13%; transform: rotate(11deg) }
+.keep.right { right: -13%; background-position-x: 100%; transform: rotate(-11deg) }
+.mode {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  padding: 7px 12px;
+  gap: 7px;
+  line-height: 1.3;
+  font-size: 13px;
+  font-weight: 600;
+  color: white;
+  border: 1px solid #ffffff30;
+  background: #080c16a8;
+  border-radius: 20px;
+  backdrop-filter: blur(12px);
+}
+.mode svg { width: 18px; height: 18px }
+.details { width: 100%; padding: var(--space); text-shadow: 0 2px 14px #0007 }
+.en { color: var(--accent); font: 900 14px/1.3 "Segoe UI", Arial, sans-serif; letter-spacing: .19em; transform: skew(-8deg) }
+h2 { line-height: 1.2 }
+.details h2 {
+  margin: 7px 0 10px;
+  font-size: clamp(40px,3.9vw,56px);
+  font-weight: 1000;
+  letter-spacing: .03em;
+  transform: skew(-8deg);
+  transform-origin: bottom left;
+  -webkit-text-stroke: .03em;
+}
+.details p { color: #e1e2e9; line-height: 1.65; font-size: clamp(14px,1.1vw,16px); text-wrap: pretty }
+.actions { gap: 14px; margin-top: clamp(22px,3.6vh,34px); text-shadow: none }
+.actions a { justify-content: center; min-height: 54px; border-radius: 13px; font-weight: 750; gap: 8px; transition: background .2s, color .2s }
+.launch { flex: 1; font-size: 17px; color: #10131a; background: var(--accent) }
+.launch::after { content: ""; position: absolute; inset: 0; border-radius: 24px }
+.watch { position: relative; font-size: 15px; background: #ffffff0e; border: 1px solid #ffffff42; min-width: max(31%,128px) }
+@media (hover:hover) {
+  nav > :hover { color: var(--gold) }
+  #share:hover { border-color: #ffffff50 }
+  .game:hover { transform: translateY(-4px); box-shadow: 0 20px 48px #0007 }
+  .game:hover::after { border-color: var(--accent) }
+  .game:hover .art { transform: scale(1.045) }
+  .launch:hover { background: color-mix(in srgb,var(--accent) 80%,white) }
+  .watch:hover, .bar button:hover { background: #ffffff27 }
+}
+dialog { padding: 0; border: 1px solid #ffffff28; border-radius: 18px; background: #181922; color: white; width: min(94vw,1024px); box-shadow: 0 30px 80px #0009 }
+dialog::backdrop { background: #02040be0; backdrop-filter: blur(9px) }
+body:has(dialog[open]) { overflow: hidden }
+.bar { padding: 9px 13px 9px 20px }
+.bar h2 { font-size: 17px }
+.bar button { justify-content: center; border-radius: 50%; width: 42px; height: 42px }
+video { display: block; width: 100%; max-height: calc(92svh - 62px); aspect-ratio: 16/9; background: black }
+#copy { width: min(90vw,438px) }
+#copy input { width: calc(100% - 40px); margin: 4px 20px 22px; background: #0d0e14; border: 1px solid #ffffff30; border-radius: 6px; font-size: 16px; padding: 10px }
+.notice:not(:empty) { pointer-events: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: max(26px,env(safe-area-inset-bottom)); padding: 11px 18px; border-radius: 10px; background: #fafdff; color: #10131a; font-size: 14px; font-weight: 700; box-shadow: 0 8px 28px #0007; white-space: nowrap }
+@media (max-width:1000px) {
+  .wrap { width: 92vw }
+  .mast { min-height: 72px }
+  .game { --space: 23px; min-height: 440px }
+  .actions { gap: 10px }
+  .actions a { min-height: 48px; font-size: 15px }
+  .watch { min-width: 115px }
+  .mode { top: 16px; left: 16px }
+  .sky .crew { width: 96%; left: 2%; top: 14% }
+}
+@media (max-width:740px) {
+  .wrap { width: min(91vw,535px) }
+  main { padding-block: 27px 20px }
+  .mast { min-height: 64px }
+  .brand { font-size: 20px; gap: 5px }
+  .brand img { width: 34px; height: 31px }
+  nav { gap: 12px }
+  #share { padding-inline: 10px; font-size: 13px; height: 36px; gap: 6px }
+  .github { width: 30px }
+  .github svg { width: 22px }
+  .heading { margin-bottom: 17px }
+  .save { gap: 5px; font-size: 12px }
+  h1 { font-size: 24px }
+  .games { grid-template-columns: 1fr }
+  .game { --space: clamp(18px,5vw,28px); min-height: clamp(330px,85vw,448px); border-radius: 19px }
+  .mode { top: 14px; left: 14px; font-size: 12px; padding: 5px 9px }
+  .mode svg { width: 16px }
+  .sky .crew { width: 80%; left: 10%; top: 12% }
+  .details h2 { font-size: clamp(33px,8vw,42px); margin: 4px 0 7px }
+  .en { font-size: 12px }
+  .details p { font-size: 13px }
+  .actions { margin-top: 17px }
+  .actions a { border-radius: 11px; min-height: 45px }
+}
+@media (max-width:380px) {
+  #share span { display: none }
+  .save { font-size: 11px }
+  .watch { min-width: 100px }
+  .actions a { font-size: 14px }
+  .details p { font-size: 12px }
+}
+@media (max-height:520px) and (min-width:600px) {
+  .wrap { width: min(92vw,1050px) }
+  .mast { min-height: 50px }
+  .brand { font-size: 18px }
+  .brand img { width: 32px; height: 30px }
+  #share { height: 32px; font-size: 13px }
+  main { padding-block: 14px }
+  .heading { margin-bottom: 12px }
+  .save { font-size: 12px }
+  h1 { font-size: 21px }
+  .games { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px }
+  .game { min-height: clamp(240px,100svh - 120px,370px); --space: 15px; border-radius: 16px }
+  .mode { top: 10px; left: 10px; font-size: 11px; padding: 4px 8px }
+  .mode svg { width: 15px; height: 14px }
+  .sky .crew { width: min(80%,120svh - 165px); left: auto; right: 3%; top: 6% }
+  .details p { display: none }
+  .dead .art { background-size: cover }
+  .details h2 { font-size: 28px; margin-block: 2px 0 }
+  .en { font-size: 11px }
+  .actions { margin-top: 11px; gap: 9px }
+  .actions a { font-size: 13px; min-height: 40px; border-radius: 9px; gap: 5px }
+  .watch { min-width: 91px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game,.art,.actions a { transition: none }
+  .game:hover,.game:hover .art { transform: none }
+}
