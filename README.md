@@ -2,9 +2,13 @@
 
 **[进入游戏大厅](https://pro-temp.github.io/game-spark/)**　·　[尸潮突围](https://pro-temp.github.io/game-spark/dead-rush/)　·　[喵堡齐射](https://pro-temp.github.io/game-spark/sky-salvo/)
 
-点上方链接即可在线玩，支持键鼠和触屏。想离线玩，下载对应的单个 HTML 文件，在浏览器中打开。存档保存在当前浏览器，网页版和离线版各自独立。
+点上方链接或下图即可在线玩，支持键鼠和触屏。无需登录，进度保存在当前浏览器。两人一起玩《喵堡齐射》时，打开海图选择「双人对决」，共用一台设备轮流操作。
 
-| 游戏 | 直接游玩 | 玩法和构建 |
+[![Game Spark 游戏大厅，点击选择《尸潮突围》或《喵堡齐射》](docs/game-spark.jpg)](https://pro-temp.github.io/game-spark/)
+
+想离线玩，点下表中的「离线单文件」，在 GitHub 文件页选择下载原始文件，再用浏览器打开。网页版和离线版的存档各自独立。
+
+| 游戏 | 离线版 | 玩法和构建 |
 | --- | --- | --- |
 | 尸潮突围 · Dead Rush | [离线单文件](dead-rush/index.html) | [游戏说明](dead-rush/README.md) |
 | 喵堡齐射 · Sky Salvo | [离线单文件](sky-salvo/index.html) | [游戏说明](sky-salvo/README.md) |
