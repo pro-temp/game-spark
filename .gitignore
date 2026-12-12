@@ -1,0 +1,23 @@
+# Local tooling and machine-specific files
+node_modules/
+__pycache__/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.index.tmp
+.qa/
+dead-rush/screenshots/lan-*.png
+
+# Intermediate files from the original trailer shoot
+pv/work/libs/
+pv/work/shoot/
+pv/work/edit/
+pv/work/test/
+pv/work/shoot.pack.js
+pv/work/shoot.html
+pv/work/edit.html
+pv/work/contact.jpg
+pv/work/verify.jpg

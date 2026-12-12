@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#198bdf">
+<title>喵堡齐射 · Sky Salvo</title>
+<link rel="icon" href="data:,">
+<style>/* STYLE */</style>
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="world" aria-label="拖动调整弹道，瞄准对面的城堡"></canvas>
+<div id="hud">
+  <header>
+    <div id="left" class="status"></div>
+    <div class="toolbar">
+      <button class="bead" id="speed" title="切换飞行速度" aria-label="切换飞行速度"><span>1×</span></button>
+      <div id="stage">
+        <button id="atlas" title="打开海图，选择关卡和模式" aria-label="打开海图，选择关卡和模式"><i data-icon="map"></i><span id="level"></span><i data-icon="down"></i></button>
+        <div id="turn"></div>
+      </div>
+      <button class="bead" id="pause" title="暂停与设置 (Esc)" aria-label="暂停与设置"><i data-icon="pause"></i></button>
+    </div>
+    <div id="right" class="status red"></div>
+  </header>
+  <div id="wind" hidden><i data-icon="wind"></i><span></span></div>
+  <div id="buffs"></div>
+  <div id="feedback" aria-live="polite"></div>
+  <div id="tip"></div>
+  <footer>
+    <div id="rack" aria-label="选择弹种"></div>
+    <div id="sight">
+      <div class="range-row" data-stat="height">
+        <label for="height"><i data-icon="arc"></i>高度</label>
+        <button data-by="-1" aria-label="降低高度">−</button>
+        <input id="height" type="range" min="0" max="100" value="74">
+        <button data-by="1" aria-label="提高高度">+</button>
+        <output for="height">74</output>
+      </div>
+      <div class="range-row" data-stat="reach">
+        <label for="reach"><i data-icon="reach"></i>射程</label>
+        <button data-by="-1" aria-label="缩短射程">−</button>
+        <input id="reach" type="range" min="45" max="100" value="82">
+        <button data-by="1" aria-label="增加射程">+</button>
+        <output for="reach">82</output>
+      </div>
+    </div>
+    <div id="launch">
+      <div id="forecast"></div>
+      <button id="fire" title="发射 (空格)"><i data-icon="salvo"></i><b>发射</b></button>
+    </div>
+  </footer>
+</div>
+<div id="shade" hidden>
+  <section role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></section>
+</div>
+<div id="loading"><b>喵堡齐射</b><span>准备出航…</span></div>
+<script>/* SCRIPT */</script>
+</body>
+</html>

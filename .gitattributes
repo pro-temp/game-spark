@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.wav binary
+*.mp4 binary
+*.webm binary
+dead-rush/index.html -text -diff linguist-generated
+sky-salvo/index.html -text -diff linguist-generated
