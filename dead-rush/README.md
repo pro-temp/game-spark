@@ -1,6 +1,6 @@
 # 尸潮突围 · DEAD RUSH
 
-双击 [index.html](index.html) 就能玩。文件已经包含模型、画面、逻辑、配乐和音效，复制这一个文件就能离线分享。请使用支持 WebGL 2 的浏览器。首次打开时，点击开始按钮激活音频。
+[在线开玩](https://pro-temp.github.io/game-spark/dead-rush/)。从[大厅](https://pro-temp.github.io/game-spark/)右下角的下载按钮保存 `Dead-Rush.html`，或按下文构建 `index.html` 后双击游玩。文件已经包含模型、画面、逻辑、配乐和音效，复制这一个文件就能离线分享。请使用支持 WebGL 2 的浏览器。首次打开时，点击开始按钮激活音频。
 
 ## 上手
 
@@ -77,7 +77,7 @@ npm run serve
 
 ## 开发
 
-在 Node.js 22 环境中构建。直接游玩无需安装任何依赖。
+在本目录用 Node.js 22 构建。生成的 `index.html` 由 Git 忽略，新克隆需先构建再启动局域网服务。在线或从大厅下载游玩无需安装依赖。
 
 ```powershell
 npm ci

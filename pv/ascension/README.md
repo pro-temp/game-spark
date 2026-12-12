@@ -1,6 +1,6 @@
 # 尸潮突围 · 高阶觉醒
 
-[1080p 成片](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension.mp4)　[720p 分享版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension-720p.mp4)　[画面预览](preview.jpg)　[三人同框](../Dead-Rush-Ascension.jpg)　[立体声混音母带](soundtrack.wav)
+[1080p 成片](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension.mp4)　[720p 分享版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension-720p.mp4)　[画面预览](preview.jpg)　[三人同框](../Dead-Rush-Ascension.jpg)　[无损立体声混音母带](soundtrack.flac)
 
 总时长 30.4 秒，60 fps，共 1,824 帧。两个版本均使用 H.264 视频和 48 kHz 立体声 AAC。影片单独保存，离线游戏无需加载视频。
 
@@ -19,7 +19,7 @@
 - [actors.js](actors.js) 使用正面身体和头部贴图构建分段三维角色。用双骨骼逆向运动学摆放肘膝和手脚，另算肩甲、披风和发饰。[原始素材和生成记录](assets/ART.md)。
 - [cinema.js](cinema.js) 按秒驱动蓄力、突进、展翅、分身、运镜、光照和碎石。火凤使用游戏中的 [Firebird](../../dead-rush/src/firebird.js) 羽片网格，并在飞越镜头中增加头冠。
 - [battle.js](battle.js) 以固定步长驱动 [Game](../../dead-rush/src/game.js)、[Effects](../../dead-rush/src/effects.js) 和 [View](../../dead-rush/src/view.js)。游戏后续变化可能改变复拍效果。
-- [trailer.js](trailer.js) 编排剪辑点、景深、字幕、片尾和调色。[score.py](score.py) 以 150 BPM 合成原创音乐、拟音和空间混响。
+- [trailer.js](trailer.js) 编排剪辑点、景深、字幕、片尾和调色。[score.py](score.py) 以 150 BPM 合成原创音乐、拟音和空间混响。[母带写入脚本](../master.py) 比对编码前后的立体声采样，完全相同才会替换 `soundtrack.flac`。沿用现有母带可跳过生成配乐的步骤。
 
 ## 在 Windows 复拍
 
@@ -39,7 +39,6 @@ python score.py
 .\encode.ps1
 python verify.py
 Copy-Item -LiteralPath .render/frames/1673.jpg -Destination ../Dead-Rush-Ascension.jpg
-Copy-Item -LiteralPath .render/score.wav -Destination soundtrack.wav
 ```
 
 [render.py](render.py) 通过 [bundle.mjs](bundle.mjs) 打包并用 Edge 逐帧拍摄。可用 `--start 624 --stop 1104` 指定帧范围，起始帧包含在内，终止帧不包含。全片请保持 1920 宽。预览图是导出后从主版抽取的截图汇总，不参与编码。

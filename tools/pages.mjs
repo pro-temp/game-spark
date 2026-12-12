@@ -1,56 +1,43 @@
-// Publish the lobby and its playable files without checking out a second copy of the games.
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmdirSync, unlinkSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+// Print a local release manifest, or copy those same bytes to a new directory.
+// Deployment is a separate manual action in GitHub.
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { lobbyFiles } from './lobby.mjs'
 
-const cwd = fileURLToPath(new URL('../', import.meta.url))
-const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
-const source = git('rev-parse', 'HEAD')
-const html = git('show', source + ':index.html')
-// The movies are Release assets. Only local game entry points belong to Pages.
-const games = [...html.matchAll(/href="([^":]+\.html)"/g)].map(match => match[1])
-const paths = ['.nojekyll', 'index.html', 'lobby', ...games]
-const tracked = git('ls-tree', '-r', '--name-only', source).split('\n')
-const movies = tracked.filter(path => /\.(mp4|webm)$/i.test(path))
-if (movies.length) throw new Error('请先将视频移至 Releases 并取消 Git 跟踪。\n' + movies.join('\n'))
+const root = fileURLToPath(new URL('../', import.meta.url))
 
-function siteTree() {
-  const temp = mkdtempSync(join(tmpdir(), 'game-spark-pages-'))
-  const index = join(temp, 'index')
-  const stage = (...args) => execFileSync('git', args, {
-    cwd, encoding: 'utf8', env: { ...process.env, GIT_INDEX_FILE: index }
-  }).trim()
-  stage('read-tree', '--empty')
-  try {
-    stage('restore', '--source=' + source, '--staged', '--', ...paths)
-    return stage('write-tree')
-  } finally {
-    unlinkSync(index)
-    rmdirSync(temp)
+function pack(args) {
+  if (args.length && (args.length !== 2 || args[0] !== '--out' || !args[1])) {
+    throw new Error('用法：node tools/pages.mjs [--out 新目录]')
   }
-}
-
-function publish(tree) {
-  git('fetch', 'origin', '--no-tags')
-  if (git('rev-parse', 'origin/main') !== source) {
-    throw new Error('请先核对并同步本地 HEAD 和 origin/main。')
-  }
-  const current = git('branch', '-r', '--list', 'origin/gh-pages')
-  const parents = []
-  if (current) {
-    if (git('rev-parse', current + '^{tree}') === tree) {
-      console.log('发布内容没有变化。')
-      return
+  const files = [...lobbyFiles()].sort()
+  for (const file of files) {
+    if (!existsSync(join(root, file))) {
+      throw new Error('缺少发布文件 ' + file + '。请先构建游戏，并检查大厅引用。')
     }
-    parents.push('-p', git('rev-parse', current))
   }
-  const commit = git('commit-tree', tree, ...parents, '-m', '发布 Game Spark · ' + source.slice(0, 8))
-  git('push', 'origin', commit + ':refs/heads/gh-pages')
-  console.log('已推送 gh-pages，等待 GitHub Pages 部署。')
+  const out = args.length ? resolve(args[1]) : null
+  if (out) mkdirSync(out)
+  let total = 0
+  for (const file of files) {
+    const data = readFileSync(join(root, file))
+    if (!data.length) throw new Error('空文件 ' + file)
+    if (out) {
+      const destination = join(out, file)
+      mkdirSync(dirname(destination), { recursive: true })
+      writeFileSync(destination, data, { flag: 'wx' })
+    }
+    console.log(createHash('sha256').update(data).digest('hex'), data.length, file)
+    total += data.length
+  }
+  console.log('共 %d 个文件，%d 字节。', files.length, total)
 }
 
-const tree = siteTree()
-console.log(git('ls-tree', '-rl', tree))
-if (process.argv[2] === '--publish') publish(tree)
+try {
+  pack(process.argv.slice(2))
+} catch (error) {
+  console.error(error.message)
+  process.exitCode = 1
+}

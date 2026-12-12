@@ -4,6 +4,7 @@ import { promisify } from 'node:util'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { lobbyFiles } from './lobby.mjs'
 
 const run = promisify(execFile)
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -42,7 +43,9 @@ function* files(dir, recursive) {
 
 async function check(ids) {
   const docs = ['README.md', 'AGENTS.md', '.agents/skills/game-spark-iterate/SKILL.md']
-  const scripts = ['tools/games.mjs', 'tools/pages.mjs', 'lobby/lobby.js']
+  const scripts = ['tools/games.mjs', 'tools/lobby.mjs', 'tools/pages.mjs', 'lobby/lobby.js']
+  const generated = new Set(discover().filter(id => exists(id + '/src/game.html') &&
+    inspect(id).scripts.includes('build')).map(id => id + '/index.html'))
   // PV is a companion project. Keep generated frame trees and local
   // dependencies out of the inventory even after an offline render.
   if (exists('pv/README.md')) {
@@ -57,27 +60,22 @@ async function check(ids) {
   }
   const errors = []
   if (exists('.git')) {
-    const { stdout } = await run('git', ['ls-files', '-z', '--', ':(icase)*.mp4', ':(icase)*.webm'], { cwd: root })
+    const { stdout } = await run('git', ['ls-files', '-z', '--', ':(icase)*.mp4', ':(icase)*.webm', ...generated], { cwd: root })
     for (const path of stdout.split('\0').filter(Boolean)) {
-      errors.push(path + ' 已进入 Git 索引，请保留本地文件并改用 GitHub Releases。')
+      errors.push(path + ' 已进入 Git 索引。' + (generated.has(path)
+        ? '请保留本地构建产物，发布时由 Actions 重新构建。'
+        : '请保留本地视频并改用 GitHub Releases。'))
     }
   }
   let links = 0
-  const lobby = read('index.html')
-  for (const [, link] of lobby.matchAll(/(?:href|src)="([^"]+)"/g)) {
-    if (link.startsWith('#') || link.startsWith('https://')) continue
+  for (const link of lobbyFiles()) {
     links++
-    if (/\.(mp4|webm)$/i.test(link)) errors.push('游戏大厅的视频链接应指向 Releases，当前为 ' + link)
-    else if (!exists(link)) errors.push('游戏大厅找不到 ' + link)
-  }
-  for (const [, image] of read('lobby/style.css').matchAll(/url\(([^)]+)\)/g)) {
-    links++
-    if (!exists('lobby/' + image)) errors.push('游戏大厅找不到封面 ' + image)
+    if (!generated.has(link) && !exists(link)) errors.push('游戏大厅找不到 ' + link)
   }
   for (const id of ids) {
     const game = inspect(id)
     const html = game.entry && statSync(join(root, game.entry))
-    if (!html || !html.isFile() || !html.size) {
+    if (html ? !html.isFile() || !html.size : !generated.has(id + '/index.html')) {
       errors.push(id + '/index.html 缺失或为空')
     }
     if (!game.readme) errors.push(id + '/README.md 缺失')
@@ -123,7 +121,8 @@ async function main(args) {
     const games = ids.map(inspect)
     if (option === '--json') return console.log(JSON.stringify(games, null, 2))
     for (const game of games) {
-      console.log([game.id, game.entry || '缺少入口', game.readme || '缺少说明',
+      const missing = game.scripts.includes('build') ? '待构建 ' + game.id + '/index.html' : '缺少入口'
+      console.log([game.id, game.entry || missing, game.readme || '缺少说明',
         game.scripts.join(', ') || '无 npm 脚本'].join('  |  '))
     }
   } else if (command === 'check') {

@@ -2,6 +2,4 @@
 *.png binary
 *.jpg binary
 *.webp binary
-*.wav binary
-dead-rush/index.html -text -diff linguist-generated
-sky-salvo/index.html -text -diff linguist-generated
+*.flac binary

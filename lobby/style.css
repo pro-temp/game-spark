@@ -138,7 +138,9 @@ h2 { line-height: 1.2 }
 .actions a { justify-content: center; min-height: 54px; border-radius: 13px; font-weight: 750; gap: 8px; transition: background .2s, color .2s }
 .launch { flex: 1; font-size: 17px; color: #10131a; background: var(--accent) }
 .launch::after { content: ""; position: absolute; inset: 0; border-radius: 24px }
-.watch { position: relative; font-size: 15px; background: #ffffff0e; border: 1px solid #ffffff42; min-width: max(31%,128px) }
+.watch, .offline { position: relative; font-size: 15px; background: #ffffff0e; border: 1px solid #ffffff42 }
+.watch { min-width: max(31%,128px) }
+.offline { align-self: stretch; aspect-ratio: 1; flex: none }
 @media (hover:hover) {
   nav > :hover { color: var(--gold) }
   #share:hover { border-color: #ffffff50 }
@@ -146,7 +148,7 @@ h2 { line-height: 1.2 }
   .game:hover::after { border-color: var(--accent) }
   .game:hover .art { transform: scale(1.045) }
   .launch:hover { background: color-mix(in srgb,var(--accent) 80%,white) }
-  .watch:hover, .bar button:hover { background: #ffffff27 }
+  .watch:hover, .offline:hover, .bar button:hover { background: #ffffff27 }
 }
 dialog { padding: 0; border: 1px solid #ffffff28; border-radius: 18px; background: #181922; color: white; width: min(94vw,1024px); box-shadow: 0 30px 80px #0009 }
 dialog::backdrop { background: #02040be0; backdrop-filter: blur(9px) }

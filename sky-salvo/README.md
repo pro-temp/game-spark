@@ -1,6 +1,6 @@
 # 喵堡齐射 · Sky Salvo
 
-打开 [index.html](index.html) 即可离线游玩。点顶部的海图按钮可以切换关卡和模式。战役星级、纪录和偏好保存在当前浏览器的航海记录里。
+[在线开玩](https://pro-temp.github.io/game-spark/sky-salvo/)。在[大厅](https://pro-temp.github.io/game-spark/)的游戏卡片右下角下载 `Sky-Salvo.html`，或按下文构建 `index.html`，双击即可离线游玩。点顶部的海图按钮可以切换关卡和模式。战役星级、纪录和偏好保存在当前浏览器的航海记录里。
 
 [31 秒有声实机片段](https://github.com/pro-temp/game-spark/releases/download/media-v1/sky-salvo.mp4)　[首关齐射](screenshots/volley.jpg)　[×50 弹雨](screenshots/storm.jpg)　[雪地王堡](screenshots/tundra.jpg)　[竖屏瞄准](screenshots/portrait.jpg)　[竖屏命中](screenshots/comet.jpg)
 
@@ -35,7 +35,7 @@
 
 ## 开发与验证
 
-从 Game Spark 根目录执行。已有依赖时可以跳过第一条命令。
+生成的 `index.html` 由 Git 忽略。首次克隆后从 Game Spark 根目录执行以下命令，已有依赖时可以跳过第一条。
 
 ```powershell
 npm --prefix sky-salvo ci

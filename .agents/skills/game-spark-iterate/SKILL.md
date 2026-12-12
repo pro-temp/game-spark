@@ -27,8 +27,10 @@ description: 在 Game Spark 迭代游戏玩法、角色、视觉表现、性能�
 - 改动 `Game`、`View` 或 `Effects` 的调用方式时也查看[旧版 PV 的调用点](../../../pv/work/shoot.js)和[高阶战斗镜头](../../../pv/ascension/battle.js)。复拍直接调用游戏源码，绕过常规菜单和主循环。
 - 发布游戏修改时，依赖已就绪可用 `npm --prefix dead-rush run build`，随后运行 `node tools/games.mjs check dead-rush`。用浏览器离线打开生成的入口，走完受影响的操作，检查控制台。涉及局域网交付时，再从服务实际监听的地址取回页面与本地入口比较。分别报告本机验证与其他设备验证的结果。
 
-## 大厅与视频
+## 大厅、素材与发布
 
-1. 追踪[大厅入口](../../../index.html)、[播放逻辑](../../../lobby/lobby.js)和[发布清单](../../../tools/pages.mjs)。游戏链接是相对路径，视频 `href` 指向 GitHub Releases 的版本化下载链接。直接打开本地大厅时优先使用 `data-local` 指定的原片，缺失时可联网播放。
-2. 按[视频说明](../../../pv/README.md)保留本地 MP4、WebM 和复拍工程。只在任务包含发布时上传成片。替换预告先验证新附件，再更新引用，避免破坏已分享的旧链接。不要将成片强制暂存到主分支或 Pages 分支。
-3. 暂存后在根目录运行 `node tools/games.mjs check`。它能发现被跟踪的视频，不能证明外链可用。提交后用 `node tools/pages.mjs` 核对文件清单。按[发布说明](../../../README.md#发布游戏大厅)推送后，从公网以匿名浏览器打开大厅，检查首屏请求、预览播放与跳转、关闭视频、启动每款游戏和返回大厅。
+1. 区分根目录的[大厅源码](../../../index.html)和游戏目录内生成的 `index.html`。新克隆先在对应游戏中执行 `npm ci` 和 `npm run build`。新增游戏时更新[工作流](../../../.github/workflows/pages.yml)及卡片的开始和下载链接。两者指向同一份 HTML。
+2. 用无损 WebP 保存原画。sharp 同时设置 `lossless: true` 和 `exact: true`，避免丢失透明处颜色。改素材格式时比对尺寸和 RGBA，检查[游戏构建](../../../dead-rush/build.mjs)、[图集裁切](../../../sky-salvo/build.mjs)、[宣传片打包](../../../pv/ascension/bundle.mjs)和旧版复拍。立体声母带用 [FLAC 转码脚本](../../../pv/master.py) 校验采样。
+3. 按[视频说明](../../../pv/README.md)保留本地原片。视频 `href` 指向版本化的 Releases 附件，`data-local` 指向可选的本地副本。新建视频版本时先验证新附件，再改引用。视频与游戏生成入口均不提交。
+4. 暂存后运行 `node tools/games.mjs check`。构建所有游戏后用 `node tools/pages.mjs` 检查本地发布清单与 SHA-256。静态检查不会验证远端资源。发布时遵循[手动流程](../../../README.md#发布游戏大厅)，普通推送不会更新网站。
+5. 从公网验证首屏无视频请求、两段预览可播放和拖动、关闭后停止播放。逐个验证游戏启动、返回大厅和离线下载。将下载文件的 SHA-256 与本次工作流的发布清单比较，断网打开后操作一次。

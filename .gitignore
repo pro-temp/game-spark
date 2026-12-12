@@ -9,11 +9,14 @@ __pycache__/
 Thumbs.db
 .index.tmp
 .qa/
+/.site/
 dead-rush/screenshots/lan-*.png
 
 # Keep movie exports locally. Publish shareable copies on GitHub Releases.
 *.[mM][pP]4
 *.[wW][eE][bB][mM]
+pv/*/soundtrack.wav
+pv/*/soundtrack.flac.tmp
 
 # Intermediate files from the original trailer shoot
 pv/work/libs/

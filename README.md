@@ -6,12 +6,12 @@
 
 [![Game Spark 游戏大厅，点击选择《尸潮突围》或《喵堡齐射》](docs/game-spark.jpg)](https://pro-temp.github.io/game-spark/)
 
-想离线玩，点下表中的「离线单文件」，在 GitHub 文件页选择下载原始文件，再用浏览器打开。网页版和离线版的存档各自独立。
+离线游玩时，在[游戏大厅](https://pro-temp.github.io/game-spark/)点击对应卡片右下角的下载按钮，保存后双击 HTML 即可开玩。网页版和离线版的存档各自独立。
 
-| 游戏 | 离线版 | 玩法和构建 |
+| 游戏 | 下载文件名 | 玩法和构建 |
 | --- | --- | --- |
-| 尸潮突围 · Dead Rush | [离线单文件](dead-rush/index.html) | [游戏说明](dead-rush/README.md) |
-| 喵堡齐射 · Sky Salvo | [离线单文件](sky-salvo/index.html) | [游戏说明](sky-salvo/README.md) |
+| [尸潮突围 · Dead Rush](https://pro-temp.github.io/game-spark/dead-rush/) | `Dead-Rush.html` | [游戏说明](dead-rush/README.md) |
+| [喵堡齐射 · Sky Salvo](https://pro-temp.github.io/game-spark/sky-salvo/) | `Sky-Salvo.html` | [游戏说明](sky-salvo/README.md) |
 
 《尸潮突围》需要支持 WebGL 2 的浏览器。角色、波次和局域网启动方式见游戏说明。[宣传片目录](pv/README.md)保留了两套独立工程。新片《高阶觉醒》穿插三维角色动作与实机战斗，可看 [1080p 完整版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension.mp4) 或 [720p 分享版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension-720p.mp4)。
 
@@ -31,23 +31,41 @@ node tools/games.mjs check dead-rush
 
 - `list` 列出游戏目录、入口、说明和可用脚本。`--json` 输出机器可读的清单。
 - `check` 检查游戏大厅、仓库导航、宣传片工程入口和选定游戏。省略目录名时检查所有识别到的游戏。检查包括本地 Markdown 链接、JavaScript 语法和入口文件。它不执行项目脚本，不改文件，不联网。检查失败会返回非零退出码。
-- 暂存后运行 `check` 可发现进入 Git 索引的 MP4、WebM 和指向本地成片的链接。静态检查不会访问外部网址，也无法确认页面已包含最新改动。改完游戏源码后执行该项目的构建并实际打开产物。已有依赖的《尸潮突围》可运行 `npm --prefix dead-rush run build`。
+- 暂存后运行 `check` 可发现误入 Git 索引的 MP4、WebM、游戏构建产物以及失效的本地链接。静态检查不会访问外部网址，也无法确认页面已包含最新改动。改完游戏源码后执行该项目的构建并实际打开产物。已有依赖的《尸潮突围》可运行 `npm --prefix dead-rush run build`。
+
+## 在本地构建
+
+根目录的 [index.html](index.html) 是大厅源码。游戏子目录里的单文件由构建脚本写出，克隆仓库后需要先构建。使用 Node.js 22，在仓库根目录执行以下命令。只开发一款游戏时可跳过另一款的命令。
+
+```powershell
+npm --prefix dead-rush ci
+npm --prefix dead-rush run build
+npm --prefix sky-salvo ci
+npm --prefix sky-salvo run build
+node tools/games.mjs check
+node tools/pages.mjs
+```
+
+最后一条列出完整站点的文件、大小和 SHA-256，所有卡片引用的游戏都要构建好才能通过。需要在本机导出站点时运行 `node tools/pages.mjs --out .site`，输出目录须尚未存在。打开导出的 `index.html` 可测试大厅。
+
+原画和音频母带分别采用无损 WebP 和 FLAC。图像要保留透明像素的颜色，配乐导出会核对解码后的采样。游戏单文件、录像和临时渲染文件保留在本地。成片存放于 [GitHub Releases](https://github.com/pro-temp/game-spark/releases)，详见[视频目录](pv/README.md)。
 
 ## 再加一款游戏
 
-新建独立目录，写明游玩入口、所需环境、构建命令和验证方法，再在上表添加一行。工具会识别根目录下包含 `index.html`、`src/game.html` 或同时有 `src/` 和 `package.json` 的子目录。采用其他目录结构时，按需扩展工具的发现条件。根目录无需共用依赖或统一构建。
+新建独立子目录，写明游玩入口、构建步骤和验证方法。工具会识别包含 `index.html`、`src/game.html` 或同时有 `src/` 和 `package.json` 的游戏目录。已有两款游戏将生成的 `/index.html` 写入各自的 `.gitignore`。
+
+参考[大厅](index.html)添加卡片，开始和下载按钮的 `href` 使用相同的相对路径，下载按钮还要指定 `download` 文件名。封面放在 `lobby/`。预览链接使用版本化的 Release 附件地址，`data-local` 可提供直接打开 HTML 时优先尝试的本机原片。同步更新下方工作流的安装和构建命令。
 
 ## 发布游戏大厅
 
-新增游戏时参考[主页](index.html)的卡片，封面放在 `lobby/`。使用双引号的 `href` 指向游戏单文件的相对路径。MP4、WebM 成片托管在 [GitHub Releases](https://github.com/pro-temp/game-spark/releases)，仓库只保留引用和复拍所需的素材。游戏本身可以完全离线运行。
+地址为 [pro-temp.github.io/game-spark](https://pro-temp.github.io/game-spark/)。GitHub Pages 的发布来源是 GitHub Actions。每次上线都手动发起，推送源码不会改变当前网站。
 
-预览按钮的 `href` 填写版本化的 Release 附件链接。直接打开本地大厅时会先尝试 `data-local` 指定的原片，找不到时再访问线上附件。首次克隆可直接联网预览，离线观看可按[视频目录](pv/README.md)放回原片。
-
-发布使用 `gh-pages` 分支的根目录，由 GitHub Pages 托管。更新游戏时先重新构建对应的离线入口并运行 `node tools/games.mjs check`。提交并推送到 `main` 后执行以下命令。
+1. 完成本地检查和试玩，将源码推送到 `main`。
+2. 打开 [Actions → 发布游戏大厅](https://github.com/pro-temp/game-spark/actions/workflows/pages.yml)，点 **Run workflow**，选择 `main` 并运行。
+3. [工作流](.github/workflows/pages.yml)安装锁定的依赖、构建两款游戏，按[大厅引用](tools/lobby.mjs)收集网页文件。构建成功后才会部署到 Pages。无需维护 `gh-pages` 分支。
+4. 部署成功后，用未登录的浏览器验证游戏、预览和下载。对照构建日志中「收集网页文件并输出 SHA-256」的校验值，断网后打开下载的文件确认可以游玩。
 
 ```powershell
-node tools/pages.mjs
-node tools/pages.mjs --publish
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Dead-Rush.html
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Sky-Salvo.html
 ```
-
-第一条列出本地最新提交的发布文件。第二条确认当前提交与 `origin/main` 一致，推送大厅及游戏到 `gh-pages`。视频由玩家点击后从 Releases 加载。新建的部署可以在 [Actions](https://github.com/pro-temp/game-spark/actions) 查看。部署成功后再用无痕窗口检查公开链接、游戏启动和视频播放。
