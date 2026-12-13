@@ -1,10 +1,16 @@
+import { encounterLight } from './encounter-light.js'
+import { zoneLight } from './field-art.js'
+import { flowLight,rituals } from './flow-light.js'
+import { relicLight } from './relic-light.js'
+import { cores } from './cores.js'
 import { heroes } from './heroes.js'
+import { skillReach } from './combat-range.js'
 import { display } from './specials.js'
 import { arsenal } from './armory.js'
-import { random, clamp } from './game.js'
+import { random } from './game.js'
 import { perks } from './loot.js'
 import { championLight } from './champion-light.js'
-import { gunfire, skillLight, trailColors } from './combat-light.js'
+import { gunfire, skillLight, sweepLight, trailColors } from './combat-light.js'
 
 export class Effects {
   constructor(audio) {
@@ -22,6 +28,7 @@ export class Effects {
     this.impacts=[]
     this.scorches=[]
     this.rings=[]
+    this.sweeps=[]
     this.arcs=[]
     this.channels=[]
     this.revival=0
@@ -36,7 +43,7 @@ export class Effects {
   }
   sound(type,pitch=1) { this.audio.play(type,pitch) }
   shake(n) { this.trauma=Math.max(this.trauma,n) }
-  banner(title,sub,color='#ffdc35') {this.title={title,sub,color,t:1.42}}
+  banner(title,sub,color='#ffdc35',phase=false) {this.title={title,sub,color,t:1.42,phase}}
   fire(x,kind,mount) {
     if (this.flare<.05) this.flare=.062
     this.hue=mount ? arsenal[mount].color : trailColors[kind]
@@ -57,12 +64,15 @@ export class Effects {
       p.ttl=random(.15,.51)
     }
   }
-  ring(x,s,r,color,time=.4) {
+  ring(x,s,r,color,time=.4,depth=r) {
     // Packed volleys can detonate several rounds on the very same target.
     if (this.rings.length>=(this.low?11:22)) this.rings.shift()
-    this.rings.push({x,s,r,color,t:time,total:time})
+    this.rings.push({x,s,r,depth,color,t:time,total:time})
   }
-  hit(m,amount,critical) {
+  sweep(x,color) {
+    this.sweeps.push({x,color,t:.44,total:.44})
+  }
+  hit(m,amount,critical,ink=null) {
     if ((critical || m.pod || m.boss && this.bossTick<=0) && this.impacts.length<(this.low?7:18)) {
       const y=m.boss?random(2.3,4.2):m.pod?1.16:1.42
       this.impacts.push({x:m.x+random(-.22,.22),y,s:m.s-m.r*.89,cold:m.frozen,critical,t:.137})
@@ -76,14 +86,15 @@ export class Effects {
       if (m.boss && this.bossTick>0) {
         const note=this.bossNote
         note.amount+=amount
+        if(ink)note.ink=ink
         if(critical)note.critical=true
-      } else if ((m.boss || critical) && this.notes.length<(m.boss?14:10)) {
-        const note={x:m.x+random(-.7,.7),s:m.s,t:.54,y:2.22,amount,critical}
+      } else if ((m.boss || critical || ink) && this.notes.length<(m.boss?14:ink?6:10)) {
+        const note={x:m.x+random(-.7,.7),s:m.s,t:.54,y:2.22,amount,critical,ink}
         if (m.boss) {
           this.bossTick=.126
           note.y=3.44
           const side=this.bossNote && this.bossNote.x>m.x ? -1:1
-          note.x=m.x+side*1.68
+          note.x=m.x+side*(m.encounter?.67+m.r*.82:1.68)
           this.bossNote=note
         }
         this.notes.push(note)
@@ -93,7 +104,7 @@ export class Effects {
   kill(m,combo) {
     if(m.s<14 && !m.emerge && this.fallen.length<(this.low?9:28)) {
       const total=m.frozen?.31:.39
-      this.fallen.push({x:m.x,s:m.s,type:m.type,phase:m.phase,
+      this.fallen.push({x:m.x,s:m.s,type:m.type,phase:m.phase,chapter:m.chapter,index:m.index,age:m.age,altitude:m.altitude,armor:m.armor,stage:m.stage,turn:m.turn,
         spin:Math.sin(m.phase*13)*1.22,frozen:m.frozen,t:total,total})
     }
     this.sparks(m.x,1,m.s,m.frozen?0x3de4ff:0xf08a2d,m.type==='tank'?15:6,4.7)
@@ -117,7 +128,7 @@ export class Effects {
     this.burst(m.x,m.s,1.71)
     this.sparks(m.x,1.26,m.s,color,29,6.6)
     this.shake(.26)
-    if (this.pickups.length===3) this.pickups.shift()
+    if (this.pickups.length>=3) this.pickups.shift()
     this.pickups.push({x:m.x,s:m.s,t:1.13,title,color})
     this.audio.play('upgrade')
   }
@@ -178,6 +189,7 @@ export class Effects {
   bossDown(m) {
     this.banner('首领击破','+10,000','#ffe823')
     this.finale={x:m.x,s:m.s,form:m.form,phase:m.phase,spin:.25,age:m.age,
+      type:m.type,chapter:m.chapter,index:m.index,encounter:m.encounter,altitude:m.altitude,
       t:.94,total:.94,next:.13,step:0,color:m.color}
     this.shake(.85)
     this.explode(m.x,m.s,9)
@@ -185,8 +197,8 @@ export class Effects {
     this.sparks(m.x,2.61,m.s,0xffbc34,42,9.2)
     this.audio.play('clear')
   }
-  arc(m,next,pulse=false) {
-    this.arcs.push({x:m.x,s:m.s,y:m.boss?3:m.type?1.4:2.14,
+  arc(m,next,pulse=false,height=m.boss?3:m.type?1.4:2.14) {
+    this.arcs.push({x:m.x,s:m.s,y:height,
       x2:next.x,s2:next.s,y2:next.boss?3:1.4,pulse,t:pulse?.235:.155,offset:random(0,20)})
     this.audio.play('zap')
   }
@@ -226,6 +238,7 @@ export class Effects {
   }
   collapse(x,s) {
     this.detonate(x,s,6.5,true)
+    this.ring(x,s,7.3,0xe078ff,.51,skillReach*.5)
     this.sparks(x,2.66,s,0xce23ff,51,8)
     this.audio.play('blackSun',.77)
     this.shake(.89)
@@ -245,7 +258,7 @@ export class Effects {
       return
     }
     if (operator==='frost') {
-      this.ring(x,0,11,0x38e9ff,.54)
+      this.sweep(x,hero.color)
       this.ring(x,0,10,0xeaeeff,.37)
       this.sparks(x,1,0,0xcaffff,41,6)
       this.shake(.56)
@@ -276,8 +289,12 @@ export class Effects {
   shatter(x) {
     this.shake(.68)
     this.audio.play('breakIce')
-    this.ring(x,3,9,0xc0ffff,.39)
-    for (let i=-5;i<=5;i+=2) this.sparks(i,1.7,5,0x87eaff,13,6)
+    this.ring(0,skillReach*.5,7,0xc0ffff,.46,skillReach*.5)
+    this.ring(x,1,3.6,0x65dfff,.31)
+    for (let j=0;j<4;j++) {
+      const s=skillReach*(j+.5)/4
+      for (let i=-5;i<=5;i+=2) this.sparks(i,1.7,s,0x87eaff,6,6)
+    }
   }
   step(dt) {
     this.trauma=Math.max(0,this.trauma-dt*3.6)
@@ -307,7 +324,7 @@ export class Effects {
     }
     if (this.cutIn && (this.cutIn.t-=dt)<=0) this.cutIn=null
     if (this.title && (this.title.t-=dt)<=0) this.title=null
-    for (const list of [this.rings,this.notes,this.arcs,this.channels,this.beams,this.pickups,this.blasts,this.impacts,this.fallen,this.scorches]) {
+    for (const list of [this.rings,this.sweeps,this.notes,this.arcs,this.channels,this.beams,this.pickups,this.blasts,this.impacts,this.fallen,this.scorches]) {
       let n=0
       for (const item of list) if ((item.t-=dt)>0) list[n++]=item
       list.length=n
@@ -375,8 +392,8 @@ export class Effects {
     }
     for(const ring of this.rings) {
       const left=ring.t/ring.total
-      const r=ring.r*1.12*(1-left*left)
-      light.wave(ring.x,ring.s,r,ring.color,left*.94)
+      const expansion=1.12*(1-left*left)
+      light.wave(ring.x,ring.s,ring.r*expansion,ring.color,left*.94,ring.depth*expansion)
       if(left>.49) {
         const size=Math.min(2.85,ring.r)
         light.star(ring.x,1.15,ring.s,size,size*.41,ring.color,(left-.49)*1.35)
@@ -399,14 +416,23 @@ export class Effects {
     for (const m of g.targets) {
       if(!m.pod && m.s<6 && m.s>0) close++
       if (m.emerge>.1) continue
-      if (this.low && m.s>18 && !m.pod && !m.boss) continue
+      if (m.marked) {
+        batch.add(10,m.x,.06,m.s,3.5,3.5,g.time*2,0xffbb19)
+        glow.wave(m.x,m.s,1.67,0xffac19,.97)
+      }
+      if (this.low && m.s>18 && !m.pod && !m.boss && !m.frozen) continue
       const r=m.boss?4.6:m.pod?1.31:m.r*1.86
       batch.add(0,m.x+.12*r,.016,m.s,r*2.21,r*1.47,0,0x0a1736,.53)
       if (m.frozen) {
         batch.add(14,m.x,1,m.s-.29,r*1.5,r*2.58,0,0x7deeff,.65)
         if(!this.low && m.s<7)glow.light(m.x,m.s,r,r,0x15aaff,.48)
       }
-      if (m.mount) {
+      if (m.core) {
+        const tint=cores[m.type].color
+        glow.light(m.x,m.s,1.85,2.3,tint,.35)
+        glow.wave(m.x,m.s,1.24,tint,.76)
+        glow.star(m.x,1.22,m.s-.5,.9,.85,tint,.32+m.flash*.46)
+      } else if (m.mount) {
         const tint=arsenal[m.type].color
         batch.add(10,m.x,.064,m.s,4.24,4.24,g.time*3,tint)
         batch.add(2,m.x,.089,m.s,3.54,3.54,0,tint,.91)
@@ -428,8 +454,15 @@ export class Effects {
     if(g.activeSkill && !heroes[g.operator].unlock)skillLight(g,batch,glow,this.low)
     if(heroes[g.operator].unlock)championLight(g,this,batch,glow)
     if(!g.activeSkill && (h.immune>0 || g.shields)) glow.wave(h.x,0,1.49,0x12d6ff,.76)
+    if (g.cores.overload>0 || g.cores.tempest>0) {
+      const color=g.cores.overload>0 ? cores.overload.color : cores.tempest.color
+      batch.add(10,h.x,.1,0,3.87,3.87,-g.time*2,color)
+      glow.light(h.x,0,2.42,2,color,.56)
+    }
+    if (g.counterTime>0) glow.wave(h.x,0,1.9,0x23ffd1,.94)
     for (const a of g.danger) {
       const ratio=1-a.time/a.total
+      if (a.time<=.48) glow.light(a.x,4,a.r,8,0xff7c12,.54)
       batch.add(4,a.x,.056,6,a.r*2,16,0,0xff1422,.84+Math.cos(a.time*21)*.11)
       batch.add(4,a.x,.068,14-8*ratio,a.r*2,16*ratio,0,0xff1927,.9)
     }
@@ -447,6 +480,14 @@ export class Effects {
         if(a.kind===6) batch.add(13,a.x,5.1,1,a.r*2*t*t,10.2,0,a.color,t*t)
       }
     }
+    for (const wave of this.sweeps) sweepLight(wave,glow,this.low)
+    if(!g.divine.intro){
+      encounterLight(g,batch,glow,this.low)
+      zoneLight(g,batch,glow,this.low)
+      flowLight(g,batch,glow,this.low)
+      rituals(g,batch,glow)
+    }
+    relicLight(g,batch,glow,this.low)
     gunfire(g,this,batch,glow)
     display(g.armory.fields,batch,glow,this.low)
     this.debris(g,batch,glow)

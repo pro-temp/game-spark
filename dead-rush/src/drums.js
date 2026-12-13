@@ -242,7 +242,7 @@ export class Drums {
     let i=0
     const v=this.data.array
     for (const m of g.targets) {
-      if (!m.pod || m.mount) continue
+      if (!m.pod || m.mount || m.core) continue
       v[i++]=m.x
       v[i++]=m.s
       v[i++]=drumHeight(m)

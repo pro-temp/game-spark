@@ -10,6 +10,22 @@
 
 [高阶主角的头像、海报、立绘和装备贴图](champions.md)
 
+[四章战役、六场终战、流派巨像、全身神像和登场音](campaign.md)
+
+## 桥头巨像
+
+[战盔守卫](warden.webp)和[兜帽骷髅](reaper.webp)是两张独立的 1024 × 1536 透明原画。其余十座使用五张 1448 × 1086 透明双联图，每幅占 724 × 1086。全部由内置 ImageGen 生成，保留风化石面、桥墩、锈蚀钢索和边缘火光。
+
+| 原画 | 左半幅 | 右半幅 |
+| --- | --- | --- |
+| [狮王与疾风](statues-lion-wind.webp) | 狮王震吼 | 疾风女神 |
+| [冰川与冥卫](statues-frost-jackal.webp) | 冰川神谕 | 冥卫壁垒 |
+| [鸦医与独眼](statues-raven-cyclops.webp) | 鸦医汲魂 | 独眼猎杀 |
+| [日冕与虚空](statues-sun-void.webp) | 日冕神皇 | 虚空女皇 |
+| [苍龙与绯翼](statues-dragon-seraph.webp) | 苍龙天尊 | 绯翼圣裁 |
+
+[图集切片](../src/statue-art.js)供试射场和战斗共用。两侧的石雕会朝向桥心。[巨像渲染](../src/statues.js)将画面投射到带起伏的表面，按视口调整位置和大小。受击裂隙、金属反光、边路光环与坍塌碎块由游戏实时绘制。[增益模型](../src/relic-models.js)和[光效](../src/relic-light.js)使用相同的运动轨迹。[音效](../src/audio.js)在本机预合成石裂、落石和高位钟鸣。
+
 ## 原图与提示词
 
 ### [poster.webp](poster.webp)

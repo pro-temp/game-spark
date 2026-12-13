@@ -21,8 +21,11 @@ async function artwork() {
     await pack('captain' + i, 'skippers', 400, [i * 887, 0, 887, 887])
     await pack('happy' + i, 'moods', 380, [i * 627 + 19, 21, 598, 586])
     await pack('dizzy' + i, 'moods', 380, [i * 627 + 19, 648, 598, 586])
-    await pack('castle' + i, 'keeps', 752, [i ? 931 : 5, 1, 838, 878])
-    await pack('citadel' + i, 'royals', 752, [i ? 931 : 5, 1, 838, 878])
+    const sheets=['keeps','ramparts','royals','spires','imperials','suns']
+    for (const [rank, sheet] of sheets.entries()) {
+      const w=sheet==='spires' || sheet==='suns' ? 866 : 838
+      await pack('fort'+rank+'-'+i, sheet, 752, [i ? 1769-w : 5, 0, w, 879])
+    }
   }
   for (const [i, sheet] of ['cliffs', 'autumn', 'tundra'].entries()) {
     await pack('coast' + i, sheet, 1000, [0, 20, 1102, 857])

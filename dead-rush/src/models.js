@@ -6,8 +6,10 @@ import { shadowX } from './champion-skills.js'
 import guard from '../assets/guard.webp'
 import { SkillVisuals } from './hero-effects.js'
 import { Bosses } from './bosses.js'
+import { Creatures } from './creatures.js'
 import { profile } from './boss-patterns.js'
 import { Mutations, isMutation } from './mutations.js'
+import { RelicModels } from './relic-models.js'
 import { Model, Batch } from './mesh.js'
 import { Rig, infantry } from './rig.js'
 import { arsenal } from './armory.js'
@@ -177,38 +179,44 @@ export class Cast {
     this.mob=new Rig(scene,'ghoul')
     this.boss=new Rig(scene,'boss')
     this.chiefs=new Bosses(scene)
-    this.preparedWave=0
+    this.creatures=new Creatures(scene)
+    this.preparedRank=0
     this.mutations=new Mutations(scene)
     this.all.push(...Object.values(this.players),this.mob,this.boss)
-    this.ready=Promise.all([...this.all.map(rig=>rig.ready),this.mutations.ready])
+    this.ready=Promise.all([...this.all.map(rig=>rig.ready),this.mutations.ready,this.creatures.ready])
     this.drone=make(drone(),2)
     this.guns={}
     for(const type of Object.keys(arsenal)) this.guns[type]=make(blaster(type),2)
     this.drums=new Drums(scene)
+    this.relics=new RelicModels(make)
+    this.rubble=make(new Model().add('rock',0x534942,0,0,0,.74,.89,.67),90)
   }
   draw(g) {
-    const h=g.hero, run=g.time*11.8
-    const speed=clamp(h.v/15,-1,1), lean=-speed*.089
+    const h=g.hero, speed=clamp(h.strafe/15,-1,1)
+    const lean=-speed*.089, stride=Math.sin(h.step)*Math.abs(speed)
     const f=h.immune>0 && Math.sin(g.time*23)>0 ? .18 : 0
     this.skill.draw(g)
+    this.relics.draw(g)
     const width=g.operator==='guard'?3.67:g.operator==='frost'||g.operator==='phoenix'?3.11:3.32
-    this.players[g.operator].put(h.x,0,2.94,width,run,speed*-.075,lean,h.recoil,0,f)
+    this.players[g.operator].put(h.x,0,2.94,width,stride,speed*-.075,lean,h.recoil,0,f)
     if(g.operator==='eclipse') {
       for(const side of sides) {
         const x=shadowX(h.x,side), s=1.09+.16*Math.sin(g.time*4+side)
-        this.players.eclipse.put(x,s,2.21,2.48,run+side,-side*.18,lean,h.recoil,5)
+        this.players.eclipse.put(x,s,2.21,2.48,stride,-side*.18,lean,h.recoil,5)
       }
     }
-    this.guns[g.mount || 'base'].put(h.x+.385+speed*.08,2.115+.062*Math.abs(Math.sin(run)),-1.05+h.recoil*.084,1,1,1,h.recoil*.075,.09,lean)
+    this.guns[g.mount || 'base'].put(h.x+.385+speed*.08,2.115+.047*Math.abs(stride),-1.05+h.recoil*.084,1,1,1,h.recoil*.075,.09,lean)
     for (let i=0;i<g.level.drone;i++) {
       this.drone.put(h.x+sides[i]*1.57,1.52+.101*Math.sin(g.time*5+sides[i]),.01,1,1,1,0,0,-speed*.31)
     }
-    if(g.bossWave && this.preparedWave!==g.wave) {
-      this.preparedWave=g.wave
-      this.chiefs.prepare(profile(g.wave/3).form)
+    if(g.bossWave && !g.run && this.preparedRank!==g.bossRank) {
+      this.preparedRank=g.bossRank
+      this.chiefs.prepare(profile(g.bossRank).form)
     }
-    this.chiefs.draw(g.boss,h,g.fx.finale)
+    const {boss,fx}=g
+    this.chiefs.draw(boss&&boss.encounter?null:boss,h,fx.finale&&fx.finale.encounter?null:fx.finale,g.gauntlet)
     this.drums.draw(g)
+    for(const p of g.cores.shards) this.rubble.put(p.x,p.y,-p.s,1,1,1,p.age*6,p.x,p.age*11)
     this.mutations.draw(g)
     const a=g.armory.flight
     if (a) {
@@ -222,6 +230,10 @@ export class Cast {
         this.guns[m.type].put(m.x,1.51+a*.14,-m.s,scale,scale,scale,.068,1.67+a*.361,-.15,m.flash*.47)
       }
       if (m.pod || m.boss || isMutation(m.type)) continue
+      if (m.chapter!==undefined) {
+        this.creatures.put(m,g)
+        continue
+      }
       const tank=m.type==='tank', runner=m.type==='runner'
       const heavy=tank
       const actor=heavy?this.boss:this.mob
@@ -234,6 +246,10 @@ export class Cast {
     }
     for (const m of g.fx.fallen) {
       if (isMutation(m.type)) continue
+      if (m.chapter!==undefined) {
+        this.creatures.put(m,g,true)
+        continue
+      }
       if (m.type==='tank') this.boss.fall(m,2.74,3.12)
       else {
         const variant=m.type==='runner'?1:m.type==='spitter'?2:0
@@ -241,6 +257,7 @@ export class Cast {
         this.mob.fall(m,h,h*1.19,variant)
       }
     }
+    this.creatures.finish(g)
     for (const batch of this.all) batch.finish()
   }
 }

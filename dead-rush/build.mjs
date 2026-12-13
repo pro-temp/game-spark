@@ -10,6 +10,7 @@ const image = async file => {
 }
 const bundle = await build({
   entryPoints: ['src/main.js'],
+  loader:{'.flac':'dataurl'},
   plugins: [{
     name: 'textures',
     setup(builder) {
@@ -21,7 +22,7 @@ const bundle = await build({
   bundle: true, write: false, minify: true, target: 'es2020', legalComments: 'inline',
 })
 const read = path => readFile(path, 'utf8')
-const css = await read('src/style.css')
+const css = await read('src/style.css')+'\n'+await read('src/campaign.css')
 const page = (await read('src/game.html'))
   .replace('/* STYLE */', () => css)
   .replace('COVER_IMAGE', await image('assets/poster.webp'))

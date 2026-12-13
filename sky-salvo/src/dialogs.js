@@ -1,4 +1,4 @@
-import { levels, zones, teams, perks, ammo } from './content.js'
+import { levels, zones, teams, perks, ammo, gateTypes, ranks } from './content.js'
 import { icon } from './icons.js'
 import { el } from './hud.js'
 import { unlocked } from './progress.js'
@@ -93,12 +93,17 @@ export class Dialogs {
 
   help() {
     return close()+heading('船长手册')+`
-      <p class="level-tip">拖动战场调高度和射程，也可以点倍率门瞄准。虚线穿门后会变色。先把对方城堡耐久打到零就赢！</p>
-      <div class="manual">${ammo.map((a,j)=>`
-        <div>${this.image(j)}<p><b>${a.name}</b>　${a.info}${a.cooldown ? ' 冷却 '+a.cooldown+' 轮。' : ' 随时可用。'}</p></div>`).join('')}
+      <p class="level-tip">拖动小地图侦察，点门对准高度，拖动战场调整弹道。虚线表示中间一发，穿门会变色。先攻破对方城堡就赢！</p>
+      <div class="manual">${ammo.map(a=>`
+        <div>${this.image(a.icon)}<p><b>${a.name}</b>　${a.info}${a.cooldown ? ' 冷却 '+a.cooldown+' 轮。' : ' 随时可用。'}</p></div>`).join('')}
       </div>
+      <p class="level-tip">岩壁上的橙色火晶会连锁爆炸。摧毁浮岛底部的蓝晶，岛体就会坠落。</p>
+      <div class="manual">${Object.values(gateTypes).map(g=>`
+        <div><b style="color:${g.color};flex:none">${g.label}</b><p>${g.info}</p></div>`).join('')}</div>
+      <p class="level-tip">头像角标是城堡等级，由最大耐久决定。受损和护盾不会改变等级。</p>
+      <div class="forts">${ranks.map((min,i)=>`<div><img src="${this.art['fort'+i+'-1'].src}" alt="${i+1} 级城堡"><b>${min ? min+'+' : '初始'}</b></div>`).join('')}</div>
       <p class="level-tip">每轮结束时选一项强化。过关得 1 星，在目标轮数内获胜、保留至少一半耐久各加 1 星。</p>
-      <p class="key-help">方向键调整　1 / 2 / 3 选弹或强化　空格发射　Esc 暂停</p>
+      <p class="key-help">A / D 侦察　方向键调整　1–5 选弹　1–3 强化　空格发射　Esc 暂停</p>
       <div class="actions">${button('close','知道了','check','primary')}</div>`
   }
 
@@ -126,7 +131,7 @@ export class Dialogs {
         </div>`).join('')}
       </div>
       <div class="modes">
-        <button data-act="range">${this.image(2)}<span><b>弹雨试射场</b><small>×50 · 无冷却</small></span></button>
+        <button data-act="range">${this.image(2)}<span><b>弹雨试射场</b><small>×50 · 三图无冷却</small></span></button>
         <button data-act="duel"><div class="pair"><img src="${this.art.captain0.src}" alt=""><img src="${this.art.captain1.src}" alt=""></div><span><b>双人对决</b><small>同屏轮流出手</small></span></button>
       </div>
       <p class="map-note">选择新航线会结束当前对局</p>${warning(log)}`

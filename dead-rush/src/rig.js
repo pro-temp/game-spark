@@ -136,11 +136,15 @@ void main() {
   if (boneId<=2.) {
     float bend=.43+.41*cycle*side;
     #ifdef SOLDIER
-      bend*=-1.;
-      run*=-1.;
+      // Feet stay planted while aiming. Only lateral travel lifts a boot.
+      float weight=clamp((770.-v.y)/660.,0.,1.);
+      v.x+=weight*(side*32.+stride*side*68.);
+      v.y+=weight*max(0.,run)*64.;
+      v.z+=weight*side*46.;
+    #else
+      if (boneId==1.) v.yz=turn(bend)*(v.yz-vec2(455.,0.))+vec2(455.,0.);
+      v.yz=turn(-run*.53-bend*.42)*(v.yz-vec2(770.,0.))+vec2(770.,0.);
     #endif
-    if (boneId==1.) v.yz=turn(bend)*(v.yz-vec2(455.,0.))+vec2(455.,0.);
-    v.yz=turn(-run*.53-bend*.42)*(v.yz-vec2(770.,0.))+vec2(770.,0.);
   } else {
     if (boneId>=5.) {
       #ifdef SOLDIER
@@ -186,7 +190,11 @@ void main() {
     v.yz=turn(lean)*(v.yz-vec2(761.,0.))+vec2(761.,0.);
     v.x+=stride*37.*(v.y-761.)/756.;
   }
-  v.y+=4.-stride*stride*69.;
+  #ifdef SOLDIER
+    v.y+=4.;
+  #else
+    v.y+=4.-stride*stride*69.;
+  #endif
   vec4 p=modelMatrix*instanceMatrix*vec4(v/1520.,1.);
   gl_Position=projectionMatrix*viewMatrix*p;
   coord=uv;

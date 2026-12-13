@@ -12,6 +12,10 @@ const art=[null,brute,forge,brood,priest,maw,deity]
 const dye=[0,0x984629,0xff5a0c,0x92ff1c,0x15e7eb,0xff22be,0xffc351]
 const shell=[0,0x3c1918,0x372129,0x493345,0x18383c,0x551647,0x4c423c]
 const dims=[null,[5.42,6.1],[5.76,6.45],[5.56,6.83],[5.6,6.13],[5.45,7.02],[5.73,6.41]]
+// In consecutive fights, widen the butcher's shoulders more than the
+// tentacled forms. Leave their reach along the road clear of the dodge cue.
+const duelScale=[null,[1.92,1.45,1.41],[1.48,1.36,1.24],[1.29,1.34,1.14],
+  [1.24,1.32,1.02],[1.24,1.34,1.02],[1.14,1.29,1.03]]
 const sides=[-1,1]
 function anatomy(form) {
   const m=giant()
@@ -214,26 +218,34 @@ export class Bosses {
     }
     return this.bodies.get(form)
   }
-  draw(b,hero,finale) {
+  draw(b,hero,finale,gauntlet=false) {
     this.limbs.mesh.visible=!!b&&b.rank>1
     for(const body of this.bodies.values())body.mesh.visible=false
-    if(b) {
-      const {form,rank}=b
+    const actor=b||(finale&&finale.t>0?finale:null)
+    if(actor) {
+      const {form,rank}=actor
       const rig=this.prepare(form)
-      rig.mesh.visible=true
+      const mesh=rig.mesh
+      mesh.visible=true
+      // Body, eyes and procedural limbs use world coordinates. Pivot the
+      // same transform about the target's feet, also during the defeat pose.
+      const [sx,sy,sz]=duelScale[form]
+      const k=gauntlet?Math.max(0,Math.min(1,(24-actor.s)/14)):0
+      mesh.scale.set(1+k*(sx-1),1+k*(sy-1),1+k*(sz-1))
+      mesh.position.set(actor.x*(1-mesh.scale.x),0,actor.s*(mesh.scale.z-1))
+      for(const part of [this.limbs.mesh,this.eyes.mesh]){
+        part.scale.copy(mesh.scale)
+        part.position.copy(mesh.position)
+      }
       const [h,w]=dims[form]
-      const phase=b.phase*(form===4?.59:form===6?.48:1)
-      const yaw=Math.max(-.27,Math.min(.27,(hero.x-b.x)*.032))
-      const lift=b.windup?Math.min(1,b.windup*3)*(form>=4?.61:1):0
-      rig.put(b.x,b.s,h,w*(rank>6?1.02+Math.sin(rank)*.085:1),phase,yaw,Math.sin(phase)*.031,lift,0,b.flash*.16,0,b.enraged?.145:0)
-      rig.finish()
-      this.limbs.mesh.material.uniforms.skin.value=rig.mesh.material.uniforms.skin.value
-      if(rank>1)this.limbs.draw(b,h,this.eyes)
-    } else if(finale && finale.t>0) {
-      const rig=this.prepare(finale.form)
-      rig.mesh.visible=true
-      const [h,w]=dims[finale.form]
-      rig.fall(finale,h,w)
+      if(b) {
+        const phase=b.phase*(form===4?.59:form===6?.48:1)
+        const yaw=Math.max(-.27,Math.min(.27,(hero.x-b.x)*.032))
+        const lift=b.windup?Math.min(1,b.windup*3)*(form>=4?.61:1):0
+        rig.put(b.x,b.s,h,w*(rank>6?1.02+Math.sin(rank)*.085:1),phase,yaw,Math.sin(phase)*.031,lift,0,b.flash*.16,0,b.enraged?.145:0)
+        this.limbs.mesh.material.uniforms.skin.value=mesh.material.uniforms.skin.value
+        if(rank>1)this.limbs.draw(b,h,this.eyes)
+      }else rig.fall(finale,h,w)
       rig.finish()
     }
     this.eyes.finish()

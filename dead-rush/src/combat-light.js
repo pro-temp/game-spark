@@ -1,3 +1,5 @@
+import { gateDepth } from './gates.js'
+import { skillReach } from './combat-range.js'
 import { arsenal } from './arsenal.js'
 import { clamp } from './game.js'
 
@@ -6,9 +8,28 @@ const sides=[-1,1]
 
 // Blend toward the simulation path over the first few metres, sampling both
 // endpoints from the same launch position even after the player has strafed.
-function tracer(b,light,dense,low) {
+function tracer(b,light,dense,low,saturated,art) {
   const fury=b.kind===2, blast=b.kind===3
-  const color=b.chill ? 0x59efff : b.weapon && b.kind<2 ? arsenal[b.weapon].color : trailColors[b.kind]
+  const color=b.rail?0x72ffea:b.split ? 0x39f7ff : art&&b.original?art.color:b.chill ? 0x59efff : b.weapon && b.kind<2 ? arsenal[b.weapon].color : trailColors[b.kind]
+  if (b.forkX!==null) {
+    const d=b.s-gateDepth
+    const y=b.drone?1.49:1.18
+    // Draw the two segments separately so a split can never extend behind
+    // the gate or bend the incoming tracer. Follow the real projectile path.
+    if (!b.split && d<3.3) {
+      const length=3.3-d
+      light.trail(b.forkX-b.incoming*length,y,gateDepth-length,b.forkX,y,gateDepth,.21*dense,color,length/3.3)
+    }
+    if (d<=0) return
+    const tail=Math.min(d,4.6)
+    const x=b.x-tail*b.slope
+    const intensity=.52+.44*dense
+    light.trail(x,y,b.s-tail,b.x,y,b.s,(b.split?.255:.21)*dense,color,intensity)
+    if (saturated) return
+    if (d<6 && b.split) light.line(b.forkX,y,gateDepth,b.x,y,b.s,.094*dense,0x00dbff,(1-d/6)*.78)
+    if (!low || d<4) light.star(b.x,y,b.s,.25*dense,.31*dense,color,intensity)
+    return
+  }
   const back=Math.min(b.s-b.start,blast?1.96:fury?3.22:2.69)
   const from=b.s-back
   const lead=b.drone ? 1 : clamp((b.s-b.start)/4.75,0,1)
@@ -22,7 +43,7 @@ function tracer(b,light,dense,low) {
   const w=(blast?.44:fury?.315:.247)*dense
   const intensity=(.52+dense*.52)*(.44+.56*lead)
   light.trail(x0,y0,s0,x,y,s,w,color,intensity)
-  if(!low || blast) {
+  if(!saturated && (!low || blast)) {
     light.star(x,y,s,w*.89,w*1.19,color,intensity)
     if (blast) light.light(x,s,1.05,1.56,color,.18)
   }
@@ -57,7 +78,7 @@ function lightning(a,l,low) {
 function beam(a,l,time,low) {
   const c=a.returning?0xff5705:a.prism?0x00baff:0x156cff
   const fade=Math.min(1,a.t*7),w=(a.prism?.95:1.47)*Math.sqrt(fade)
-  const end=a.returning?a.end:26
+  const end=a.returning?a.end:skillReach
   const x=a.x+.28, y=a.returning?1.43:2.13, s=a.returning?.2:2
   const tx=a.x+a.slope*end,ty=a.returning?3.28:1.27
   l.line(x,y,s,tx,ty,end,w,c,fade*.92)
@@ -111,11 +132,58 @@ function collect(f,h,l) {
   l.light(f.x,f.s,1.7,2.3,c,.29)
 }
 
+// Give a core a recognisable muzzle-to-gate silhouette before its pair is
+// assembled. Only the original centre shot gets a second piece of geometry.
+function emblem(l,b,f,rank){
+  if(!b.lead||b.forkX!==null||b.s<1.8)return
+  const x=b.x,z=b.s,y=1.23,c=f.awake.art.color,k=1+rank*.25
+  switch(f.id){
+    case 'blood':case 'rage':case 'cut':case 'lotus':
+      for(const d of sides)l.trail(x+d*.29*k,y,z-.8,x,y+.05,z,.098,c,.81)
+      break
+    case 'rail':case 'charge':case 'prism':case 'fireline':
+      for(const d of sides)l.line(x+d*.16*k,y,z-1.46,x+d*.16*k,y,z,.057,c,.64)
+      break
+    case 'ice':case 'elements':case 'rhythm':case 'circuit':case 'ward':
+      l.star(x,y,z,.38*k,.29*k,c,.84,z*.74)
+      l.star(x,y,z,.1,.33*k,c,.81,.78)
+      break
+    case 'burn':case 'fuse':case 'well':case 'pulse':
+      l.fire(x,y,z,.32*k,.49*k,z*.048,c,.77)
+      break
+    case 'dash':case 'seeker':case 'sentry':case 'hangar':
+      l.trail(x-.39*k,y,z-1.08,x-.17*k,y,z-.54,.13,c,.81)
+      l.trail(x+.39*k,y,z-1.08,x+.17*k,y,z-.54,.13,c,.81)
+      break
+    default:
+      l.star(x,y,z,.36*k,.21*k,c,.91)
+      l.trail(x,y,z-.9,x,y+.3*k,z,.12,c,.76)
+  }
+}
+
 export function gunfire(g,fx,b,l) {
   const h=g.hero, t=g.time
   const dense=clamp(1.18-g.bullets.length*.006,.52,1)
   const compact=fx.low || g.bullets.length>155
-  for(const shot of g.bullets)tracer(shot,l,dense,compact)
+  // At extreme rates consecutive volleys are less than half a metre
+  // apart. Thin complete volleys together so each visible fan still has
+  // its incoming ray, and leave space for the muzzle and special effects.
+  const saturated=g.bullets.length>490
+  const thin=g.bullets.length>1100
+  const a=g.flow.awake,art=a.art
+  const intensity=l.intensity
+  if(art&&a.cast)l.intensity*=.67
+  for(const shot of g.bullets) {
+    const index=shot.volley.index
+    if(thin && !shot.drone && (index+(index>>2))%2)continue
+    tracer(shot,l,dense,compact,saturated,art)
+    if(art&&!compact&&shot.lead)emblem(l,shot,g.flow,a.tier)
+  }
+  l.intensity=intensity
+  if (g.gates.s) for (const gate of g.gates.row) {
+    if (gate.hp || gate.flash<=0) continue
+    l.star(gate.hitX,gate.hitY,g.gates.s,.68,.25,0x56faff,gate.flash*.87)
+  }
   if(fx.flare>0) {
     const k=Math.min(1,fx.flare*16)
     const x=h.x+.29,y=2.19,s=2.04
@@ -176,11 +244,11 @@ function blizzard(x,t,fade,b,light,low) {
   const blue=0x16caff
   light.light(x,.1,2.65,2.52,0x008fff,fade*.49)
   light.wave(x,0,1.67,blue,fade*.8)
-  const count=low?16:44
+  const count=low?26:72
   for(let j=0;j<count;j++) {
     const xx=Math.cos(33.9*j+t*.29)*6.41
     const y=3.57-(t*2.58+j*.62)%3.44
-    const z=(j*4.61)%10
+    const z=skillReach*((j*.618+.03)%1)
     b.add(11,xx,y,z,.102,.28,j+t*2,0xd4fbff,fade)
     if(j%2)light.star(xx,y,z,.33,.31,blue,fade*.6,j+t)
   }
@@ -194,12 +262,34 @@ function blizzard(x,t,fade,b,light,low) {
       b.add(11,xx,y,z,.19,h,.41*side,0x58dcff,fade)
       light.star(xx,y,z,.32,h*.77,0x028fff,fade,.41*side)
     }
-    for(let i=0;i<4;i++) {
-      const z=1.85+i*2.33, xx=6.24*side
+    for(let i=0;i<8;i++) {
+      const z=(i+.77)*skillReach/8, xx=6.24*side
       const size=(1.43+.6*Math.sin(i*4.1))*fade
       b.add(14,xx,size*.43,z,1.77,size*1.46,-side*.19,0x49cafa,.86)
       light.star(xx,.21,z,1.23,.62,blue,fade*.81)
     }
+  }
+  light.line(-6.5,.12,skillReach,6.5,.12,skillReach,.19,blue,.88*fade)
+}
+
+// Fan out from the actual cast point, then cross the far rank together.
+export function sweepLight(wave,light,low) {
+  const k=1-wave.t/wave.total
+  const progress=1-(1-k)**2
+  const s=progress*skillReach
+  const heat=Math.min(1,(1-k)*2.4)
+  const count=low?8:16
+  const spread=Math.min(1,progress*3.8)
+  const centre=wave.x*(1-spread)
+  const w=spread*6.45
+  light.light(centre,s,w+1.1,3.7,wave.color,.5*heat)
+  light.line(centre-w,.16,s,centre+w,.16,s,.36,wave.color,.95*heat)
+  for(let j=0;j<=count;j++) {
+    const u=j*2/count-1, x=centre+u*w
+    const height=.25+.85*(.5+.5*Math.cos(j*5+k*16))
+    const trail=Math.min(s,2.1+height*2)
+    light.trail(x-u*.53,.15,s-trail,x,height,s,.18,wave.color,heat*.84)
+    if(j%2===0)light.star(x,.17,s,.86,.32,wave.color,heat)
   }
 }
 

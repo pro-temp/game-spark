@@ -1,4 +1,4 @@
-import { W, BASE, SEA, clamp } from './content.js'
+import { BASE, SEA, clamp, fortRank } from './content.js'
 
 // The same cells cut holes in the displayed art and drive collisions. Image
 // alpha is sampled once on creation, never from the screen during flight.
@@ -82,7 +82,13 @@ export class Body {
         todo[end++]=i
       }
     }
-    for (let i=(rows-3)*cols;i<cells.length;i++) add(i)
+    if (this.floating) {
+      // A sky island hangs from its central crystal. Cutting through its
+      // base removes this anchor, so even the part above the cut can fall.
+      for (let y=.71;y<.81;y+=.02) add(Math.floor(y*rows)*cols+Math.floor(cols*.5))
+    } else {
+      for (let i=(rows-3)*cols;i<cells.length;i++) add(i)
+    }
     for (let i=0;i<cells.length;i++) if (cells[i]===2) add(i)
     while (start < end) {
       const i=todo[start++]
@@ -117,22 +123,71 @@ export class Body {
   }
 }
 
+function island(coast) {
+  const canvas=document.createElement('canvas')
+  canvas.width=600
+  canvas.height=360
+  const c=canvas.getContext('2d')
+  c.beginPath()
+  c.moveTo(0,0)
+  for (const [x,y] of [[600,0],[588,115],[529,133],[518,188],[474,183],[434,255],
+    [403,220],[367,245],[340,315],[297,350],[239,281],[225,228],[187,274],
+    [147,191],[96,202],[66,129],[25,120]]) c.lineTo(x,y)
+  c.closePath()
+  c.save()
+  c.clip()
+  c.drawImage(coast,-22,-2,644,398)
+  c.globalCompositeOperation='source-atop'
+  c.strokeStyle='#192444b3'
+  c.lineWidth=12
+  c.stroke()
+  c.restore()
+  c.translate(300,273)
+  for (const dir of [-1,1]) {
+    c.scale(dir,1)
+    c.beginPath()
+    c.moveTo(0,-62)
+    c.lineTo(39,0)
+    c.lineTo(0,76)
+    c.fillStyle=dir<0?'#abffff':'#1caffc'
+    c.fill()
+    c.strokeStyle='#1c4683'
+    c.lineWidth=7
+    c.stroke()
+    c.scale(dir,1)
+  }
+  return canvas
+}
+
+const STRIP=160
 export function createArena(art,level,theme) {
+  const {width}=level
   const forts = [0,1].map(side=>{
-    const boss = side===1 && level.boss
-    const w = boss ? 341 : 292
-    const h = boss ? 360 : 306
-    const royal=boss || (theme>0 && (side===0 || level.cpu===0))
-    return new Body(art[(royal?'citadel':'castle')+side], side===0 ? 45 : W-45-w, BASE-h,w,h,side)
+    const rank=fortRank(side ? level.hp : level.home)
+    const w=292+rank*12, h=306+rank*17
+    const front=337+rank*6
+    const image=art['fort'+rank+'-'+side]
+    const body=new Body(image,side ? width-front : front-w,BASE-h,w,h,side)
+    body.rank=rank
+    return body
   })
-  const rocks = level.rocks.map(([x,y,w],i)=>new Body(art['crag'+theme+(i%2?'b':'a')],x-w/2,y,w,SEA-y+18))
-  return { forts, rocks }
+  const strips=Array.from({length:Math.ceil(width/STRIP)},()=>[])
+  const floating=level.rocks.some(rock=>rock[3]) && island(art['coast'+theme])
+  const rocks=level.rocks.map(([x,y,w,h],i)=>{
+    const image=h ? floating : art['crag'+theme+(i%2?'b':'a')]
+    const rock=new Body(image,x-w/2,y,w,h || SEA-y+18)
+    rock.floating=Boolean(h)
+    for (let k=Math.floor(rock.x/STRIP); k<=Math.floor((rock.x+w)/STRIP); k++) strips[k].push(rock)
+    return rock
+  })
+  const crystals=(level.crystals || []).map(([x,y])=>({x,y,active:true}))
+  return { forts, rocks, strips, crystals, width }
 }
 
 export function targetAt(arena,side,x,y) {
   const fort = arena.forts[1-side]
   if (fort.at(x,y)) return fort
-  for (const rock of arena.rocks) if (rock.at(x,y)) return rock
+  for (const rock of arena.strips[Math.floor(x/STRIP)]) if (rock.at(x,y)) return rock
   return null
 }
 

@@ -119,7 +119,7 @@ export class Radiance {
     const geometry=this.geometry=new T.InstancedBufferGeometry()
     geometry.index=quad.index
     geometry.setAttribute('position',quad.attributes.position)
-    const data=this.data=new T.InstancedInterleavedBuffer(new Float32Array(2048*12),12)
+    const data=this.data=new T.InstancedInterleavedBuffer(new Float32Array(4096*12),12)
     data.setUsage(T.DynamicDrawUsage)
     geometry.setAttribute('origin',new T.InterleavedBufferAttribute(data,4,0))
     geometry.setAttribute('tip',new T.InterleavedBufferAttribute(data,4,4))
@@ -133,6 +133,7 @@ export class Radiance {
     this.mesh.renderOrder=1
     scene.add(this.mesh)
     this.n=0
+    this.intensity=1
   }
   // Keep a fixed budget for the busiest moments. Secondary sparks are
   // appended last and can drop when a screen clear meets a full volley.
@@ -142,13 +143,13 @@ export class Radiance {
     const rgb=channelValues(color)
     v[i]=x;v[i+1]=y;v[i+2]=-s;v[i+3]=kind
     v[i+4]=a;v[i+5]=b;v[i+6]=c;v[i+7]=w
-    v[i+8]=rgb[0];v[i+9]=rgb[1];v[i+10]=rgb[2];v[i+11]=alpha
+    v[i+8]=rgb[0];v[i+9]=rgb[1];v[i+10]=rgb[2];v[i+11]=alpha*this.intensity
   }
   trail(x,y,s,tx,ty,ts,r,c,alpha=1) {this.put(0,x,y,s,tx,ty,-ts,r,c,alpha)}
   line(x,y,s,tx,ty,ts,r,c,alpha=1) {this.put(1,x,y,s,tx,ty,-ts,r,c,alpha)}
   star(x,y,s,w,h,c,alpha=1,angle=0) {this.put(2,x,y,s,w,h,angle,0,c,alpha)}
   light(x,s,w,h,c,alpha) {this.put(3,x,.043,s,w,h,0,0,c,alpha)}
-  wave(x,s,r,c,alpha) {this.put(4,x,.095,s,r,r,0,0,c,alpha)}
+  wave(x,s,r,c,alpha,depth=r) {this.put(4,x,.095,s,r,depth,0,0,c,alpha)}
   fire(x,y,s,w,h,age,c,alpha=1) {this.put(5,x,y,s,w,h,age,0,c,alpha)}
   commit() {
     this.mesh.visible=this.n>0

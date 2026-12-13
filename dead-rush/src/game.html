@@ -9,7 +9,7 @@
 </head>
 <body>
 <main id="game">
-  <canvas id="world" aria-label="跨海大桥战场"></canvas>
+  <canvas id="world" aria-label="尸潮突围战场，左右移动守住防线"></canvas>
   <canvas id="labels"></canvas>
   <div id="tint"></div>
   <div id="cutin" hidden aria-hidden="true">
@@ -35,13 +35,21 @@
       <div class="rankline"><span>出战角色</span><span><i data-icon="crown"></i>高阶 <b id="rankCount"></b></span></div>
       <div id="squad" role="group" aria-label="选择出战角色"></div>
       <div id="loadout" aria-live="polite"></div>
-      <button class="primary" id="start"><span>开始突围</span><i data-icon="chevron"></i></button>
-      <button class="secondary" id="endless"><i data-icon="infinity"></i>无尽模式</button>
+      <div class="deployRow">
+        <button class="primary" id="start"><span>开始突围</span><i data-icon="chevron"></i></button>
+        <button id="resumeRun" hidden><i data-icon="play"></i><span>继续游戏<small id="resumeLabel"></small></span></button>
+      </div>
+      <div class="modes">
+        <button class="secondary" id="endless"><i data-icon="infinity"></i>无尽模式</button>
+        <button class="secondary" id="gauntlet" hidden><i data-icon="skull"></i>首领连战</button>
+      </div>
     </div>
     <button id="training"><i data-icon="aim"></i>武器试射场</button>
     <div class="record"><i data-icon="trophy"></i>最高分 <b id="high">0</b><span id="bestWave"></span></div>
   </section>
   <aside id="tools">
+    <button id="book" title="查看敌情、神像、流派和专精挑战"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 6 8 4H2v15h6l4 2 4-2h6V4h-6ZM12 6v15M5 8h4m6 0h4M5 12h4m6 0h4"/></svg>战役图鉴</button>
+    <button id="logbook" title="行动档案与出战支援"><i data-icon="trophy"></i>行动档案 <b id="medalCount"></b></button>
     <button id="help" title="玩法说明" aria-label="玩法说明" data-icon="help"></button>
     <button id="sound" title="关闭声音" aria-label="关闭声音" data-icon="sound"></button>
     <button id="full" title="全屏" aria-label="全屏" data-icon="full"></button>
@@ -70,6 +78,7 @@
       <div class="meter"><div id="progress"></div></div>
     </div>
     <div class="points"><b id="score"></b><button id="pause" title="暂停 (Esc)" aria-label="暂停" data-icon="pause"></button></div>
+    <div id="contract" hidden></div>
     <div id="combo" hidden><b></b> 连杀<div class="meter"><div></div></div></div>
     <div id="power" aria-label="当前火力"></div>
     <button id="fury" aria-label="狂暴爆发" title="狂暴爆发 (空格键)"><i data-icon="bolt"></i><span id="energy"></span><small>空格</small></button>
@@ -85,6 +94,24 @@
       <button id="rackToggle">全部武器</button>
       <button id="boost"><i data-icon="bolt"></i><strong id="boostText"></strong></button>
     </div>
+    <div class="rangeTry">
+      <button id="lab" title="自选敌人、神像或流派"><i data-icon="aim"></i>自选试射</button>
+      <button id="statueTry"><i data-icon="crown"></i><span>试用巨像</span></button>
+    </div>
+    <aside id="rangeLog" hidden>
+      <div id="trialText"></div>
+      <div id="flowTools" hidden>
+        <div class="switchLevels" role="group" aria-label="切换流派强度并重新试射">
+          <button data-tier="1">基础</button><button data-tier="2">成型</button><button data-tier="3">满配</button>
+        </div>
+        <button id="measureToggle">测伤靶</button>
+      </div>
+    </aside>
+    <div id="measureBoard" hidden>
+      <div><strong id="measureTime"></strong><span id="measureHit"></span></div>
+      <div id="measureLevels"><span>基础<b></b></span><span>成型<b></b></span><span>满配<b></b></span></div>
+      <small>同专武 · 全道 ×2 · 切档重测　换人重置</small>
+    </div>
     <div id="racks" hidden></div>
     <div class="rangeBottom">
       <button id="prior" title="上一把 (Q)" aria-label="上一把" data-icon="chevron"></button>
@@ -93,19 +120,50 @@
     </div>
   </section>
   <section id="draft" class="screen shade" hidden>
+    <div class="campOnly" id="campaignScene" aria-hidden="true"></div>
     <div class="draftWrap">
+      <div class="campOnly missionTop">
+        <button id="draftHome" data-icon="home" aria-label="返回主页" title="返回主页 (Esc)"></button>
+        <div id="missionPath"></div>
+        <button id="saveRun" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 3h14l4 4v14H3ZM7 3v6h9V3M7 21v-8h10v8"/></svg>保存并退出</button>
+      </div>
       <div class="eyebrow" id="upcoming"></div>
+      <div id="road" aria-label="战区进度"></div>
+      <div class="campOnly" id="missionBrief"></div>
       <h1 id="chooseTitle"></h1>
+      <button class="campOnly" id="buildTrack" aria-haspopup="dialog"></button>
       <div id="cards"></div>
+      <button class="campOnly" id="reviewPivot" aria-haspopup="dialog" hidden></button>
+      <div class="orders">
+        <div id="duelStats" hidden></div>
+        <button id="hunt" aria-pressed="false"><i data-icon="aim"></i><span></span><b></b></button>
+        <button id="redraw"><i data-icon="retry"></i><span></span></button>
+      </div>
       <div id="draftTip"></div>
     </div>
+    <dialog id="buildPreview" aria-labelledby="buildTitle">
+      <header><h2 id="buildTitle"></h2><button id="closeBuild" aria-label="关闭本局详情" data-icon="close" autofocus></button></header>
+      <div id="buildDetail"></div>
+    </dialog>
+    <dialog id="pivotPreview" aria-labelledby="pivotTitle">
+      <div class="missionKicker">第 8 波　/　章末战利品</div>
+      <h2 id="pivotTitle">更换流派</h2>
+      <p id="pivotTerms">转流会放弃这次稀有牌，清空原核心的计数、召唤物和临时效果。普通牌、装备、巨像进度与印记、神像进度与阶段奖励均保留。</p>
+      <div id="pivotComparison" tabindex="0" aria-label="流派转移前后对比"></div>
+      <div class="pivotActions">
+        <button id="cancelPivot" autofocus>返回选牌</button>
+        <button id="pivot">确认转流</button>
+      </div>
+    </dialog>
   </section>
+  <section id="codex" class="screen" aria-label="战役图鉴" hidden></section>
   <section id="modal" class="screen shade" hidden>
     <div class="panel">
       <div class="eyebrow" id="caption"></div>
       <h1 id="heading"></h1>
       <div id="details"></div>
       <div id="actions"></div>
+      <button id="readMore" aria-label="向下翻阅" aria-controls="details" hidden><i data-icon="chevron"></i></button>
     </div>
   </section>
 </main>

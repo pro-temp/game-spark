@@ -1,12 +1,14 @@
-import { W, H, BASE, PIVOT, themes, clamp } from './content.js'
-import { PaintedBody, makeGate, drawGate } from './paint.js'
+import { MAX_VIEW, H, SEA, themes, clamp, gateTypes } from './content.js'
+import { PaintedBody, makeGate, drawGate, panel, dot, shape, label } from './paint.js'
+import { gateLabel } from './flight.js'
 import { Effects } from './effects.js'
-import { drawCoasts, drawSky, drawCrew, drawGuide, drawWeather, drawWater } from './scenery.js'
+import { drawCoasts, drawSky, drawCrew, drawGuide, drawWeather, drawWater, drawCrystals } from './scenery.js'
 
 export class View {
-  constructor(canvas,sky,art) {
+  constructor(canvas,sky,chart,art) {
     this.canvas=canvas
     this.sky=sky
+    this.chart=chart.getContext('2d')
     this.art=art
     this.ctx=canvas.getContext('2d')
     this.fx=new Effects()
@@ -17,27 +19,25 @@ export class View {
 
   resize() {
     const {canvas}=this
+    const onLeft=this.game && this.center===this.span/2
+    const onRight=this.game && this.center===this.game.level.width-this.span/2
     const w=canvas.clientWidth,h=canvas.clientHeight
-    this.portrait=w/h<.9
+    this.portrait=w/h<=.9
     const ratio=Math.min(2.25,window.devicePixelRatio,Math.sqrt(3750000/(w*h)))
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
     if (canvas.width!==width) canvas.width=width
     if (canvas.height!==height) canvas.height=height
     this.ratio=ratio
-    const sx=Math.min(w/W,h/H*1.23)*(this.portrait?1.055:1)
-    const sy=Math.min(h/H,sx*(this.portrait?1.18:1.1))
-    this.sx=sx
-    this.sy=sy
-    this.left=(w-W*sx)*.5
-    this.top=this.portrait ? h*.60-BASE*sy : h*.475-H*sy*.475
-    this.width=w
-    this.height=h
-    // A taller field of view over the strait keeps both forts on screen on
-    // phones. The simulation and entry/exit points stay in world coordinates.
-    this.baseRise=this.portrait ? Math.max(0,((this.top+PIVOT*sy)-h*.327)/(222*sy)-1) : 0
-    this.rise=this.baseRise
-    this.gateScale=this.portrait ? 1.58 : 1
-    if (this.game) this.backdrop()
+    // The panel occupies its own band on phones. The same transform applies
+    // to terrain, gate hit tests and shots over the full length of the map.
+    this.span=this.portrait ? clamp(w/h*1450,640,1080) : clamp(w/h*H,1100,MAX_VIEW)
+    this.sx=w/this.span
+    this.sy=Math.min(this.sx*1.15,h/H*(this.portrait ? .62 : .95))
+    this.top=(this.portrait ? h*.45 : h*.47)-365*this.sy
+    if (this.game) {
+      this.backdrop()
+      this.scout(onLeft ? 0 : onRight ? this.game.level.width : this.center)
+    }
   }
 
   backdrop() {
@@ -45,20 +45,65 @@ export class View {
     const key=this.portrait ? 'sky'+theme : themes[theme]
     this.sky.classList.toggle('tall',this.portrait)
     this.sky.style.backgroundImage='url("'+this.art[key].src+'")'
-    this.sky.style.height=this.portrait ? '70%' : '100%'
-  }
-
-  altitude(x,y) {
-    if (!this.rise || y>=PIVOT) return y
-    const f=clamp((Math.min(x,W-x)-345)/340,0,1)
-    return y-(PIVOT-y)*this.rise*f*(2-f)
+    this.sky.style.height=this.portrait ? '75%' : '100%'
   }
 
   reset(game) {
     this.game=game
+    this.scout(0)
     this.backdrop()
     this.fx.reset()
+    this.gateCache.clear()
     this.prepareTerrain()
+  }
+
+  scout(x) {
+    this.center=clamp(x,this.span/2,this.game.level.width-this.span/2)
+  }
+
+  pan(dir) {
+    const {level,gates}=this.game
+    const stations=[0,...gates.map(g=>g.x),level.width]
+    const next=stations.filter(x=>(x-this.center)*dir>this.span*.28)
+    this.scout(dir>0 ? Math.min(...next,level.width) : Math.max(...next,0))
+  }
+
+  // Show the nearest off-screen station when the launcher occupies most of
+  // a phone screen. A tap scouts that station without adjusting the shot.
+  drawMarker(c,left,right) {
+    this.marker=null
+    const {game}=this
+    if (!game.actionable) return
+    const {gates,dir}=game
+    const edge=dir>0 ? right : left
+    if (gates.some(g=>Math.abs(g.x-edge)<194)) return
+    const next=gates.find(g=>(g.x-edge)*dir>0)
+    if (!next && (dir>0 ? game.level.width-right : left)<360) return
+    const target=next ? next.x : dir>0 ? game.level.width : 0
+    const list=next ? gates.filter(g=>g.x===target) : []
+    const x=edge-63*dir,y=298
+    this.marker={x,y,target}
+    c.save()
+    c.translate(x,y)
+    const h=list.length===2 ? 79 : 51
+    panel(c,-50,-h/2,100,h,16,'#112857d9','#ffde77',3)
+    shape(c,[22*dir,-11,39*dir,0,22*dir,11],'#ffda58')
+    if (!next) label(c,'敌堡',-10*dir,1,24,'#fff')
+    for (const [i,g] of list.entries()) {
+      label(c,gateLabel(g),-10*dir,(i-(list.length-1)/2)*33+2,25,gateTypes[g.type].color)
+    }
+    c.restore()
+  }
+
+  tap(x,y) {
+    const {left,top,sx,sy}=this.camera
+    const p=this.marker
+    if (p && Math.abs(x-left-p.x*sx)<54*sx && Math.abs(y-top-p.y*sy)<45*sy) {
+      this.scout(p.target)
+      return
+    }
+    return this.game.gates.find(g=>Math.abs(x-(left+g.x*sx))<Math.max(22,58*sx) &&
+      Math.abs(y-(top+g.y*sy))<(g.h/2+14)*sy)
   }
 
   prepareTerrain() {
@@ -74,51 +119,62 @@ export class View {
     this.draw(motion)
   }
 
-  gateAt(x,y) {
-    const {left,top,sx,sy}=this.camera
-    if (Math.abs(x-(left+W/2*sx))>Math.max(22,61*sx*this.gateScale)) return null
-    return this.game.gates.find(g=>Math.abs(y-(top+this.altitude(W/2,g.y)*sy))<(g.h/2+15)*sy*this.gateScale)
-  }
-
   event(type,value,detail) {
+    const {game}=this
     if (type==='fall') {
-      const defeated=value.side>=0 && this.game.players[value.side].hp===0
-      this.bodies.get(value).fragments(detail,this.fx,defeated,this)
-    } else if (this.rise && typeof value==='object') {
-      this.fx.event(this.game,type,{x:value.x,y:this.altitude(value.x,value.y)},detail)
-    } else this.fx.event(this.game,type,value,detail)
+      const defeated=value.side>=0 && game.players[value.side].hp===0
+      this.bodies.get(value).fragments(detail,this.fx,defeated)
+    } else {
+      if (type==='phase' && ['aim','cpu','draft','flight'].includes(value)) {
+        this.scout(game.side ? game.level.width : 0)
+      }
+      this.fx.event(game,type,value,detail)
+    }
   }
 
-  step(dt) {
+  step(dt,motion) {
     this.clock+=dt
-    this.fx.step(dt,this.game)
+    const {game,fx,span}=this
+    fx.step(dt)
+    const flying=game.phase==='flight'
+    if (!flying && game.phase!=='settle' && game.phase!=='collapse') return
+    const front=flying ? game.salvo.front : game.last.front
+    const dir=game.dir
+    // Track the leading edge without jumping back to the last straggler.
+    if (motion) {
+      const target=front-dir*span*(flying ? .066 : 0)
+      this.scout(this.center+(target-this.center)*dt*11)
+    } else if ((front-this.center)*dir>span*.35) {
+      this.scout(front+dir*span*.2)
+    }
   }
 
   draw(motion) {
-    const {canvas,ctx:c,fx,game,art,clock:t,ratio,sx,sy}=this
+    const {canvas,ctx:c,fx,game,art,clock:t,ratio,sx,sy,span,center}=this
+    const {field,theme,phase}=game
+    const {width,rocks,forts}=field
+    const left=center-span/2,right=left+span
+    const visible=b=>b.x+b.w>left-60 && b.x<right+60
     c.setTransform(1,0,0,1,0,0)
     c.clearRect(0,0,canvas.width,canvas.height)
-    const zoom=motion ? 1+fx.zoom*(this.portrait ? .95 : .105) : 1
-    this.rise=Math.max(0,(1+this.baseRise)/zoom-1)
-    this.gateScale=this.portrait ? Math.max(1,1.58/Math.sqrt(zoom)) : 1
     const shake=motion ? fx.tremor : 0
-    const focus=this.portrait ? clamp((fx.focus-384)*W/(W-768),0,W) : clamp(fx.focus,142,W-142)
-    const tx=this.left+sx*((1-zoom)*focus+Math.cos(t*147)*shake)
-    const ty=this.top+sy*((1-zoom)*(this.portrait ? PIVOT : 365)+Math.sin(t*119)*shake)
-    this.camera={left:tx,top:ty,sx:sx*zoom,sy:sy*zoom}
-    c.setTransform(sx*zoom*ratio,0,0,sy*zoom*ratio,tx*ratio,ty*ratio)
+    const tx=sx*(-left+Math.cos(t*147)*shake)
+    const ty=this.top+sy*Math.sin(t*119)*shake
+    this.camera={left:tx,top:ty,sx,sy}
+    this.sky.style.transform='translateX('+(-14*left/(width-span))+'%)'
+    c.setTransform(sx*ratio,0,0,sy*ratio,tx*ratio,ty*ratio)
     c.lineJoin='round'
     c.lineCap='round'
-    drawSky(c,t,game.theme,this.rise)
-    const coast=art['coast'+game.theme]
-    if (this.left>0) {
-      c.drawImage(coast,-580,BASE-48,532,414)
-      c.drawImage(coast,W+48,BASE-48,532,414)
-    }
-    drawCoasts(c,coast)
-    for (const b of game.field.rocks) this.bodies.get(b).draw(c,this)
-    drawWater(c,game.field.rocks,t)
-    for (const b of game.field.forts) {
+    c.save()
+    c.translate(left*.48,0)
+    drawSky(c,t,theme,width*.52+span*.48)
+    c.restore()
+    drawCoasts(c,art['coast'+theme],width)
+    for (const b of rocks) if (visible(b)) this.bodies.get(b).draw(c)
+    drawCrystals(c,field,t)
+    drawWater(c,rocks,t,left,right)
+    for (const b of forts) {
+      if (!visible(b)) continue
       const shift=motion ? fx.blink[b.side]*3*Math.sin(t*74) : 0
       c.save()
       c.translate(shift,0)
@@ -127,14 +183,56 @@ export class View {
       c.restore()
     }
     fx.drawBack(c)
-    if (game.theme) drawWeather(c,t,game.theme,game.wind)
-    if (game.phase==='aim' || game.phase==='cpu') drawGuide(c,game,t,this)
-    for (const g of game.gates) {
-      const key=g.id+'-'+g.h+'-'+g.factor
-      if (!this.gateCache.has(key)) this.gateCache.set(key,makeGate(g))
-      drawGate(c,g,this.gateCache.get(key),t,fx.gates[g.id],game.phase==='aim' && game.guide.gate===g,this)
+    if (theme) {
+      c.save()
+      c.translate(left*.72,0)
+      drawWeather(c,t,theme,game.wind,width*.28+span*.72)
+      c.restore()
     }
-    fx.drawShots(c,game,this)
+    if (phase==='aim' || phase==='cpu') drawGuide(c,game,t)
+    for (const g of game.gates) {
+      if (g.x<left-90 || g.x>right+90) continue
+      const key=g.type+'-'+g.h+'-'+g.value+'-'+g.factor
+      if (!this.gateCache.has(key)) this.gateCache.set(key,makeGate(g))
+      drawGate(c,g,this.gateCache.get(key),t,fx.gates[g.id] || 0,phase==='aim' && game.guide.route.includes(g))
+    }
+    fx.drawShots(c,game,left,right)
     fx.drawFront(c)
+    this.drawMarker(c,left,right)
+    this.drawChart(left)
+  }
+
+  drawChart(left) {
+    const {chart:c,game,span}=this
+    const {field,guide,gates,salvo}=game
+    const scale=400/field.width
+    const y=v=>2+v*36/SEA
+    c.setTransform(2,0,0,2,0,0)
+    c.clearRect(0,0,400,42)
+    c.fillStyle='#388bb9'
+    c.fillRect(0,38,400,4)
+    for (const b of field.rocks) {
+      const sprite=this.bodies.get(b)
+      if (sprite.revision!==b.revision) sprite.rebuild()
+      if (!sprite.empty) c.drawImage(sprite.drawing.canvas,b.x*scale,y(b.y),b.w*scale,b.h*36/SEA)
+    }
+    const route=salvo ? salvo.stats.route :
+      game.phase==='settle' || game.phase==='collapse' ? game.last.route : guide.route
+    for (const g of gates) {
+      const color=gateTypes[g.type].color
+      const lit=route.includes(g)
+      panel(c,g.x*scale-3,y(g.y)-4,6,8,1,color,lit ? '#fff' : '#082553',lit ? 1.6 : 1)
+    }
+    for (const side of [0,1]) {
+      c.save()
+      c.translate(side ? 390 : 10,13)
+      if (side) c.scale(-1,1)
+      shape(c,[0,0,16,5,0,10],side ? '#ff5344' : '#47bcff','#fff',1.3)
+      c.fillStyle='#fff'
+      c.fillRect(-1,0,2,22)
+      c.restore()
+    }
+    panel(c,left*scale+1,1,span*scale-2,40,4,'#c4f4ff24','#ffe68e',2)
+    if (salvo) dot(c,clamp(salvo.front*scale,3,397),5,3,'#fff','#ff951c',2)
   }
 }

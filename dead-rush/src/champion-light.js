@@ -68,7 +68,7 @@ function sunbird(g,fx,b,l,t,fade) {
   l.light(x,0,3.2,2.77,0xff5000,.45*fade)
   l.wave(x,0,1.97,0xff9d00,fade*.94)
   if(!g.flight)return
-  const a=g.flight,heat=Math.max(0,Math.min(1,(t-a.start)*11,(a.start+.9-t)*6))
+  const a=g.flight,heat=a.fade
   l.star(a.x,2.02,a.s+.65,1.86,.74,0xff880b,heat*.91)
   l.light(a.x,a.s,a.w*1.24,3.61,0xff4100,heat*.55)
   for(let j=-6;j<=6;j++){
@@ -85,7 +85,8 @@ function blackSun(g,fx,b,l,t,fade) {
   const y=2.51+.21*Math.sin(t*3)
   b.add(15,x,y,z,5*r,5.92*r,t*.73,violet,fade)
   l.wave(x,z,4.68+.27*Math.cos(t*5),0x9700ff,fade*.66)
-  l.light(x,z,5.5,4.92,violet,.44*fade)
+  l.wave(x,z,7.1,0xa942ff,.45*fade,eclipseS*1.1)
+  l.light(x,z,5.5,eclipseS,violet,.44*fade)
   l.wave(g.hero.x,0,2.12,violet,fade*.87)
   const n=fx.low?20:34
   for(let j=0;j<(fx.low?2:3);j++) {
@@ -107,7 +108,7 @@ function blackSun(g,fx,b,l,t,fade) {
   for(let j=0;j<(fx.low?11:33);j++) {
     const q=(t*1.26+j*.619)%1,d=1.32+q*4
     const a=j*2.42-q*1.76
-    const xx=x+Math.cos(a)*d,ss=z+Math.sin(a)*d
+    const xx=x+Math.cos(a)*d,ss=z+Math.sin(a)*(1.32+q*(eclipseS-1.32))
     const yy=y-q*(1.66+Math.cos(j))
     const c=j%2?0x8f24ff:0xf292ff
     b.add(11,xx,yy,ss,.14,.43,a,c,fade)

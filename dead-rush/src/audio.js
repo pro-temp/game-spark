@@ -1,3 +1,6 @@
+import { artSounds } from './art-audio.js'
+import { bossCall } from './voices.js'
+
 // Render short PCM clips once. A horde uses the same buffers as a single enemy.
 const RATE = 24000
 const sin = cycles => Math.sin(cycles * Math.PI * 2)
@@ -102,6 +105,50 @@ function bank() {
   sample('blast',1.14,.62,(t,lo,md,hi)=>
     (sin(sweep(t,38,97,25))*1.3+lo*.97)*decay(t,4.6) +
     (md*1.2+hi*.65)*decay(t,15)+md*.17*decay(t,3),.3)
+  // Fracture lines unzip in short steps. Play the second one deeper.
+  sample('stoneCrack',.54,.46,(t,lo,md,hi,air)=>{
+    const snap=(hi*.62+air+md*.76)*decay(t,105)
+    const stress=(lo*.42+sin(sweep(t,86,220,39)))*decay(t,18)
+    const grit=(hi*.48+md*.72+air*.24)*(decay(Math.abs(t-.044),86)+
+      .84*decay(Math.abs(t-.066),127)+.62*decay(Math.abs(t-.146),59))
+    const chip=Math.max(0,t-.18)
+    return snap+stress+grit+(hi*.25+sin(922*chip)*.27+sin(1470*chip)*.14)*decay(chip,60)*Math.min(1,chip*1800)
+  },.18)
+  // The base fails first. Heavy slabs land as the mesh drops, followed by
+  // skittering chips. Bake every impact into one voice, even for two piers.
+  for (const high of [false,true]) {
+    const falls=[[.176,77,.56],[.37,58,.96],[.43,95,.59],[.602,48,.84],[.81,104,.41],[1.02,132,.28]]
+    for(let j=1;j<=22;j++) {
+      const delay=.059+1.26*(.5+.5*sin(.618*j))**1.35
+      const hz=228+(j*697)%1051, gain=(.14+.22*(j%5)/4)*decay(delay,.66)
+      falls.push([delay,hz,gain],[delay+.062+.043*sin(j*.33),hz*1.08,gain*.51])
+    }
+    falls.sort((a,b)=>a[0]-b[0])
+    let first=0
+    sample(high?'divineRuin':'stoneRuin',high?2.56:1.85,high?.61:.69,(t,lo,md,hi,air)=>{
+      const snap=(md*.72+hi+.65*air)*decay(t,60)+.42*(md+hi)*decay(Math.abs(t-.072),37)
+      const boom=(sin(sweep(t,37,153,24))+.27*sin(sweep(t,81,221,29)))*decay(t,4.7)
+      const swell=Math.min(1,t*6)*decay(Math.max(0,t-.46),3.98)
+      let v=boom+snap+(.37*lo+.12*md+.054*hi+.24*sin(47*t)+.18*sin(53.4*t))*swell
+      if(t===0)first=0
+      while(first<falls.length && t-falls[first][0]>.29)first++
+      for(let j=first;j<falls.length && falls[j][0]<t;j++) {
+        const [start,hz,gain]=falls[j],u=t-start
+        const heavy=hz<180
+        if(!heavy && u>.075)continue
+        const body=sin(hz*u)+.58*sin(1.63*hz*u)+.33*sin(2.67*hz*u)
+        const click=heavy ? .81*lo+.34*md : .74*md+.65*hi+.36*air
+        v+=gain*(.56*body+click)*Math.min(1,u*1300)*decay(u,heavy?13:72)
+      }
+      if(high && t>.13) {
+        const age=t-.13
+        const bell=sin(293.665*age)+.61*sin(441*age)+.48*sin(883*age)+.23*sin(1504*age)
+        const shimmer=sin(1174.66*age)+sin(1179*age)
+        v+=bell*.29*Math.min(1,age*55)*decay(age,1.51)+shimmer*.09*Math.min(1,age*2.5)*decay(age,1.36)
+      }
+      return v
+    },high?.39:.25)
+  }
   sample('clang',.18,.22,(t,lo,md,hi)=>
     (sin(681*t)*.56+sin(1083*t)*.27+sin(2017*t)*.12)*decay(t,32) +
     (hi*.75+md+lo)*decay(t,115))
@@ -242,12 +289,37 @@ function bank() {
     },.27)
   }
   cue('upgrade',[440,587,880,1175],.062,.424,.36)
+  cue('evade',[740,1108,1480,2217],.033,.31,.33)
   cue('streak',[587,880,1175],.046,.222,.26)
   cue('ready',[392,784,784],.138,.46,.39)
   cue('wave',[110,147,220],.094,.56,.43,true)
   cue('clear',[147,220,294,440,587],.111,.74,.46,true)
   cue('win',[147,220,294,370,440,587],.175,1.37,.55,true)
   cue('loss',[147,123,110,73.4],.244,1.76,.53,true)
+  // Each god answers the falling masonry with its own melodic signature.
+  cue('seal0',[146.83,294,440,293.7,587.33,881],.087,1.44,.38,true)
+  cue('seal1',[110,82.4,55,110,73.4],.167,1.26,.49,true)
+  cue('seal2',[1174.7,587.33,880,440,1174.7],.219,1.42,.37)
+  cue('seal3',[440,659,554,831,554,659,440],.119,1.49,.39)
+  cue('seal4',[293.67,370,440,587.33,880],.142,2.26,.34,true)
+  cue('seal5',[220,660,165,493.9,73.4,293.66],.111,1.6,.44,true)
+
+  // Resonant accents for the submerged station, furnace and observatory.
+  sample('railNote',1.41,.21,(t,lo,md)=>{
+    const a=220*t
+    return (.28*md*decay(t,11)+sin(a)+.46*sin(a*2.493)+.35*sin(a*4.897))*
+      decay(t,3.7)*(.57+.39*sin(3.2*t))
+  },.47)
+  sample('anvil',.72,.29,(t,lo,md,hi)=>{
+    const phase=t*146.83
+    return (lo*.42+md*.54+hi*.59)*decay(t,29)+
+      (.65*sin(phase)+sin(3.73*phase)*.43+sin(5.1*phase)*.26)*decay(t,9)
+  },.27)
+  sample('aurora',2.71,.21,t=>{
+    const p=293.66*t+.077*sin(t*3.14)
+    const chord=sin(p)+.44*sin(p*1.496)+.56*sin(2.008*p)
+    return chord*Math.min(1,t*5.5)*decay(Math.max(0,t-.65),2.33)
+  },.57)
 
   // Original score. The tonal instruments below are sampled in D.
   sample('kick',.365,.64,(t,lo,md,hi)=>
@@ -273,20 +345,26 @@ function bank() {
     const fifth=sin(1.497*p)+.37*sin(3.01*p)+.2*sin(4.5*p)
     return (tonic+.76*fifth+.08*lo)*Math.min(1,t*6)*decay(Math.max(0,t-1.13),3.7)*.62
   },.43)
+  artSounds(sample)
   return samples
 }
 
 // Per-cue cooldowns fold simultaneous impacts into one audible hit. Combat
 // chatter leaves four voices for threats, upgrades and round transitions.
 const cooldown = {
+  stoneCrack:.11,stoneRuin:.1,divineRuin:.1,
   thunder:.27,blackSun:.51,ascend:.42,soar:.43,
-  entrance:.41,whiteout:.5,breakIce:.4,reflect:.18,
+  evade:.26,entrance:.41,whiteout:.5,breakIce:.4,reflect:.18,
   shot:.039, fury:.038, clang:.06, kill:.058, hit:.083, pop:.105, zap:.099, blast:.19,
   star:.2, prism:.16, storm:.13, void:.27, frost:.16, swarm:.16, saw:.16, solar:.16,
   alert:.38, ouch:.32, roar:.54, super:.45, ready:.38, click:.036, streak:.23,
   wave:.22, horde:2.5, upgrade:.099, clear:.5, win:.5, loss:.5
 }
 const chatter = new Set(['shot','fury','clang','kill','hit','pop','zap'])
+// Combat transients share a gain stage so they can dip under falling stone.
+// Telegraphs, hurt cues and the music stay on their own paths.
+const combat = new Set([...chatter,'blast','thunder','star','prism','storm','void','frost',
+  'swarm','saw','solar','roar','horde','soar','whiteout','breakIce','reflect','blackSun'])
 const roots = [0,0,-4,-2, 0,0,-4,-5, 0,-2,-4,-2, 0,-4,-2,1]
 const bossRoots = [0,0,1,1, 0,-4,1,-2]
 const motif = [0,7,12,10, 0,7,15,14, 0,7,12,10, 5,3,1,-2]
@@ -303,19 +381,29 @@ export class Sound {
     this.cool={}
     this.music=new Set()
     this.effects=new Set()
+    this.gestures=new Set()
     this.section=0
+    this.arena=-1
     this.next=0
     this.beat=0
     this.clips={}
+    this.callId=0
+    this.voice=null
     // Warm the cache in small slices on the title screen. No device is
     // opened until a user gesture. An early click can render its own cue.
-    const queue=[...Object.keys(instruments),'horde']
+    const queue=[...Object.keys(instruments).filter(key=>!key.startsWith('art-')),'horde']
     const warm=()=>{
       this.clip(queue.shift())
       if (queue.length) setTimeout(warm,0)
     }
     if (window.AudioContext) setTimeout(warm,0)
   }
+  prepareArt(id) {
+    if(!this.ctx||!this.sfxEnabled)return
+    this.clip('art-'+id)
+    this.clip('art-end-'+id)
+  }
+  stopArt() { this.stop(this.gestures) }
   clip(key) {
     if (!this.clips[key]) {
       this.clips[key]=key==='horde' ? horde(this.clip('roar'),this.clip('hit')) : render(instruments[key])
@@ -339,6 +427,8 @@ export class Sound {
       master.connect(ctx.destination)
       this.musicBus=ctx.createGain()
       this.effectsBus=ctx.createGain()
+      this.combatBus=ctx.createGain()
+      this.combatBus.connect(this.effectsBus)
       this.musicBus.connect(limiter)
       this.effectsBus.connect(limiter)
       this.musicBus.gain.value=this.effectsBus.gain.value=0
@@ -358,7 +448,13 @@ export class Sound {
     this.musicBus.gain.setTargetAtTime(musical ? .37 : 0,now,.009)
     this.effectsBus.gain.setTargetAtTime(audible ? .79 : 0,now,.004)
     if (!musical) this.stop(this.music)
-    if (!audible) this.stop(this.effects)
+    if (!audible) {
+      this.stopCall()
+      this.stop(this.effects)
+      this.stopArt()
+      this.combatBus.gain.cancelScheduledValues(now)
+      this.combatBus.gain.setValueAtTime(1,now)
+    }
   }
   stop(pool) {
     for (const source of pool) source.stop(this.ctx.currentTime+.037)
@@ -383,20 +479,66 @@ export class Sound {
     source.onended=()=>pool.delete(source)
     source.start(time)
   }
+  stopCall(){
+    this.callId++
+    if(this.voice){this.voice.stop();this.voice=null}
+  }
+  async call(index){
+    this.stopCall()
+    const serial=this.callId
+    if(!this.ctx||!this.sfxEnabled||this.current==='pause')return
+    let buffer
+    try {buffer=await bossCall(this.ctx,index)}
+    catch(error){
+      console.warn('无法解码首领登场音',error)
+      if(serial===this.callId)this.play('roar')
+      return
+    }
+    if(serial!==this.callId)return
+    const voice=this.voice=this.ctx.createBufferSource()
+    voice.buffer=buffer
+    voice.connect(this.effectsBus)
+    voice.onended=()=>{if(voice===this.voice)this.voice=null}
+    voice.start()
+  }
   play(key,pitchScale=1) {
     if (!this.ctx || !this.sfxEnabled || this.current==='pause') return
     const t=this.ctx.currentTime
+    if(key.startsWith('call')){this.call(Number(key.slice(4)));return}
+    if(key.startsWith('seal')){
+      const gain=this.combatBus.gain
+      gain.cancelScheduledValues(t)
+      gain.setTargetAtTime(.09,t,.027)
+      this.emit(this.effects,this.effectsBus,'divineRuin',t+.1,.79)
+      this.emit(this.effects,this.effectsBus,key,t+.71,1)
+      gain.setTargetAtTime(.41,t+.77,.13)
+      gain.setTargetAtTime(1,t+1.71,.28)
+      return
+    }
+    if(key.startsWith('art-')||key==='awaken'||key==='ascended'){
+      this.emit(this.gestures,this.effectsBus,key,t,pitchScale)
+      return
+    }
     const hit=chatter.has(key)
-    if (this.cool[key]>t || this.effects.size >= (hit ? 16 : 20)) return
+    const ruin=key==='stoneRuin'||key==='divineRuin'
+    const crack=key==='stoneCrack'
+    if (this.cool[key]>t || this.effects.size >= (key==='alert'?28:ruin ? 22 : crack ? 21 : hit ? 16 : 20)) return
     this.cool[key]=t+cooldown[key]
     const pitch=hit ? .912+Math.random()*.171 : 1
-    this.emit(this.effects,this.effectsBus,key,t,pitch*pitchScale)
+    if (ruin || crack) {
+      const gain=this.combatBus.gain
+      gain.cancelScheduledValues(t)
+      gain.setTargetAtTime(ruin?.18:.54,t,.008)
+      const hold=ruin?(key==='divineRuin'?.88:.66):.105
+      gain.setTargetAtTime(1,t+hold,ruin?.32:.06)
+    }
+    this.emit(this.effects,combat.has(key)?this.combatBus:this.effectsBus,key,t,pitch*pitchScale)
   }
   note(key,t,semitones=0) {
     if (this.music.size<16) this.emit(this.music,this.musicBus,key,t,2**(semitones/12))
   }
   tick() {
-    const bpm=speed[this.current]
+    const bpm=this.current==='fight'&&this.arena>=0?[136,128,142,131,152][this.arena]:speed[this.current]
     if (!this.ctx || !this.musicEnabled || !bpm || this.ctx.state!=='running') return
     const now=this.ctx.currentTime
     if (this.next<now) this.next=now+.007
@@ -419,6 +561,10 @@ export class Sound {
       return
     }
     const heavy=boss || bar%8>=4
+    if(this.arena===1&&(i===1||i===11))this.note('railNote',t,root+(i===1?-5:2))
+    if(this.arena===2&&(i===3||i===9||i===15))this.note('anvil',t,root+(i===9?7:0))
+    if(this.arena===3&&(i===0||i===10))this.note('aurora',t,root+(i===10?7:0))
+    if(this.arena===4&&(i===1||i===6||i===11))this.note('strings',t,root+(i===1?-12:i===6?-5:0))
     if (i===0 && bar%4===0) this.note('wash',t)
     if (i===0 || i===8 || i===6 || (heavy && (i===3 || i===11))) this.note('kick',t)
     if (i===4 || i===12) this.note('snare',t)

@@ -1,7 +1,15 @@
 import * as T from 'three'
 import { deck, fires, SPAN } from './bridge-deck.js'
+import { sunset, pennants } from './venue-harbor.js'
+import { metro } from './venue-metro.js'
+import { forge } from './venue-forge.js'
+import { astral } from './venue-astral.js'
+import { well } from './venue-well.js'
 import pavementUrl from '../assets/road.webp'
 import harborUrl from '../assets/ruins.webp'
+import theatersUrl from '../assets/theaters.webp'
+import horizonsUrl from '../assets/horizons.webp'
+import wellUrl from '../assets/well.webp'
 
 // A small tiling noise field, shared between rust, dust and smoke. Its rough
 // and smooth octaves are precomputed once instead of evaluating noise per pixel.
@@ -40,8 +48,11 @@ function harbor(uniforms) {
     uniforms,depthWrite:false,
     vertexShader:`
       varying vec2 p;
+      varying vec2 screen;
+      varying float aspect;
       void main() {
-        float aspect=projectionMatrix[1][1]/projectionMatrix[0][0];
+        aspect=projectionMatrix[1][1]/projectionMatrix[0][0];
+        screen=vec2(uv.x,1.-uv.y);
         vec2 crop=min(vec2(1.),vec2(aspect/1.778,1.778/aspect));
         p=(uv-vec2(.5,.69))*crop+vec2(.5,.69);
         gl_Position=vec4(position.xy,.99999,1.);
@@ -49,12 +60,23 @@ function harbor(uniforms) {
     `,
     fragmentShader:`
       uniform sampler2D ruins;
+      uniform vec3 sunlight;
+      uniform vec3 haze;
+      uniform float campaign,t;
+      uniform sampler2D horizons,weather;
+      varying vec2 screen;
+      varying float aspect;
       varying vec2 p;
+      ${sunset}
       void main() {
+        if(campaign>.5) {
+          gl_FragColor=vec4(harborDusk(screen),1.);
+          return;
+        }
         vec3 rgb=texture2D(ruins,p).rgb;
         rgb*=vec3(.88,.925,.955);
         rgb+=vec3(.06,.024,.002)*max(rgb.r-rgb.g,0.);
-        gl_FragColor=vec4(rgb,1.);
+        gl_FragColor=vec4(mix(rgb*sunlight,haze,.19*smoothstep(.32,.96,p.y)),1.);
       }
     `
   }))
@@ -65,16 +87,28 @@ function harbor(uniforms) {
 }
 
 const coloring=`
-  uniform sampler2D weather;
+  uniform sampler2D weather,horizons,ruins;
+  uniform float t;
   uniform float phase;
   uniform float flicker;
+  uniform float campaign;
   varying vec3 p;
   float fireLight(vec2 xz) {
     vec2 v=xz-vec2(sign(xz.x)*8.72,xz.x<0.?8.:40.);
     return flicker*max(0.,1./(1.+dot(v,v)*.34)-.06);
   }
+  uniform vec3 sunlight;
+  uniform vec3 haze;
+  varying vec3 clip;
+  varying float aspect;
+  ${sunset}
   vec3 air(vec3 rgb,float s) {
-    return mix(rgb,vec3(.365,.42,.427),smoothstep(15.,62.,s));
+    vec3 lit=mix(rgb*sunlight,haze,smoothstep(14.,62.,s));
+    if(campaign>.5&&s>37.) {
+      vec2 screen=clip.xy/clip.z*vec2(.5,-.5)+.5;
+      lit=mix(lit,harborDusk(screen),smoothstep(37.,56.,s));
+    }
+    return lit;
   }
 `
 
@@ -83,16 +117,22 @@ function roadway(uniforms) {
     uniforms,
     vertexShader:`
       varying vec3 p;
+      varying vec3 clip;
+      varying float aspect;
       void main(){
         p=vec3(position.x,0.,38.+position.y);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        clip=gl_Position.xyw;
+        aspect=projectionMatrix[1][1]/projectionMatrix[0][0];
       }
     `,
     fragmentShader:coloring+`
       uniform sampler2D paving;
+      uniform vec3 power;
       void main(){
         float s=p.z+phase;
         vec2 lane=vec2(p.x/14.6+.5,s/16.);
+        if(campaign>.5) lane.x+=clamp(p.x*.49,-1.,1.)*.023*(1.-smoothstep(2.16,6.75,abs(p.x)));
         vec3 rgb=texture2D(paving,lane).rgb;
         vec3 patina=texture2D(weather,vec2(p.x,s)/16.).rgb;
         // Cool diffuse light, dust and streaks of oil. The barrier casts a
@@ -108,6 +148,18 @@ function roadway(uniforms) {
         rgb*=.62+.38*smoothstep(.035,.082,joint);
         rgb+=.105*(1.-smoothstep(.009,.027,abs(joint-.052)));
         rgb+=vec3(.42,.153,.051)*fireLight(vec2(p.x,mod(s,64.)));
+        if(campaign>.5) {
+          float strip=abs(abs(p.x)-2.05);
+          float winch=(p.x<-2.05?power.x:p.x<2.05?power.y:power.z);
+          rgb+=vec3(.05,.34,.31)*min(winch*2.,1.)*smoothstep(.0,.17,strip)*.31;
+          vec3 oil=texture2D(weather,vec2(p.x*.19,s*.64)).rgb;
+          float wet=smoothstep(.47,.68,patina.g*.58+patina.b*.38+.18*oil.r);
+          float reflected=1./(1.+pow(abs(p.x+3.4+.098*s+(oil.g-.5)*.85),2.)*.54);
+          float glint=smoothstep(.44,.85,oil.r)*wet;
+          rgb*=vec3(.91,.84,.86)-.12*wet;
+          rgb+=vec3(.92,.412,.131)*(.14+wet*.21+glint*.87)*reflected*shade;
+          rgb+=vec3(.19,.105,.064)*glint;
+        }
         gl_FragColor=vec4(air(rgb,p.z),1.);
       }
     `
@@ -129,6 +181,8 @@ function structure(uniforms) {
       varying vec2 uvw;
       flat varying float glass;
       varying float distanceToHero;
+      varying vec3 clip;
+      varying float aspect;
       void main(){
         vec4 v=vec4(position,1.);
         v.z+=anchor-mod(anchor-phase+6.,64.)+6.;
@@ -146,6 +200,8 @@ function structure(uniforms) {
         paint+=glass*vec3(.064,.084,.102)*max(0.,n.y);
         if(tint.r>.8) paint+=vec3(.137,.067,.011);
         gl_Position=projectionMatrix*modelViewMatrix*v;
+        clip=gl_Position.xyw;
+        aspect=projectionMatrix[1][1]/projectionMatrix[0][0];
       }
     `,
     fragmentShader:coloring+`
@@ -177,6 +233,10 @@ function structure(uniforms) {
         }
         rgb*=.71+.29*smoothstep(0.,.68,p.y);
         rgb+=vec3(.731,.26,.052)*fireLight(vec2(p.x,-p.z));
+        if(campaign>.5) {
+          rgb*=vec3(.93,.84,.85);
+          rgb+=vec3(.328,.155,.061)*max(0.,paint.r*1.2-paint.g*.79+.38*glass);
+        }
         gl_FragColor=vec4(air(rgb,distanceToHero),1.);
       }
     `
@@ -281,21 +341,60 @@ export class Bridge {
     scene.background=new T.Color(0x253337)
     const u=this.uniforms={
       paving:{value:null},ruins:{value:null},weather:{value:weather()},
+      theaters:{value:null},well:{value:null},horizons:{value:null},
+      power:{value:new T.Vector3()},campaign:{value:0},stretch:{value:scene.scale},
+      sunlight:{value:new T.Vector3()},haze:{value:new T.Vector3()},
       t:{value:0},phase:{value:0},flicker:{value:1}
     }
     const loader=new T.TextureLoader()
-    this.ready=Promise.all([loader.loadAsync(pavementUrl),loader.loadAsync(harborUrl)]).then(([paving,ruins])=>{
+    const art=[pavementUrl,harborUrl,theatersUrl,wellUrl,horizonsUrl]
+    this.ready=Promise.all(art.map(url=>loader.loadAsync(url))).then(([paving,ruins,theaters,well,horizons])=>{
       paving.wrapT=T.RepeatWrapping
       paving.anisotropy=4
       u.paving.value=paving
       u.ruins.value=ruins
+      u.theaters.value=theaters
+      u.well.value=well
+      u.horizons.value=horizons
     })
-    scene.add(harbor(u),roadway(u),structure(u),blazes(u))
+    this.flags=pennants(u)
+    this.bridge=new T.Group()
+    this.bridge.add(harbor(u),roadway(u),structure(u),blazes(u),this.flags)
+    scene.add(this.bridge)
+    this.scene=scene
+    this.venues=[]
   }
   draw(g) {
+    const arena=g.run ? g.run.arena : g.lab
+    const sector=g.route && g.route.sector
+    this.flags.visible=arena===0
+    this.uniforms.campaign.value=arena===0 ? 1 : 0
+    if (arena>=0) this.uniforms.power.value.fromArray(g.route.power)
+    if (!sector || (g.mode==='range' && !(arena>=0))) {
+      this.uniforms.sunlight.value.set(1,1,1)
+      this.uniforms.haze.value.set(.365,.42,.427)
+    } else {
+      this.uniforms.sunlight.value.fromArray(sector.light)
+      this.uniforms.haze.value.fromArray(sector.fog)
+    }
     const phase=g.distance%SPAN
     this.uniforms.phase.value=phase
     this.uniforms.t.value=g.time
     this.uniforms.flicker.value=1+.11*Math.sin(g.time*17)+.061*Math.sin(g.time*29)
+    const build=venues[arena]
+    if (build && !this.venues[arena]) {
+      const stage=this.venues[arena]=build(this.uniforms)
+      this.scene.add(stage.root)
+    }
+    const next=this.venues[arena]
+    if (this.active!==next) {
+      if(this.active)this.active.root.visible=false
+      if(next)next.root.visible=true
+      this.bridge.visible=!next
+      this.active=next
+    }
+    if(next)next.draw(g)
   }
 }
+
+const venues=[null,metro,forge,astral,well]

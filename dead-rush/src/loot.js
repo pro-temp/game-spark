@@ -1,3 +1,6 @@
+import { supplyRandom } from './random.js'
+import { skillReach } from './combat-range.js'
+
 export const perks = {
   split:  { title: '散射 +2', color: '#10dcff', max: 4, icon: 'split' },
   rapid:  { title: '攻速 ↑', color: '#ffe238', max: 4, icon: 'rapid' },
@@ -36,6 +39,12 @@ export const cards = {
   titan: ['猎王核心','aim','#ffda3d','对首领和重甲敌人造成双倍伤害。击倒首领回复 35 点生命。'],
   aegis: ['不灭护盾','shield','#ffda3d','每波抵挡两次伤害，每次抵挡后获得 2 秒无敌和 30 点技能能量。'],
 }
+export const links = [
+  {keys:['arc','frost'],name:'霜电网络',effect:'电弧将减速传给沿途敌人'},
+  {keys:['wing','beam'],name:'卫星阵列',effect:'僚机同步发射半威力光束'},
+  {keys:['rail','fan'],name:'裂甲弹幕',effect:'最外两路穿透次数再加 2'},
+  {keys:['flame','burst'],name:'余烬风暴',effect:`技能结束时引爆前方 ${skillReach} 米`}
+]
 export const opening = ['arc','wing','rail','flame','fan','burst','frost','beam']
 export const rare = ['echo','nova','titan','aegis']
 const extra = ['stack','aid','fuel']
@@ -44,49 +53,59 @@ const bonus = {wing:'drone',rail:'pierce',flame:'blast',fan:'split'}
 
 function pick(list) { return list[Math.floor(Math.random()*list.length)] }
 
-export function offer(g) {
-  const chosen = []
+function remaining(g) {
   const pool = g.wave===1 ? opening : g.wave%3===1 ? rare : normal
-  const candidates = pool.filter(key=>!g.build.has(key))
+  return pool.filter(key=>!g.build.has(key))
+}
+export function canRedraw(g) {
+  if (!g.redraws || !g.picks.length) return false
+  const left=remaining(g).length
+  return left>0 && left!==3
+}
+export function offer(g,previous=[]) {
+  const chosen = []
+  const candidates=remaining(g)
   while (chosen.length < 3 && candidates.length) {
-    const key=pick(candidates)
+    const fresh=candidates.filter(key=>!previous.includes(key))
+    const key=pick(fresh.length?fresh:candidates)
     chosen.push(key)
     candidates.splice(candidates.indexOf(key),1)
   }
   // Long endless games run past the unique deck. The backup choices stack.
-  return chosen.concat(extra).slice(0,3)
+  return chosen.concat(extra.filter(k=>!previous.includes(k)),extra.filter(k=>previous.includes(k))).slice(0,3)
 }
 export function applyCard(g, key) {
   if (key==='stack') {g.endlessPower++; return}
   if (key==='aid') {g.hero.hp=Math.min(100,g.hero.hp+50); g.hero.immune=5; return}
   if (key==='fuel') {g.charge=100; g.score+=8000; return}
+  const duration=key==='burst'&&g.skillLeft>0?g.skillDuration:0
   g.build.add(key)
   if (bonus[key]) {
     const p=bonus[key]
     if (g.level[p] < perks[p].max) g.level[p]++
     else g.hero.hp=Math.min(100,g.hero.hp+20)
   }
-  if (key==='burst') g.charge=100
+  if (key==='burst') {
+    // Maintain elapsed time for a cast carried across the draft.
+    if(duration)g.skillLeft+=g.skillDuration-duration
+    g.charge=100
+  }
   if (key==='leech') g.hero.hp=Math.min(100,g.hero.hp+35)
   if (key==='aegis') g.shields=g.startingShields
 }
 const bins = ['power','rapid','pierce','split','drone','blast']
 const supplies = ['amp','haste','battery','heal']
 
-// Roll the schedule up front, then fill each row from the current loadout.
-// An upgrade picked up in the previous row can already be at its cap.
-export function rollPods(g) {
-  return g.bossWave ? [0,5.9] : [0,10+Math.random()*.35,17.15+Math.random()*.46]
-}
 export function fillRow(g,index) {
   const slots=[null,null,null]
-  const count = (index!==1 || Math.random()<.35) ? 3 : 2
+  const pick=list=>list[Math.floor(supplyRandom(g)*list.length)]
+  const count = (index!==1 || supplyRandom(g)<.35) ? 3 : 2
   if (index && g.hero.hp<84) slots[pick([0,1,2])]='heal'
   if (index===0) {
     if (g.wave===1) slots[1]=g.level.split ? pick(['power','rapid','pierce']) : 'split'
-    else if (g.baseShots<15 && g.level.split<Math.min(3,g.wave-1)) slots[pick([0,2])]='split'
+    else if (g.level.split<Math.min(3,g.wave-1)) slots[pick([0,2])]='split'
   }
-  const available=bins.filter(k=>g.level[k]<perks[k].max && (k!=='split'||g.baseShots<18))
+  const available=g.run&&index?[]:bins.filter(k=>g.level[k]<perks[k].max)
   while (slots.filter(Boolean).length<count) {
     const free=[0,1,2].filter(j=>!slots[j])
     const unused=available.filter(k=>!slots.includes(k))

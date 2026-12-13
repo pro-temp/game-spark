@@ -1,10 +1,10 @@
-import { W, PIVOT, clamp, levels, range, duel, ammo, newAim, rng } from './content.js'
+import { MUZZLE, clamp, levels, ranges, duel, ammo, newAim, rng } from './content.js'
 import { createArena } from './terrain.js'
-import { Salvo, preview } from './flight.js'
+import { Salvo, preview, gateHeight } from './flight.js'
 
 function player(max,shield=0) {
   return {
-    max, hp:max, shield, turns:0, aim:newAim(), ready:[0,0,0], perks:[],
+    max, hp:max, shield, turns:0, aim:newAim(), ready:ammo.map(()=>0), perks:[],
     extra:0, boost:1, stars:3, quick:0, drill:false, bonus:0,
     stats:{ shots:0, damage:0, best:0, hits:0, peak:0 }
   }
@@ -19,7 +19,7 @@ export class Battle {
     this.mode=mode
     this.index=index
     this.emit=emit
-    this.level=mode==='range' ? range : mode==='duel' ? duel : levels[index]
+    this.level=mode==='range' ? ranges[index] : mode==='duel' ? duel : levels[index]
     this.theme=mode==='story' ? Math.floor(index/4) : index%3
     const { level }=this
     this.players=[player(level.home),player(level.hp,level.boss ? Math.round(level.hp*.14) : 0)]
@@ -49,16 +49,20 @@ export class Battle {
   setSide(side) {
     this.side=side
     const { team, level, round }=this
+    this.dir=side ? -1 : 1
+    this.splitX=MUZZLE+(level.width-2*MUZZLE)*(side ? 1/3 : 2/3)
     const pair=level.gates[(round-1)%level.gates.length]
     this.wind=level.wind ? level.wind*(round%2 ? 1 : -1) : 0
-    this.gates=pair.map(([factor,y,h],id)=>({ factor:factor+team.bonus,y,h,id }))
+    this.gates=pair.concat(level.relays).map((g,id)=>({
+      ...g,id,factor:g.type==='gold' || g.type==='jade' ? g.value+team.bonus : g.type==='echo' ? g.value : 0
+    })).sort((a,b)=>this.dir*(a.x-b.x))
     if (cooldown(team,team.aim.ammo)>0) team.aim.ammo=0
     if (this.computer) this.chooseAim()
     this.updateGuide()
   }
 
   updateGuide() {
-    this.guide=preview(this.field,this.side,this.team.aim,this.gates,this.wind)
+    this.guide=preview(this,this.team.aim)
   }
 
   aim(height,reach,kind=this.team.aim.ammo) {
@@ -69,26 +73,28 @@ export class Battle {
   }
 
   chooseAim() {
-    const { round, index, field, gates, wind }=this
-    const tryLow=index>1 && round%3===0
-    const gate=gates[tryLow ? 1 : 0]
-    const drift=(this.random()-.5)*(22-Math.min(index,10))
-    const aim={
-      ammo:tryLow ? 1 : 0,
-      height:clamp((PIVOT-11-gate.y+drift)/2.94,0,100),
-      reach:clamp(80+wind*.13+(this.random()-.5)*10,50,100)
-    }
-    // Aim at remaining walls using the exact same trajectory the player sees.
-    // If a column is still in the way, the first volley carves it open.
-    for (const delta of [0,5,-6,11,-10]) {
-      const reach=clamp(aim.reach+delta,45,100)
-      const probe=preview(field,1,{...aim,reach},gates,wind)
-      if (probe.gate && probe.body && probe.body.side===0) {
-        aim.reach=reach
-        break
+    const {round,index,level,gates,wind,team}=this
+    const options=index<2 ? [0] : index<5 ? [0,3,1] : [0,1,4,2,3]
+    const kind=options[(round-1+index)%options.length]
+    const distance=level.width-MUZZLE-185
+    const time=1.6+distance*.00034
+    const base=(distance+(kind===4 ? 0 : wind*time*time/2))/level.unit
+    const drift=(this.random()-.5)*(13-index*.65)
+    let best=-Infinity
+    for (const g of gates) {
+      if (g.id>1 && index<3) continue
+      for (const delta of [0,4,-4,8,-8]) {
+        const aim={ammo:kind,height:60,reach:clamp(Math.round(base+delta),45,100)}
+        aim.height=clamp(Math.round(gateHeight(this,g,aim)+drift),0,100)
+        const shot=preview(this,aim,false)
+        const hit=shot.body && shot.body.side===0
+        const score=(hit ? 1000 : 0)+shot.count*(1+.6*shot.blaze)-Math.abs(shot.x-185)*.15
+        if (score>best) {
+          best=score
+          team.aim=aim
+        }
       }
     }
-    this.team.aim=aim
   }
 
   transition(phase) {
@@ -112,6 +118,7 @@ export class Battle {
 
   impact() {
     const { stats }=this.salvo
+    stats.front=this.salvo.front
     const record=this.team.stats
     record.shots+=stats.total
     record.damage+=stats.damage
@@ -125,6 +132,9 @@ export class Battle {
     for (const body of this.field.rocks.concat(target)) {
       const loose=defeated && body===target ? body.shatter() : body.detach()
       if (loose.length) this.emit('fall',body,loose)
+    }
+    for (const gem of this.field.crystals) {
+      if (gem.active && !this.field.rocks.some(b=>b.at(gem.x,gem.y))) gem.active=false
     }
     this.transition(defeated ? 'collapse' : 'settle')
   }

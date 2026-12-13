@@ -1,4 +1,5 @@
-import { PIVOT } from './content.js'
+import { gateTypes } from './content.js'
+import { gateLabel } from './flight.js'
 
 export const TAU=Math.PI*2
 export const font='"Arial Black","Microsoft YaHei","PingFang SC",system-ui,sans-serif'
@@ -129,23 +130,18 @@ export class PaintedBody {
     c.restore()
   }
 
-  draw(c,view) {
+  draw(c) {
     const {body}=this
     if (this.revision!==body.revision) this.rebuild()
     if (this.empty) return
     const {x,y,w,h}=body
     const sprite=this.drawing.canvas
-    if (body.side<0 && view.rise) {
-      const top=view.altitude(x+w/2,y)
-      const split=PIVOT-y
-      c.drawImage(sprite,0,0,w*2,split*2,x,top,w,PIVOT-top+.5)
-      c.drawImage(sprite,0,split*2,w*2,(h-split)*2,x,PIVOT,w,h-split)
-    } else c.drawImage(sprite,x,y,w,h)
+    c.drawImage(sprite,x,y,w,h)
   }
 
   // Split the actual unsupported pieces into textured chunks. Empty and
   // previously destroyed cells never return as rectangular pieces of sky.
-  fragments(loose,effects,defeat,view) {
+  fragments(loose,effects,defeat) {
     const {body:b}=this
     const cellsPerTile=defeat ? 12 : 9
     const chunks=new Map()
@@ -173,28 +169,70 @@ export class PaintedBody {
       tile.globalCompositeOperation='source-in'
       tile.drawImage(this.base.canvas,-x*b.dx,-y*b.dy,b.w,b.h)
       const cx=b.x+x*b.dx+w/2
-      effects.chunk(tile.canvas,cx,view.altitude(cx,b.y+y*b.dy+h/2),w,h,defeat)
+      effects.chunk(tile.canvas,cx,b.y+y*b.dy+h/2,w,h,defeat)
     }
   }
 }
 
-const gold=['#fffbc7','#ffdc48','#e8740b','#fff188']
-const jade=['#eaffcd','#78ff71','#08a86b','#97ff9b']
+const palettes={
+  gold:['#954005','#ffc717','#ff8700'],
+  jade:['#075955','#40e35b','#05b86e'],
+  add:['#083e90','#13ceff','#197af7'],
+  echo:['#631087','#e569ff','#a42ade'],
+  drill:['#064f72','#0ce6d4','#008caa'],
+  blaze:['#981937','#ff8123','#f32e24'],
+  warp:['#341989','#987bff','#5026d9']
+}
 export function makeGate(gate) {
   const c=surface(296,440)
   c.scale(2,2)
   c.translate(74,110)
   c.lineJoin='round'
-  const g=gate.id===0
   const hh=gate.h/2
-  const dark=g?'#954005':'#075955', bright=g?'#ffef76':'#b3ff89'
+  const [dark,base,low]=palettes[gate.type]
+  const bright=gateTypes[gate.type].color
   const w=47
-  const edge=gradient(c,-hh,hh,...(g ? gold : jade))
-  const glass=gradient(c,-hh,hh,...(g
-    ? ['#ffef61e8','#ffae13f2','#ff8700f5','#ffc717f0','#ffed67ed']
-    : ['#a2fc5bd9','#2bdd6deb','#05b86ef2','#2fdd63ec','#c2ff62de']))
+  const edge=gradient(c,-hh,hh,'#fffbc7',bright,low,bright)
+  const glass=gradient(c,-hh,hh,bright,base,low,base,bright)
+  if (gate.type==='warp') {
+    oval(c,0,0,52,hh,glass,dark,7)
+    oval(c,0,0,52,hh,null,edge,5)
+    oval(c,0,0,45,hh-6,'#37117499','#f9ceff',2)
+    for (let j=0;j<3;j++) {
+      c.rotate(TAU/3)
+      c.beginPath()
+      c.moveTo(-36,0)
+      c.bezierCurveTo(-32,-37,21,-24,24,-9)
+      c.bezierCurveTo(11,-21,-21,-21,-36,0)
+      c.fillStyle='#ddbbff'
+      c.fill()
+    }
+    label(c,gateLabel(gate),0,3,33,'white',dark,6)
+    return c.canvas
+  }
+  if (gate.type==='blaze') {
+    shape(c,[-39,-hh+10,-51,-hh-18,-24,-hh-8,-28,-hh-31,-4,-hh-16,12,-hh-42,19,-hh-14,43,-hh-28,40,-hh+9],
+      gradient(c,-hh-40,-hh,'#fff768','#ff7314','#ef3318'),dark,3)
+    shape(c,[-26,-hh,0,-hh-8,10,-hh-24,18,-hh-1,34,-hh-9,24,-hh+7],'#fff18a')
+  }
+  if (gate.type==='add' || gate.type==='echo' || gate.type==='drill') {
+    for (const dir of [-1,1]) {
+      c.save()
+      c.scale(dir,1)
+      if (gate.type==='add') {
+        shape(c,[36,7,70,-24,67,-7,60,0,66,-1,61,11,40,19],'#f8ffff',dark,3)
+        shape(c,[44,5,66,-9,42,15],bright)
+      } else if (gate.type==='echo') {
+        for (const d of [13,3]) shape(c,[41+d,-25,55+d,0,41+d,25,36+d,0],edge,dark,2)
+      } else {
+        shape(c,[43,-21,69,0,43,21],gradient(c,-15,15,'#fff','#4de2ff','#3870bb'),dark,3)
+        shape(c,[49,-12,56,-9,53,10,47,15],dark)
+      }
+      c.restore()
+    }
+  }
   const corners=[-w+10,-hh,w-10,-hh,w,-hh+11,w,hh-11,w-10,hh,-w+10,hh,-w,hh-11,-w,-hh+11]
-  c.shadowColor=g?'#fff273':'#52ffbd'
+  c.shadowColor=bright
   c.shadowBlur=23
   shape(c,corners,glass,dark,7)
   c.shadowBlur=0
@@ -216,30 +254,50 @@ export function makeGate(gate) {
     shape(c,[0,y-7,6,y,0,y+1,-6,y],'#fffff2')
     c.restore()
   }
-  const size=gate.factor>9?42:52
+  const size=gate.factor>9 ? 42 : gate.factor ? 50 : 37
   c.translate(0,3)
   c.scale(.95,1)
-  const value='×'+gate.factor
+  const value=gateLabel(gate)
   label(c,value,0,3,size,dark,dark,9)
-  label(c,value,0,0,size,'white',g?'#a64908':'#07583d',7)
+  label(c,value,0,0,size,'white',dark,7)
   return c.canvas
 }
 
-export function drawGate(c,gate,img,time,flash,selected,view) {
-  const x=720,y=view.altitude(x,gate.y)
+export function drawGate(c,gate,img,time,flash,selected) {
+  const {x,y}=gate, color=gateTypes[gate.type].color
   c.save()
   c.translate(x,y)
-  const scale=(1+flash*.13)*view.gateScale
+  if (gate.type==='warp') {
+    for (let j=0;j<3;j++) {
+      const a=time*1.8+j*TAU/3
+      c.beginPath()
+      c.ellipse(0,0,60,gate.h/2+9,0,a,a+1.6)
+      paint(c,null,'#e8caff',3)
+      dot(c,60*Math.cos(a), (gate.h/2+9)*Math.sin(a),4,'#fff','#8951fb',2)
+    }
+  }
+  if (gate.type==='warp' && gate.value>y) {
+    c.save()
+    c.setLineDash([7,8])
+    c.lineDashOffset=-time*30
+    c.beginPath()
+    c.moveTo(0,0)
+    c.lineTo(0,gate.value-y)
+    paint(c,null,'#e1baff',6)
+    paint(c,null,'#7346ff',3)
+    c.restore()
+  }
+  const scale=1+flash*.13
   c.scale(scale,scale)
   if (selected || flash>0) {
-    c.shadowColor=gate.id===0?'#ffeb36':'#71ffb6'
+    c.shadowColor=color
     c.shadowBlur=16
   }
   c.drawImage(img,-74,-110,148,220)
   c.shadowBlur=0
   if (flash>0) {
     c.globalAlpha=flash*.6
-    panel(c,-47,-gate.h/2,94,gate.h,10,'white')
+    panel(c,-47,-gate.h/2,94,gate.h,gate.type==='warp' ? 44 : 10,'white')
     c.globalAlpha=1
   }
   for (let j=0;j<12;j++) {
@@ -247,7 +305,7 @@ export function drawGate(c,gate,img,time,flash,selected,view) {
     const px=(j%2?1:-1)*(47+Math.sin(j*1.9+time)*13)
     const py=(.5-a)*(gate.h+45)
     const r=Math.sin(a*Math.PI)*(j%4===1?6:3.2)
-    star(c,px,py,r,4,j%3?'white':(gate.id?'#cbff71':'#fff264'),Math.PI/2,.27)
+    star(c,px,py,r,4,j%3?'white':color,Math.PI/2,.27)
   }
   c.restore()
 }

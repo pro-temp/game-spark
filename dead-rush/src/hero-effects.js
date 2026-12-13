@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Firebird } from './firebird.js'
+import { skillReach } from './combat-range.js'
 
 // The ice lies just above the road, below the red attack telegraphs.
 // The barrier is a transparent shell around the soldier, with a travelling
@@ -19,7 +20,7 @@ const ice=`
   varying vec2 tex;
   uniform float t,fade;
   void main(){
-    vec2 p=tex*vec2(14.,10.);
+    vec2 p=tex*vec2(14.,${skillReach.toFixed(2)});
     vec2 q=p+sin(p.yx*2.7)*.036;
     float crack=abs(sin(q.x*2.+q.y*.6)+cos(q.y*1.8)+.23*sin(q.y*4.2-q.x*2.9));
     float shine=(1.-smoothstep(.0,.054,crack))+.37*(1.-smoothstep(.02,.32,crack));
@@ -64,9 +65,9 @@ export class SkillVisuals {
       scene.add(surface)
       return surface
     }
-    this.ice=layer(new T.PlaneGeometry(13.84,10),ice)
+    this.ice=layer(new T.PlaneGeometry(13.84,skillReach),ice)
     this.ice.rotation.x=-Math.PI/2
-    this.ice.position.set(0,.032,-5)
+    this.ice.position.set(0,.032,-skillReach*.5)
     this.ice.renderOrder=-1
     this.shield=layer(new T.SphereGeometry(1.87,36,22),shield)
     this.shield.renderOrder=2

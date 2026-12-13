@@ -1,12 +1,16 @@
-import { W, SEA, clamp } from './content.js'
+import { SEA, clamp, gateTypes, ammo } from './content.js'
 import { TAU, dot, oval, star, shape, gradient, glowSprite, surface, label } from './paint.js'
 
-function bolt(kind,red) {
+function bolt(kind,red,charge) {
   const c=surface(264,76)
   c.scale(2,2)
   c.translate(113,19)
   const purple=kind===2
-  const colors=purple ? ['#6225ff00','#b928ff77','#ff8fff','#ffffff'] :
+  const colors=charge===2 ? ['#ec142100','#ff3516b0','#ff9a10','#ffec53'] :
+    charge===1 ? ['#00bfff00','#00c2e5ab','#14ffd7','#e2ffff'] :
+    kind===4 ? ['#2c87ff00','#098bff88','#44ffff','#ffffff'] :
+    kind===3 ? ['#e8191700','#ff291e88','#ff8614','#fff399'] :
+    purple ? ['#6225ff00','#b928ff77','#ff8fff','#ffffff'] :
     red ? ['#ff3d1000','#ff4b1280','#ff9827','#fff989'] : ['#ff800000','#ff8a17a0','#ffe340','#fffeac']
   const flame=c.createLinearGradient(-110,0,-4,0)
   colors.forEach((col,j)=>flame.addColorStop(j/3,col))
@@ -16,6 +20,13 @@ function bolt(kind,red) {
     c.lineJoin='round'
     star(c,0,0,13,5,'#fa8eff',0,.54,'#481581',2.5)
     star(c,0,-1,9.4,5,'#fff6ff',0,.5)
+  } else if (kind===3) {
+    star(c,0,0,14,8,'#ff9e00',0,.7,'#982436',2)
+    dot(c,0,0,8,'#fa3311','#ffec8a',2)
+    star(c,1,-1,6,4,'#fff')
+  } else if (kind===4) {
+    shape(c,[-17,-10,5,-10,-1,-3,16,-3,-11,12,-5,3,-13,3], '#fff596','#1855a3',2.6)
+    shape(c,[-12,-8,0,-8,-6,0,9,-1,-6,7,-2,1,-10,1],'#fff')
   } else if (kind===1) {
     shape(c,[-10,-10,17,0,-10,10],gradient(c,-10,10,'#89ceff','#fff','#4163aa'),'#17203e',2.5)
     shape(c,[-4,-8,1,-6,-4,8,-8,10],'#495880')
@@ -27,7 +38,11 @@ function bolt(kind,red) {
     oval(c,-2,-5,4,2.1,'#fff')
     dot(c,5,-1,1.2,'#ffffffc0')
   }
-  return c.canvas
+  // Pre-filter the tiny fragments once and keep the full-size seed.
+  const small=surface(66,19)
+  small.imageSmoothingQuality='high'
+  small.drawImage(c.canvas,0,0,66,19)
+  return {full:c.canvas,small:small.canvas}
 }
 
 function explosion() {
@@ -57,6 +72,22 @@ function explosion() {
   return c.canvas
 }
 
+// At peak density thousands of the small fragments share a size. Rasterize
+// those short trails in advance so each one is just a native-size blit.
+function denseBolts(sprites,sx,sy,dir) {
+  const w=Math.ceil(132*sx)+2,h=Math.ceil(100*sy)+2
+  const atlas=surface(w*3,h*17)
+  const dx=dir>0 ? w-19*sx-1 : 19*sx+1,dy=h/2
+  for (let angle=-8;angle<=8;angle++) {
+    for (const [i,bolt] of sprites.entries()) {
+      atlas.setTransform(sx*dir,0,0,sy,w*i+dx,h*(angle+8)+dy)
+      atlas.rotate(angle*.044)
+      atlas.drawImage(bolt.small,-113,-19,132,38)
+    }
+  }
+  return {image:atlas.canvas,w,h,dx,dy,sx,sy,sprites}
+}
+
 const rand=(min,max)=>min+Math.random()*(max-min)
 const randomAngle=()=>rand(0,TAU)
 const decay=(v,dt)=>Math.max(0,v-dt)
@@ -66,7 +97,9 @@ export class Effects {
     this.reset()
   }
   prepareSprites() {
-    this.bolts=Array.from({length:6},(_,i)=>bolt(i%3,i>2))
+    this.dense=null
+    this.bolts=Array.from({length:ammo.length*2},(_,i)=>
+      [0,1,2].map(charge=>bolt(i%ammo.length,i>=ammo.length,charge)))
     this.explosion=explosion()
     this.halo=glowSprite('255,182,30')
     this.flash=glowSprite('255,251,205')
@@ -77,7 +110,7 @@ export class Effects {
     this.flashes=[]
     this.texts=[]
     this.chunks=[]
-    this.gates=[0,0]
+    this.gates=[]
     this.recoil=[0,0]
     this.blink=[0,0]
     this.tremor=0
@@ -88,8 +121,6 @@ export class Effects {
     this.damage=0
     this.t=0
     this.hits=0
-    this.zoom=0
-    this.focus=W/2
   }
   chunk(image,x,y,w,h,defeat) {
     this.chunks.push({image,x,y,w,h,a:0,spin:rand(-7,7),vx:rand(-1,1)*(defeat?302:108),vy:defeat?rand(-495,-112):rand(-196,22)})
@@ -147,15 +178,33 @@ export class Effects {
         }
         if (hit && this.nextDamage<=0 && this.damage>0) {
           const delta=this.damage-this.shownDamage
-          if (delta>0) this.message(clamp(p.x+rand(-38,38),75,W-75),p.y-34,'−'+delta,shield?'#98ffff':'#fff0a4',25)
+          if (delta>0) this.message(clamp(p.x+rand(-38,38),75,game.level.width-75),p.y-34,'−'+delta,shield?'#98ffff':'#fff0a4',25)
           this.shownDamage=this.damage
           this.nextDamage=.18
         }
         break
       }
-      case 'gate':
+      case 'combo':
+        this.message(p.x+game.dir*74,p.y+104,detail+' 连穿',gateTypes[p.type].color,33)
+        this.bitsAt(p.x,p.y,30,256,[gateTypes[p.type].color,'#fff','#ffde34'])
+        break
+      case 'gate': {
+        const color=gateTypes[detail.type].color
+        if (!(this.gates[detail.id]>.8)) {
+          this.bitsAt(p.x,p.y,21,213,[color,'#fff'])
+          this.burst(p.x,p.y,38,'star')
+          if (detail.type==='warp') this.bitsAt(detail.x,detail.y,15,172,[color,'#fff'])
+        }
         this.gates[detail.id]=1
-        this.bitsAt(p.x,p.y,15,189,detail.id?['#ceff76','#61ff9e','#fff']:['#fffba0','#ffc915','#fff'])
+        break
+      }
+      case 'blast':
+        if (detail>150 || this.nextBurst<=0) {
+          this.burst(p.x,p.y,detail,'fire')
+          this.bitsAt(p.x,p.y,30,380,['#ff6533','#fff388','#fff','#712636'])
+          this.tremor=6
+          this.nextBurst=.04
+        }
         break
       case 'star':
         if (this.nextSpark<=0) {
@@ -172,6 +221,7 @@ export class Effects {
         break
       case 'phase':
         if (p==='flight') {
+          this.gates=game.gates.map(()=>0)
           this.hits=0
           this.damage=0
           this.shownDamage=0
@@ -191,28 +241,18 @@ export class Effects {
     }
   }
 
-  step(dt,game) {
+  step(dt) {
     this.t+=dt
     this.nextBurst=decay(this.nextBurst,dt)
     this.nextSmoke=decay(this.nextSmoke,dt)
     this.nextDamage=decay(this.nextDamage,dt)
     this.nextSpark=decay(this.nextSpark,dt)
     this.tremor=decay(this.tremor,dt*21)
+    for (let i=0;i<this.gates.length;i++) this.gates[i]=decay(this.gates[i],dt*3.3)
     for (let i=0;i<2;i++) {
-      this.gates[i]=decay(this.gates[i],dt*3.3)
       this.recoil[i]=decay(this.recoil[i],dt*10.5)
       this.blink[i]=decay(this.blink[i],dt*6)
     }
-    const inFlight=game.phase==='flight'
-    const approaching=game.phase==='collapse' || game.phase==='settle'
-    let center=W/2
-    if (inFlight && game.salvo.live.length) {
-      const live=game.salvo.live
-      center=live[Math.floor(live.length*.5)].x
-    } else if (approaching) center=game.side?230:W-230
-    this.focus+=(center-this.focus)*dt*7
-    const z=inFlight || approaching ? 1 : 0
-    this.zoom+=(z-this.zoom)*dt*(z ? 3.5 : 8)
     for (const list of [this.bits,this.chunks,this.flashes,this.clouds,this.texts]) {
       let j=0
       for (const p of list) {
@@ -260,22 +300,40 @@ export class Effects {
     c.globalAlpha=1
   }
 
-  drawShots(c,game,view) {
+  drawShots(c,game,left,right) {
     if (!game.salvo) return
     const {live,kind,dir}=game.salvo
-    const sprite=this.bolts[game.side*3+kind]
+    const sprites=this.bolts[game.side*ammo.length+kind]
     const m=c.getTransform()
     const spacing=Math.max(.56,Math.min(1,Math.sqrt(175/live.length)))
+    const sx=m.a*.48*spacing,sy=m.d*.48*spacing
+    let dense=this.dense
+    if (live.length>1100 && (!dense || dense.sprites!==sprites || dense.sx!==sx || dense.sy!==sy)) {
+      dense=this.dense=denseBolts(sprites,sx,sy,dir)
+    }
+    let flat=false
     for (let i=0;i<live.length;i++) {
       const p=live[i]
+      if (p.x<left-100 || p.x>right+100) continue
+      const charge=p.blaze ? 2 : p.drill && kind!==1 ? 1 : 0
+      const x=m.e+p.x*m.a,top=m.f+p.y*m.d
+      if (live.length>1100 && p.depth>1 && p.age>=.1 && Math.abs(p.vy)<dir*p.vx*.38) {
+        if (!flat) c.resetTransform()
+        flat=true
+        const {image,w,h,dx,dy}=dense
+        const angle=clamp(Math.round(Math.atan2(p.vy,dir*p.vx)/.044),-8,8)
+        c.drawImage(image,w*charge,h*(angle+8),w,h,Math.round(x-dx),Math.round(top-dy),w,h)
+        continue
+      }
+      flat=false
       const s=p.depth===0 ? .98 : (p.depth===1 ? .69 : .48)*spacing
-      const y=view.altitude(p.x,p.y)
-      const vy=view.rise ? (view.altitude(p.x+p.vx*.01,p.y+p.vy*.01)-y)*100 : p.vy
+      const {vy}=p
       const v=Math.hypot(p.vx,vy)
       const cosine=dir*p.vx/v, sine=dir*vy/v
       const trail=Math.min(1,.2+p.age*8)
-      c.setTransform(dir*cosine*m.a,dir*sine*m.d,-sine*m.a,cosine*m.d,m.e+p.x*m.a,m.f+y*m.d)
-      c.drawImage(sprite,-113*trail*s,-19*s,(113*trail+19)*s,38*s)
+      c.setTransform(dir*cosine*m.a,dir*sine*m.d,-sine*m.a,cosine*m.d,x,top)
+      const sprite=sprites[charge]
+      c.drawImage(s*m.a<.55 ? sprite.small : sprite.full,-113*trail*s,-19*s,(113*trail+19)*s,38*s)
     }
     c.setTransform(m)
   }

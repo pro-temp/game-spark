@@ -1,7 +1,7 @@
 import { el } from './hud.js'
-import { ammo, PIVOT } from './content.js'
+import { ammo, gateTypes } from './content.js'
 import { cooldown } from './battle.js'
-import { trajectory } from './flight.js'
+import { gateHeight } from './flight.js'
 
 const arrows={ArrowUp:['height',1],ArrowDown:['height',-1],ArrowLeft:['reach',-1],ArrowRight:['reach',1]}
 
@@ -65,23 +65,14 @@ export class Controls {
     }
   }
 
-  // Keep the player's reach, align the central shell with a tapped gate.
-  // Wind changes the travel time, so sample candidate heights with the same acceleration.
   centerGate(gate) {
-    const {side,team,wind}=this.game
-    let chosen=0, error=Infinity
-    for (let height=0;height<=100;height++) {
-      const p=trajectory(side,{...team.aim,height},wind)
-      const disc=p.vx*p.vx+2*p.ax*(720-p.x)
-      if (disc<0) continue
-      const t=2*(720-p.x)/(p.vx+Math.sign(p.vx)*Math.sqrt(disc))
-      const miss=Math.abs(PIVOT+t*(p.vy+t*p.ay/2)-gate.y)
-      if (miss<error) {chosen=height;error=miss}
-    }
-    this.setAim(chosen,team.aim.reach)
+    const {team}=this.game
+    this.setAim(gateHeight(this.game,gate,team.aim),team.aim.reach)
     const {guide}=this.game
-    if (guide.body && guide.body.side===-1) this.hud.tip('石柱挡路，试试钻地弹')
-    else if (!guide.body) this.hud.tip('检查落点，左右拖动调整射程')
+    if (!guide.route.includes(gate)) {
+      const blocked=guide.body && guide.body.side<0
+      this.hud.tip(blocked ? '岩层挡路，试试钻地弹或爆破弹' : '当前射程难以穿过这扇门，请调整射程')
+    } else this.hud.tip(gateTypes[gate.type].info)
     this.sound.play('click')
   }
 
@@ -100,12 +91,12 @@ export class Controls {
       if (!drag.moved && Math.abs(dx)+Math.abs(dy)<4) return
       drag.moved=true
       const f=this.game.side ? -1 : 1
-      this.setAim(drag.aim.height-dy/(2.94*view.sy*(1+view.baseRise)),drag.aim.reach+f*dx/(11.6*view.sx))
+      this.setAim(drag.aim.height-dy/(2.94*view.sy),drag.aim.reach+f*dx/(this.game.level.unit*view.sx))
     })
     node.addEventListener('pointerup',e=>{
       if (!this.drag || e.pointerId!==this.drag.id) return
       if (!this.drag.moved && this.enabled) {
-        const gate=this.view.gateAt(e.clientX,e.clientY)
+        const gate=this.view.tap(e.clientX,e.clientY)
         if (gate) this.centerGate(gate)
       }
       this.reset()
@@ -116,6 +107,24 @@ export class Controls {
   }
 
   bindPanel() {
+    const chart=el('chart')
+    const scout=e=>{
+      if (!this.enabled) return
+      const rect=chart.getBoundingClientRect()
+      this.view.scout((e.clientX-rect.left)/rect.width*this.game.level.width)
+      this.hud.clearHint()
+    }
+    chart.addEventListener('pointerdown',e=>{
+      if (!this.enabled || e.button!==0) return
+      chart.setPointerCapture(e.pointerId)
+      scout(e)
+    })
+    chart.addEventListener('pointermove',e=>{
+      if (chart.hasPointerCapture(e.pointerId)) scout(e)
+    })
+    for (const btn of document.querySelectorAll('[data-pan]')) {
+      btn.addEventListener('click',()=>this.view.pan(Number(btn.dataset.pan)))
+    }
     const fire=el('fire')
     fire.addEventListener('click',()=>this.fire())
     this.hud.buttons.forEach((btn,i)=>btn.addEventListener('click',()=>this.pick(i)))
@@ -135,7 +144,7 @@ export class Controls {
       button.addEventListener('lostpointercapture',()=>{this.repeat=null})
       button.addEventListener('click',e=>{if (e.detail===0) this.nudge(key,by)})
     }
-    for (const [id,task] of [['atlas','map'],['speed','speed'],['pause','pause']]) {
+    for (const [id,task] of [['atlas','map'],['speed','speed'],['pause','pause'],['change-range','change-range']]) {
       el(id).addEventListener('click',()=>this.action(task))
     }
     el('dialog').addEventListener('click',e=>{
@@ -179,7 +188,9 @@ export class Controls {
         e.preventDefault()
         const [stat,step]=arrows[key]
         this.nudge(stat,step)
-      } else if (/^[123]$/.test(key) && !e.repeat) this.pick(Number(key)-1)
+      } else if (this.enabled && !e.repeat && /^[ad]$/i.test(key)) {
+        this.view.pan(key.toLowerCase()==='a' ? -1 : 1)
+      } else if (/^[1-5]$/.test(key) && !e.repeat) this.pick(Number(key)-1)
     })
   }
 }

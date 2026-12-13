@@ -2,7 +2,7 @@ import sources from 'virtual:art'
 import { Battle } from './battle.js'
 import { View } from './view.js'
 import { Hud, el } from './hud.js'
-import { STEP, levels, themes, perks } from './content.js'
+import { STEP, levels, ranges, themes, perks } from './content.js'
 import { Controls } from './controls.js'
 import { Dialogs } from './dialogs.js'
 import { Sound } from './audio.js'
@@ -20,14 +20,14 @@ async function boot() {
   const sound=new Sound(settings)
   await images
   const hud=new Hud(art)
-  const view=new View(el('world'),el('sky'),art)
+  const view=new View(el('world'),el('sky'),el('chart'),art)
   const dialogs=new Dialogs(art,settings)
   const controls=new Controls(view,hud,dialogs,sound,action)
   themes.forEach((theme,i)=>dialogs.node.style.setProperty('--sky'+i,'url("'+art[theme].src+'")'))
   let game,lag=0
   function event(type,value,detail) {
     view.event(type,value,detail)
-    sound.play(type,value)
+    sound.play(type,value,detail)
     if (type==='perk') hud.tip('已选择 · '+perks[value].name,1.9)
     if (type!=='phase') return
     hud.sync()
@@ -84,7 +84,8 @@ async function boot() {
       case 'next':
         if (game.index+1<levels.length) start('story',game.index+1)
         break
-      case 'range':
+      case 'range': start('range',0); break
+      case 'change-range': start('range',(game.index+1)%ranges.length); break
       case 'duel': start(key,game.theme); break
       case 'story':
         if (id<=unlocked(settings)) start('story',id)
@@ -120,7 +121,7 @@ async function boot() {
     const changed=lag>=STEP
     while (lag>=STEP && !dialogs.current) {
       game.step(STEP)
-      view.step(STEP)
+      view.step(STEP,settings.motion)
       lag-=STEP
     }
     hud.frame(dt)

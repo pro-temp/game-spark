@@ -1,9 +1,11 @@
 import { arsenal } from './arsenal.js'
+import { skillTarget as valid,skillReach } from './combat-range.js'
+import { gateDepth } from './gates.js'
 
 const tau=Math.PI*2
 const sweepAngle=f=>(f-.5)*1.73
 const palette=[0xff285a,0xff8125,0xffeb22,0x33ffc2,0x44b9ff,0x8759ff,0xff76fe]
-const valid=m=>m.hp>0 && !m.pod && m.s>0 && m.s<14 && !m.emerge
+const span=skillReach-1
 const distance=(m,x,s)=>(m.x-x)**2+(m.s-s)**2
 const near=(m,x,s,r)=>distance(m,x,s)<(r+m.r)**2
 function target(g,x,heavy=false,exclude=[]) {
@@ -20,24 +22,28 @@ function launch(type,x,s,damage,total,props) {
 }
 
 export function cast(g,list,type,x,damage) {
+  const flow=g.flow,own=flow.weapon
   const fire=(x,s,total,props)=>list.push(launch(type,x,s,damage,total,props))
   if(type==='swarm' || type==='meteor') {
     const swarm=type==='swarm', count=swarm?6:3, used=[]
     for(let i=0;i<count;i++) {
       const tx=Math.max(-5,Math.min(5,x+(i%2?-1:1)*(1+i*.6)))
-      const aim=target(g,tx,false,used)
+      const marked=own&&!swarm&&!i&&flow.id==='fuse'&&flow.state.fuse
+      const aim=marked&&valid(marked)?marked:target(g,tx,false,used)||
+        (swarm&&own&&flow.id==='seeker'?g.targets.find(m=>valid(m)&&(m.boss||m.heavy||m.marked)):null)
       if(aim) used.push(aim)
       const destX=aim?aim.x:tx, destS=aim?aim.s:10
       fire(destX,destS,(swarm?.34:.51)+i*.067,{from:x,aim,i})
     }
     return
   }
-  const focus=target(g,x,type==='mark')
+  const prey=own&&flow.id==='hunt'&&flow.state.mark
+  const focus=prey&&valid(prey)?prey:target(g,x,type==='mark')
   const tx=focus?focus.x:x, ts=focus?focus.s:9
   switch(type) {
     case 'frost':fire(x,1,.61);break
-    case 'saw':fire(x,1,1.05,{origin:x});break
-    case 'solar':fire(x,1,.71);break
+    case 'saw':fire(x,1,1.05,{origin:x,startBuff:flow.damage,peak:flow.damage});break
+    case 'solar':fire(x,1,.71);flow.secondary('solar');break
     case 'tide':fire(0,1,.74);break
     case 'helix':
       for(const dir of [-1,1])fire(x,1,.76,{origin:x,dir})
@@ -49,10 +55,10 @@ export function cast(g,list,type,x,damage) {
       for (const i of [-1,1]) fire(i*4.8,2.72,2.07,{i,last:null})
       break
     case 'cross':fire(tx,ts,.4);break
-    case 'lotus':fire(x,1,.97,{r:0});break
+    case 'lotus':fire(x,1,.97,{r:0,stop:Math.min(18,Math.max(7,ts))});break
     case 'mark':fire(tx,ts,.61,{aim:focus,from:x});break
     case 'sky':
-      for(let j=-2;j<=2;j++) fire(j*2.45,Math.max(3,ts-1),.35+(.18*(j+2)),{fired:false})
+      for(let j=-2;j<=2;j++) fire(j*2.45,Math.max(3,ts-1),.35+(.18*(j+2))*(own&&flow.id==='surge'&&g.skillLeft?.75:1),{fired:false})
       break
     case 'spectrum':fire(x,1,1.19,{angle:sweepAngle(0)});break
   }
@@ -75,38 +81,46 @@ export function advance(g,list,dt) {
           const r=swarm?1.41:2.61
           fx.explode(a.x,a.s,r,true)
           fx.ring(a.x,a.s,r,a.color)
-          if(!swarm)fx.shake(.29)
+          if(!swarm){fx.shake(.29);g.flow.secondary('meteor',a.aim)}
           g.boom(a.x,a.s,r,a.damage*(swarm?1.35:2.96))
         }
         break
       }
       case 'frost':
-        a.s=1+f*11
+        a.s=1+f*span
         test=m=>Math.abs(m.s-a.s)<m.r+.64&&Math.abs(m.x-a.x)<1.25+a.s*.365
         multi=1.91
         break
       case 'saw':
-        a.s=1+11.9*Math.sin(Math.PI*f)
+        a.s=1+span*Math.sin(Math.PI*f)
         a.x=a.origin+Math.sin(tau*f)*2.36
         if(f>.5&&!a.back){a.back=true;a.seen.clear()}
         test=m=>near(m,a.x,a.s,1.18)
         multi=2.31
+        if(g.flow.weapon&&g.flow.id==='rage'){
+          a.peak=Math.max(a.peak,g.flow.damage)
+          if(a.back)multi*=a.peak/a.startBuff*(g.hero.hp<40?1.15:1)
+        }
         break
       case 'solar':
         a.x=g.hero.x
         if(!tick)break
         a.next+=.147
         a.seen.clear()
-        test=m=>m.s<8 && Math.abs(m.x-a.x)<.57+m.s*.34
+        test=m=>Math.abs(m.x-a.x)<.57+m.s*.176
         multi=.88
         break
       case 'tide':
-        a.s=1+10*f
+        a.s=1+span*f
         test=m=>Math.abs(m.s-a.s)<.74
         multi=1.21
         break
       case 'helix':
-        a.s=1+f*12
+        a.s=1+f*span
+        if(a.dir===1&&g.flow.weapon&&g.flow.id==='volley'&&f>=(1+(a.slices||0))/2.8){
+          a.slices=(a.slices||0)+1
+          for(const side of [-1,1])g.flow.strip(a,{x:a.x+side*3.2,s:a.s},.7,1.6,0x4bffb9)
+        }
         a.x=a.origin+a.dir*2.1*Math.sin(f*tau*1.4)
         test=m=>near(m,a.x,a.s,.67)
         multi=1.67
@@ -127,9 +141,10 @@ export function advance(g,list,dt) {
         multi=1.53
         break
       case 'bounce':
-        a.x+=dt*a.vx;a.s=1+11*f
+        a.x+=dt*a.vx;a.s=1+span*f
         if(Math.abs(a.x)>5.94) {
           a.vx=-a.vx
+          g.flow.secondary('bounce',a)
           a.x=Math.sign(a.x)*5.94
           fx.sparks(a.x,1.1,a.s,a.color,8,4)
           a.seen.clear()
@@ -140,10 +155,12 @@ export function advance(g,list,dt) {
       case 'turret':
         if (tick) {
           a.next+=.243
-          const m=target(g,a.x)
+          const posts=g.flow.weapon&&g.flow.id==='sentry'&&g.flow.state.posts
+          const lead=posts&&posts.find(p=>p.target&&valid(p.target))
+          const m=lead?lead.target:target(g,a.x)
           if(m) {
             a.last={x:m.x,s:m.s,t:a.t}
-            g.hit(m,a.damage*1.48,false)
+            g.skillHit(m,a.damage*1.48*(lead?1.2:1))
           }
         }
         break
@@ -153,7 +170,8 @@ export function advance(g,list,dt) {
         multi=3.4
         break
       case 'lotus':
-        a.s=Math.min(8,1+a.t*24)
+        a.s=Math.min(a.stop,1+a.t*54)
+        if(f>=.31&&!a.bloom){a.bloom=true;g.flow.secondary('blossom',a.x)}
         a.r=Math.max(0,f-.31)*8.21
         test=m=>Math.abs(Math.hypot(m.x-a.x,m.s-a.s)-a.r)<.93
         multi=2.75
@@ -164,6 +182,7 @@ export function advance(g,list,dt) {
         } else if(!a.fired) {
           a.fired=true
           fx.shake(.45)
+          if(a.aim&&valid(a.aim)&&near(a.aim,a.x,a.s,1.16))g.flow.secondary('mark',a.aim)
           fx.sparks(a.x,1.31,a.s,a.color,21,6)
           g.boom(a.x,a.s,1.16,a.damage*14)
         }
@@ -178,6 +197,7 @@ export function advance(g,list,dt) {
       case 'spectrum':
         a.angle=sweepAngle(f)
         a.x=g.hero.x
+        if(g.gates.s&&Math.abs(a.x+Math.tan(a.angle)*gateDepth)<=6.15)g.flow.secondary('spectrum',a)
         test=m=>Math.abs(m.x-a.x-Math.tan(a.angle)*m.s)<.64+m.r
         multi=2.34
         break
@@ -185,9 +205,12 @@ export function advance(g,list,dt) {
     if (test) for (const m of g.targets) {
       if (!valid(m) || a.seen.has(m) || !test(m)) continue
       a.seen.add(m)
+      if(a.type==='cross')g.flow.secondary('crossBlade',m,a)
+      else if(a.type==='spectrum')g.flow.secondary('spectrum',a)
+      else if(a.type==='venom'||a.type==='orbit'||a.type==='tide'||a.type==='frost')g.flow.secondary(a.type,m,a)
       if(a.type==='frost' && !m.boss) m.slow=Math.max(m.slow,1.67)
       if(a.type==='tide' && !m.boss) m.s+=1.46
-      g.hit(m,a.damage*multi,false)
+      g.skillHit(m,a.damage*multi)
     }
     if(f<1) list[live++]=a
   }
@@ -218,7 +241,7 @@ function blades(a,f,b,light) {
     for(let j=1;j<=7;j++) {
       const k=Math.max(0,f-j*.025)
       const xx=a.origin+Math.sin(tau*k)*2.36
-      const zz=1+Math.sin(k*Math.PI)*11.9
+      const zz=1+Math.sin(k*Math.PI)*span
       light.line(px,1,ps,xx,1,zz,1.16-j*.077,0xff3a06,.63-j*.084)
       px=xx;ps=zz
     }
@@ -253,7 +276,7 @@ function plasma(a,f,l) {
     const k=Math.max(0,f-j*.024)
     const xx=a.origin+a.dir*2.1*Math.sin(k*tau*1.4)
     const yy=1.25+.6*a.dir*Math.cos(k*tau*1.4)
-    const ss=1+k*12
+    const ss=1+k*span
     l.line(x,y,s,xx,yy,ss,.59-j*.025,c,1-j*.046)
     l.line(x,y-.14,s,xx,yy-.14,ss,.11,0x38ff92,.87-j*.042)
     x=xx;y=yy;s=ss
@@ -296,16 +319,16 @@ export function display(list,b,l,low) {
         break
       case 'solar': {
         const fade=Math.min(1,end*6,f*9)
-        l.light(x,4.35,3.24,5,0xff4300,.68*fade)
+        l.light(x,10.8,3.24,11.5,0xff4300,.58*fade)
         for(let j=-3;j<=3;j++) {
-          const slope=j*.124
-          l.trail(x+slope*8,.76,8,x+.28,2.09,2.05,.73,0xff4d06,.34*fade)
+          const slope=j*.058
+          l.trail(x+slope*skillReach,.76,skillReach,x+.28,2.09,2.05,.73,0xff4d06,.34*fade)
           for(let k=0;k<(low?2:3);k++){
-            const len=1.8+((t*21+j*13+k*2.1)%6+6)%6
+            const len=1.8+((t*33+j*13+k*7.45)%22+22)%22
             const xx=x+slope*len, y=1.07+Math.cos(j*11+t*21)*.42
-            const r=.62+len*.085
+            const r=.59+len*.047
             b.add(8,xx,y,len,r*1.56,2.22,t*3+j,0x6f220c,.51*fade)
-            l.fire(xx,y,len,r,r*1.4,.23*j+t,0xff2606,(.82-len*.05)*fade)
+            l.fire(xx,y,len,r,r*1.4,.23*j+t,0xff2606,(.82-len*.024)*fade)
           }
         }
         break
@@ -339,7 +362,7 @@ export function display(list,b,l,low) {
         break
       case 'bounce': {
         const d=Math.min(t,.105,(5.94+Math.sign(a.vx)*x)/38)
-        l.trail(x-a.vx*d,1.1,s-d*13,x,1.1,s,.59,0xff1491)
+        l.trail(x-a.vx*d,1.1,s-d*span/.83,x,1.1,s,.59,0xff1491)
         l.star(x,1.1,s,1.46,1.25,0xff399b,1,t*7)
         l.light(x,s,1.93,1.68,c,.53)
         break
@@ -406,8 +429,8 @@ export function display(list,b,l,low) {
         for(let i=-3;i<=3;i++) {
           const angle=a.angle+i*.043
           const dx=Math.sin(angle),ds=Math.cos(angle), c=palette[i+3]
-          l.line(x+.28+i*.087,2.1,1.96,x+dx*15,1.07,ds*15,.29,c,.73)
-          const r=2.5+(t*17+3.4*(i+3))%11
+          l.line(x+.28+i*.087,2.1,1.96,x+dx*skillReach/ds,1.07,skillReach,.29,c,.73)
+          const r=2.5+(t*21+3.4*(i+3))%21
           l.star(x+dx*r,1.52,r*ds,.61,.52,c,.81,t*5)
         }
         break

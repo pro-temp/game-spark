@@ -18,7 +18,7 @@
       <button class="bead" id="speed" title="切换飞行速度" aria-label="切换飞行速度"><span>1×</span></button>
       <div id="stage">
         <button id="atlas" title="打开海图，选择关卡和模式" aria-label="打开海图，选择关卡和模式"><i data-icon="map"></i><span id="level"></span><i data-icon="down"></i></button>
-        <div id="turn"></div>
+        <div id="turn"><span></span><button id="change-range" hidden title="重置并切换试射场">换图<i data-icon="arrow"></i></button></div>
       </div>
       <button class="bead" id="pause" title="暂停与设置 (Esc)" aria-label="暂停与设置"><i data-icon="pause"></i></button>
     </div>
@@ -28,6 +28,11 @@
   <div id="buffs"></div>
   <div id="feedback" aria-live="polite"></div>
   <div id="tip"></div>
+  <div id="scout" aria-label="侦察航线">
+    <button data-pan="-1" aria-label="向左侦察 (A)" title="向左侦察 (A)"><i data-icon="arrow"></i></button>
+    <canvas id="chart" width="800" height="84" aria-label="拖动小地图查看战场" title="拖动查看战场"></canvas>
+    <button data-pan="1" aria-label="向右侦察 (D)" title="向右侦察 (D)"><i data-icon="arrow"></i></button>
+  </div>
   <footer>
     <div id="rack" aria-label="选择弹种"></div>
     <div id="sight">

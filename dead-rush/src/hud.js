@@ -1,7 +1,7 @@
 import { heroes, heroIds, champions, canDeploy, SKILL_SECONDS } from './heroes.js'
 import { arsenal } from './armory.js'
 import { clamp } from './game.js'
-import { perks, cards, rare } from './loot.js'
+import { perks, cards, rare, links } from './loot.js'
 import { icon } from './icons.js'
 import assault from '../assets/ult-assault.webp'
 import frost from '../assets/ult-frost.webp'
@@ -9,15 +9,32 @@ import guard from '../assets/ult-guard.webp'
 import volt from '../assets/ult-volt.webp'
 import phoenix from '../assets/ult-phoenix.webp'
 import eclipse from '../assets/ult-eclipse.webp'
+import { lane, outcome } from './gates.js'
+import { cores,coreKeys,seconds } from './cores.js'
+import { sectors, supports } from './route.js'
 import { profile } from './boss-patterns.js'
+import { schools } from './schools.js'
+import { instruments, instrumentsTick, currentOrder } from './situation.js'
+import { campaignDraft } from './draft.js'
+import { buildStage, medalNames, campaignLength, routeFor, ordinaryCards } from './campaign.js'
+import { enemyArt } from './ui-art.js'
+import { chapters, gods, rivals } from './atlas.js'
+import { runScore } from './checkpoint.js'
+import { masteryProgress } from './mastery.js'
 
 export const $=id=>document.getElementById(id)
 export const format=n=>Math.round(n).toLocaleString('en-US')
+export function stopwatch(seconds) {
+  const ticks=Math.round(seconds*100)
+  const pad=n=>String(n).padStart(2,'0')
+  return Math.floor(ticks/6000)+':'+pad(Math.floor(ticks/100)%60)+'.'+pad(ticks%100)
+}
 const touch=matchMedia('(pointer: coarse)').matches
 const set=(el,value)=>{const text=String(value); if(el.textContent!==text)el.textContent=text}
 const bar=(el,value)=>{el.style.transform='scaleX('+clamp(value,0,1).toFixed(3)+')'}
 
 export function showProgress(cleared) {
+  $('gauntlet').hidden=cleared<6
   set($('bestWave'),cleared?'已过 '+cleared+' 波':'')
   const count=champions.filter(id=>canDeploy(id,cleared)).length
   set($('rankCount'),count+' / '+champions.length)
@@ -33,7 +50,7 @@ export function showProgress(cleared) {
 
 export function revealHero(id,cleared,unlocked,active) {
   const hero=heroes[id], wave=hero.unlock
-  const enemy=profile(wave/3).name
+  const enemy=chapters[Math.ceil(wave/6)-1].units[wave%6?6:7].name
   const section=$('reveal')
   section.style.setProperty('--accent',hero.color)
   section.classList.toggle('earned',unlocked)
@@ -71,6 +88,7 @@ export function showOperator(id,trial=false) {
   set($('boostText'),hero.short)
 }
 export function decorate() {
+  instruments()
   const art={assault,frost,guard,volt,phoenix,eclipse}
   for (const id of heroIds) {
     const image=new Image()
@@ -92,16 +110,76 @@ export function decorate() {
     cinders.append(spark)
   }
 }
-export function draft(g) {
+export function medalCount(mask) {
+  return medalNames.filter((_,i)=>mask & (1<<i)).length
+}
+export function showRecord(prefs) {
+  $('gauntlet').title=prefs.bestTime?'最快 '+stopwatch(prefs.bestTime):'挑战六位首领，用时越短越好'
+  set($('medalCount'),medalCount(prefs.medals)+' / 6')
+  $('logbook').classList.toggle('equipped',!!prefs.support)
+}
+export function archives(prefs) {
+  const count=medalCount(prefs.medals)
+  const medals=medalNames.map((s,i)=>{
+    const earned=prefs.medals & (1<<i)
+    return '<div class="'+(earned?'earned':'')+'">'+icon(earned?'trophy':'lock')+s+'</div>'
+  }).join('')
+  const items=supports.map(s=>{
+    const equipped=prefs.support===s.id, locked=count<s.cost
+    return '<button data-support="'+s.id+'" aria-pressed="'+equipped+'" '+(locked?'disabled':'')+'>'+icon(s.icon)+
+      '<span><strong>'+s.name+'</strong>'+s.desc+'</span><b>'+(locked?s.cost+' 枚解锁':equipped?'已装备':'装备')+'</b></button>'
+  }).join('')
+  const records='<div class="scoreArchive">'+
+    ['突围','续战无尽','直达无尽'].map((k,i)=>{
+      const id=['high','carried','direct'][i],wave=prefs[id+'Wave']
+      const n=i?(wave?'守至第 '+wave+' 波':'尚未守住一波'):prefs.victories+' 次通关'
+      return '<div>'+k+'<b>'+format(prefs[id]||0)+'</b>'+n+'</div>'
+    }).join('')+'</div>'
+  return records+'<div class="medals">'+medals+'</div><p>每章第 5 波接取悬赏，全歼 3 名金标敌人获得该章勋章。<br>另两枚来自终战胜利和第 25 波后的首次悬赏。<br>出战可带一项支援，再点一次卸下。</p><div id="supports">'+items+'</div>'
+}
+export function orders(g) {
+  const active=g.route.hunt
+  $('hunt').hidden=g.gauntlet
+  const el=$('hunt')
+  el.setAttribute('aria-pressed',String(active))
+  el.querySelector('span').innerHTML='<strong>悬赏行动 · '+g.route.hunts.length+' 名追猎者</strong>全歼得勋章、换牌、回血 20'
+  set(el.lastElementChild,active?'已接取':'接取')
+  $('redraw').disabled=!g.canRedraw
+  set($('redraw').lastElementChild,'换一批 ×'+g.redraws)
+}
+export function draft(g,prefs) {
+  $('draft').classList.toggle('campaign',!!g.run)
+  if(g.run)return campaignDraft(g,prefs)
+  $('draft').removeAttribute('data-kind')
+  orders(g)
+  const medals=prefs.medals
+  $('draft').classList.toggle('duel',g.gauntlet)
+  const timer=$('duelStats')
+  timer.hidden=!g.gauntlet
+  if(g.gauntlet) {
+    const best=prefs.bestTime?stopwatch(prefs.bestTime):'暂无'
+    timer.innerHTML='累计 <b>'+stopwatch(g.duelTime)+'</b>　最快 <b>'+best+'</b>'
+  }
+  $('road').innerHTML=sectors.map((s,i)=>{
+    const current=g.route.sector===s
+    if (g.gauntlet) return '<div class="'+(current?'here':i+1<g.wave?'earned':'')+'"><b>'+icon(i+1<g.wave?'trophy':'skull')+'</b><span>'+profile(i+1).name+'</span></div>'
+    const mark=medals & (1<<i)
+    const symbol=mark?icon('trophy'):(i%3===2?icon('skull'):i+1)
+    return '<div class="'+(current?'here ':'')+(mark?'earned':'')+'"><b>'+symbol+'</b><span>'+s.name+'</span></div>'
+  }).join('')
   const bossReward=g.picks.some(key=>rare.includes(key))
-  set($('upcoming'),heroes[g.operator].name+'　'+(g.mode==='story'?'突围':'无尽')+'  /  第 '+g.wave+' 波　'+g.horde[0])
+  set($('upcoming'),heroes[g.operator].name+'　'+(g.gauntlet?'首领连战':g.mode==='story'?'突围':'无尽')+'  /  第 '+g.wave+' 波　'+(g.bossWave?profile(g.bossRank).name:g.horde[0]))
   set($('chooseTitle'),g.wave===1?'选择初始强化':bossReward?'夺取首领能力':'选择下一项强化')
   $('cards').innerHTML=g.picks.map((key,i)=>{
     const [title,image,color,desc]=cards[key]
-    return '<button class="choice" style="--color:'+color+'" data-card="'+i+'"><div class="choiceArt"><i>'+icon(image)+'</i><b>'+(i+1)+'</b></div><div class="choiceText"><strong>'+title+'</strong><p>'+desc+'</p></div></button>'
+    const pair=links.find(l=>l.keys.includes(key))
+    const other=pair && pair.keys.find(k=>k!==key)
+    const active=pair && g.build.has(other)
+    const badge=pair ? '<span class="pair'+(active?' linked':'')+'">'+(active?'激活 · '+pair.name:'搭配 '+cards[other][0])+'</span>' : ''
+    return '<button class="choice" style="--color:'+color+'" data-card="'+i+'"><div class="choiceArt"><i>'+icon(image)+'</i><b>'+(i+1)+'</b>'+badge+'</div><div class="choiceText"><strong>'+title+'</strong><p>'+desc+(active?'<em>'+pair.effect+'</em>':'')+'</p></div></button>'
   }).join('')
-  const hint=g.wave===1 ? (touch?'拖动屏幕左右移动，自动开火':'按 A / D 或拖动鼠标左右移动，自动开火') :
-    g.bossWave ? '首领即将出现，提前躲开红色区域' : '打碎一个补给桶后，赶快抢下加速的其他桶'
+  const hint=g.gauntlet ? '整备 6 秒，交战计时，战后回血 12' : g.wave===1 ? (touch?'拖动屏幕左右移动，自动开火':'按 A / D 或拖动鼠标左右移动，自动开火') :
+    g.bossWave ? '红区命中前 0.48 秒内闪出可加速反击' : '按住方向移动，观察路面的红色预警'
   $('draftTip').innerHTML=(touch?'点选一张强化卡':'点选卡牌或按 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>')+'　·　'+hint
 }
 function portrait(el,id,right) {
@@ -157,17 +235,44 @@ function cutIn(cut,heroX) {
   el.style.setProperty('--sweep',clamp((time-.08)*2.8,0,1)*154-40+'%')
   el.style.setProperty('--letters',move*(-88*(1-clamp((time-.072)*6,0,1))**3+time*2)+'%')
 }
+function rewardStatus(c,key) {
+  if(c[key]===true)return '已储备'
+  const stack=key==='jackal'?'×'+c.blocks+' ':''
+  return stack+Math.ceil(c[key])+'s'
+}
 export function hud(g,fx) {
   cutIn(fx.cutIn,g.hero.x)
+  instrumentsTick(g)
   const h=g.hero, b=g.boss
-  set($('score'),format(g.score))
-  set($('kills'),format(g.kills))
-  set($('life'),h.hp)
-  const armor=g.shields ? '护盾 ×'+g.shields : ''
+  set($('score'),g.gauntlet?stopwatch(g.duelTime):format(runScore(g)))
+  set($('kills'),format(g.runKills))
+  set($('life'),Math.ceil(h.hp))
+  const layers=g.shields+g.flow.state.shield,extra=g.flow.shield+g.divine.shield+g.flow.awake.record.guard
+  const armor=(layers?'盾 ×'+layers:'')+(extra?' 屏障 '+Math.ceil(extra):'')
   set($('armor'),g.operator==='phoenix' && !g.reviveUsed ? '涅槃 '+armor : armor)
   bar($('hp'),h.hp/100)
-  const wave='第 '+g.wave+(g.mode==='story'?' / 6':'')+' 波'
-  set($('wave'),b ? b.name+'　'+(b.windup ? b.skill:Math.ceil(b.hp/b.max*100)+'%') : wave)
+  const wave=g.mode==='story'?g.wave+' / '+campaignLength:'第 '+g.wave+' 波'
+  const road=g.route
+  const surge=road.surge<road.surges.length ? road.surges[road.surge]-g.waveTime : 0
+  const approaching=surge>0 && surge<=3
+  let label=wave+' · '+road.sector.name
+  if(g.run&&g.run.final)label=g.finishing?'天井突破':'终极决战'
+  if (g.gauntlet) label=g.finishing?'首领击破':g.wave+' / 6 · 整备 '+Math.ceil(g.length-g.waveTime)+'s'
+  else if (approaching) label='尸潮将至 '+Math.ceil(surge)+'s'
+  $('wave').parentNode.classList.toggle('incoming',approaching)
+  const badge=$('contract')
+  badge.hidden=!road.hunt
+  if (road.hunt) {
+    const done=road.claimed===road.hunts.length
+    set(badge,road.missed?'悬赏失手':done?'悬赏完成':'追猎者　'+road.claimed+' / '+road.hunts.length)
+    badge.classList.toggle('missed',road.missed)
+    badge.classList.toggle('complete',done)
+  }
+  const phase=b&&b.encounter&&!b.elite?['Ⅰ','Ⅱ','Ⅲ'][b.windup?b.attackPhase:b.stage]+' ':''
+  const change=b&&fx.title&&fx.title.phase
+  const status=b&&(b.windup?b.skill:change?fx.title.sub:Math.ceil(b.hp/b.max*100)+'%')
+  set($('wave'),b?b.name+'　'+(change&&!b.windup?'':phase)+status:label)
+  $('wave').parentNode.classList.toggle('shift',!!change)
   $('wave').parentNode.classList.toggle('boss',!!b)
   bar($('progress'), b ? b.hp/b.max : g.progress)
   const combo=$('combo')
@@ -178,56 +283,197 @@ export function hud(g,fx) {
   }
   const fury=$('fury'), active=g.skillLeft>0, hero=heroes[g.operator]
   const level=active ? g.skillLeft/g.skillDuration*100 : g.charge
-  set($('boostText'),active ? Math.ceil(g.skillLeft)+'s' : hero.short)
+  set($('boostText'),active ? Math.ceil(g.skillLeft)+'s' : g.measure&&level<100?Math.floor(level)+'%':hero.short)
   fury.style.setProperty('--fill',level.toFixed(1)+'%')
   fury.classList.toggle('ready',level>=100&&!active)
   fury.classList.toggle('active',active)
   set($('energy'),active ? g.skillLeft.toFixed(1)+'s' : level>=100 ? hero.short : Math.floor(level)+'%')
   const tag=$('power')
   const l=g.level, values=[g.shots,Math.round(g.power*10)/10,Math.round(g.rate),l.drone,l.pierce,l.blast]
-  const buff=g.amp>0?'强攻 '+Math.ceil(g.amp)+'s':g.haste>0?'极速 '+Math.ceil(g.haste)+'s':''
-  const stamp=values.join(',')+g.mount+buff
+  const buff=(g.counterTime>0?'反击 '+Math.ceil(g.counterTime)+'s ':'')+
+    (g.amp>0?'强攻 '+Math.ceil(g.amp)+'s ':'')+(g.haste>0?'极速 '+Math.ceil(g.haste)+'s':'')
+  if(g.mode==='range') {
+    const k=g.cores.trial
+    const info=!k?'':g.cores[k]?rewardStatus(g.cores,k):g.cores.slots[0]?'试射中':''
+    set($('statueTry').lastElementChild,info?cores[k].name+' · '+info:'试用巨像')
+    $('statueTry').style.color=info?cores[k].color:''
+  }
+  const prizes=coreKeys.filter(k=>g.cores[k]).map(k=>
+    '<span style="color:'+cores[k].color+'">'+cores[k].name+(g.cores[k]===true?'':' '+rewardStatus(g.cores,k))+'</span>').join('')
+  const gate=g.gates.s?g.gates.row[lane(h.x)]:null
+  if(gate && !gate.hp&&!gate.cut) values[0]=g.shots+'→'+outcome(g.shots,gate)
+  const stamp=values.join(',')+g.mount+buff+prizes+g.armory.lock+g.flow.id
   if (tag.dataset.stamp!==stamp) {
     tag.dataset.stamp=stamp
-    tag.innerHTML=(g.mount?'<span class="gunTitle" style="color:'+arsenal[g.mount].color+'">'+arsenal[g.mount].name+'</span>':'')+['split','power','rapid','drone','pierce','blast'].map((key,i)=>{
+    const gun=g.mount&&(g.flow.weapon?g.flow.plan.gear:arsenal[g.mount].name)
+    const lock=g.armory.lock
+    const weapon=!gun?'':g.run?
+      '<button id="lockGear" class="gunTitle" aria-pressed="'+lock+'" title="按 L 或点这里切换换装锁定" style="color:'+arsenal[g.mount].color+'">'+
+      (lock?icon('lock'):'')+gun+' · '+(lock?'锁定':'可换')+'</button>':
+      '<span class="gunTitle" style="color:'+arsenal[g.mount].color+'">'+gun+'</span>'
+    tag.innerHTML=weapon+['split','power','rapid','drone','pierce','blast'].map((key,i)=>{
       const p=perks[key]
       return values[i] ? '<span style="color:'+p.color+'">'+icon(p.icon)+'<b>'+values[i]+'</b></span>':''
-    }).join('')+(buff?'<span style="color:#f6de52">'+buff+'</span>':'')
+    }).join('')+(buff?'<span style="color:#f6de52">'+buff+'</span>':'')+prizes
   }
   const banner=$('banner')
-  banner.hidden=!fx.title || !!fx.cutIn && !g.finishing
-  if (fx.title) {
+  const art=g.flow.awake
+  const evolve=art.wake>0&&!b&&!g.finishing&&!g.danger.length&&(!fx.title||fx.title===art.unlockedWith)
+  banner.classList.toggle('evolved',evolve)
+  banner.classList.toggle('arrival',!!(b&&b.encounter))
+  banner.hidden=(!evolve&&(!fx.title||fx.title.phase))||!!fx.cutIn&&!g.finishing
+  if(evolve){
+    set(banner.firstElementChild,art.art.name)
+    const source=art.unlockedWith
+    const label=source&&source.title!==road.sector.name?source.title:g.flow.plan.name+'流'
+    set(banner.lastElementChild,(art.tier===2?'满配进化':'流派成型')+' · '+label)
+    banner.style.color=art.art.ink
+    banner.style.opacity=clamp(art.wake*2,0,1)
+  }else if (fx.title) {
     set(banner.firstElementChild,fx.title.title)
     set(banner.lastElementChild,fx.title.sub)
     banner.style.color=fx.title.color
     banner.style.opacity=clamp(fx.title.t*3,0,1)
   }
   const hint=$('hint')
-  hint.hidden=g.time>7.4 && !(g.gates.s>0 && g.wave<=2)
-  if (!hint.hidden) {
-    const text=g.gates.s>0 ? '左右选门　·　打满黄条，红门变蓝' : g.time<3.25 ? (touch?'按住拖动　左右移动':'<kbd>A</kbd><kbd>D</kbd> 左右移动　·　自动开火') : '命中悬浮武器，打满次数自动换枪'
-    if(hint.innerHTML!==text) hint.innerHTML=text
+  let tip=''
+  const order=currentOrder(g)
+  if(g.mode==='story'&&g.wave===18&&g.finishing)tip='终战信物 · '+rivals[g.run.finalist].clue
+  else if(b&&b.loaded)tip='反击已就绪 · 命中首领追加 5%'
+  else if(b&&b.encounter&&b.open>0)tip='破绽 · 伤害 +35%　'+b.open.toFixed(1)+'s'
+  else if(b&&b.cue&&b.windup>0)tip=b.cue
+  else if (g.danger.length && !g.dodges && g.wave<=3) tip='离开红区 · 最后半秒闪出可反击'
+  else if(b&&b.reactor)tip=b.nextRecoil>g.time?'反击冷却　'+(b.nextRecoil-g.time).toFixed(1)+'s':'弱点或精准闪避 · 反击 5%'
+  else if(art.wake>0&&!b&&!g.finishing&&!g.danger.length)tip=art.art.trigger+'　·　加速蓄势'
+  else if(order)tip=order
+  else if (road.hunt && g.targets.some(m=>m.marked)) tip='瞄准金色标记 · 击破追猎者'
+  else if (g.gates.s>0 && g.wave===1 && g.waveTime<7.7) tip='弹丸穿门分裂 · 打满黄条解锁红门'
+  else if (g.gauntlet && !b && !g.finishing) tip='命中悬浮武器换装 · 首领登场开始计时'
+  else if (g.wave===1 && g.waveTime<4) tip=touch?'左右拖动 · 打碎补给桶':'<kbd>A</kbd><kbd>D</kbd> 左右移动 · 打碎补给桶'
+  else if (g.targets.some(m=>m.mount)) tip=g.armory.lock?'武器已锁定 · 点左下角武器名解除':'瞄准悬浮武器 · 打满次数换装'
+  else if (g.cores.slots.some(m=>m && m.flash>0)) {
+    const m=g.cores.slots.find(m=>m && m.flash>0)
+    tip=(g.flow.title(m.type)||cores[m.type].name)+' · '+cores[m.type].brief
   }
+  else if (g.wave===1 && !g.cores.collected && g.waveTime<8) tip='点两侧巨像 · 命中进度跨波保留'
+  else if (g.wave===1 && !g.finishing && level>=100 && !active && g.time<22) tip=touch?'点右下角图标释放技能':'按空格释放角色技能'
+  hint.hidden=!tip
+  if(tip && hint.innerHTML!==tip) hint.innerHTML=tip
   $('tint').className=h.flash>.15?'hurt':active?g.operator:''
 }
 export function instruction() {
   return [
-    ['move','左右移动','按 A / D、方向键，或按住画面左右拖动。士兵会自动向前射击。'],
-    ['split','瞄准补给桶','数字归零立即升级，剩余的桶会加速。带黄黑条纹的引爆桶可以炸飞尸群。'],
-    ['aim','换装武器','射击悬浮武器。先打满次数的那把会飞到手上，保留当前强化。'],
-    ['move','弹道门','穿过数字门改变每轮弹数，连续射击可把减号、除号翻成加号、乘号。常规齐射最多 18 发，超出可得分和充能。'],
-    ['bolt','角色技能','通关第 3、6、9 波解锁高阶主角。试射场按 1–6 试用全部角色，按空格或点技能开大。'],
-    ['skull','突破尸潮','每波选一项强化。每三波有首领，看到红区马上躲开。突围共六波，无尽从第七波起加速变难。']
+    ['move','驻守防线','按 A / D、左右键，或按住画面拖动。点巨像、桶、门和亮起的机关可直接换道，士兵自动射击。'],
+    ['skull','四章突围','每章守 6 波，第 3 波精英、第 6 波章末首领。四章后升入零点天井，随机挑战 6 位终极首领之一。'],
+    ['arc','流派与分支','开局选核心。第 2、7、13、19 波拿普通强化，任意两张配套即可成型。第 8 波能以稀有牌换一次转流。图鉴可反查全部双卡组合。'],
+    ['thunder','流派技','成型时解锁专属招式，满配后改变攻击形态。射程内有敌人时自动蓄势，专武让招式伤害提高 12%，印记让自然蓄势提速 15%。图鉴可切换三档试射。'],
+    ['crown','巨像和印记','击破巨像，立即拿到增益和本局印记。未打完的次数跨波保留，每章第 1、4 波补空位。三张配套、对应印记和专武集齐即满配。'],
+    ['split','弹道门与神像','弹丸穿门后分裂。加法门每轮补一次，乘法门逐发倍增。黄条打满，三倍门生效。神像罕见，三道穿越封印的弹丸全都计数，破一层就有增伤。'],
+    ['aim','补给与专武','打碎一桶即可拿取，其他桶随之撤走。悬浮武器打满后自动装备。点左下武器名或按 L 可锁定，拿到专武时自动锁定。'],
+    ['bolt','角色技能','空格或右下角按钮开大。第 3、6、9 波解锁高阶角色。试射场按 1–6 换人，按 Q / E 换装，点自选试射可挑战独立首领。'],
+    ['aim','悬赏与支援','每章第 4 波选择战术支援，第 5 波可接悬赏。击破全部金标敌人得勋章、换牌、20 生命和 1 万分。最后一次永久选牌后，换牌转为 30 能量。'],
+    ['rapid','精准闪避','命中前最后 0.48 秒从红区撤出，获得 15 能量和 2.5 秒反击，射速提高 35%。击中首领发光部位可制造破绽。'],
+    ['bolt','天井反击','终战进行到 75 秒，天井进入过载。击破弱点、诱导铁拳对撞或精准闪避，下一发命中首领的弹丸额外削去其 5% 最大生命，冷却 5 秒。'],
+    ['skull','保存与无尽','章末整备和终战前可保存退出，下次从主页继续。终战胜利可带整套构筑进入第 25 波。直达无尽从零开局，分开计分。原六位首领连战在第 6 波后开放。']
   ].map(([key,label,desc])=>'<div class="helpRow"><i>'+icon(key)+'</i><div><strong>'+label+'</strong><br>'+desc+'</div></div>').join('')
+}
+function goal(g,p,key){
+  const done=g.run&&g.run.completed.includes(key)
+  const progress=masteryProgress(g,key)
+  const state=done?'已达成':g.run?'专精':'练习'
+  return '<small class="trialGoal">'+state+' · '+p.title+'　'+p.quest+
+    (progress?'<b>'+progress+'</b>':'')+'</small>'
+}
+function loadout(g){
+  const f=g.flow,p=f.plan,d=g.divine
+  const god=d.id>=0?'<p style="color:'+d.god.ink+'">神·'+d.god.name+'　'+format(d.hits)+' / '+format(d.total)+
+    '　'+(d.stage===3?d.god.move+' ×'+d.remaining:'封印 '+d.stage+'/3')+'<br>'+goal(g,d.god,d.id)+'</p>':''
+  if(!p)return god
+  const branch=f.formed&&p.branches[f.path]
+  const label=f.full?'满配':branch?branch[0]:f.formed?'成型':'配套 '+buildStage(g)+'/3'
+  const status='<div class="ability"><strong>'+p.name+'流 · '+p.core+'　'+label+'</strong><br>'+p.intro+
+    (f.formed&&p.formed?'<br>'+p.formed:'')+(branch?'<br>'+branch[0]+'　'+branch[1]:'')+
+    '<br>'+(f.weapon?'◆ ':'◇ ')+p.gear+'　'+(f.seal?'◆ ':'◇ ')+p.monument+
+    (f.weapon?'<br>专武　'+p.bonus:'')+(f.seal?'<br>印记　'+p.token:'')+(f.full?'<br>满配　'+p.final:'')+'<br>'+goal(g,p,f.id)+'</div>'
+  const a=f.awake,r=a.record,skill=a.art
+  const ability='<div class="artDetail" style="--ink:'+skill.ink+'"><strong>'+skill.name+' · '+
+    (f.full?'满配进化':f.formed?'已成型':'配套 2 张解锁')+'</strong><p>'+skill.formed+(f.full?' '+skill.full:'')+'</p>'+
+    (f.formed?'<small>蓄势加速　'+skill.trigger+'</small>':'')+
+    (r.casts?'<div>发动 '+r.casts+' 次　最高单次 '+format(r.peak)+' 伤害<br>流派技累计 '+format(r.damage)+' 伤害　击破 '+format(r.kills)+' 敌</div>':'')+'</div>'
+  return ability+status+god
 }
 export function inventory(g) {
   const abilities=[...g.build].map(key=>'<span style="color:'+cards[key][2]+'">'+cards[key][0]+'</span>').join('')
   const hero=heroes[g.operator]
   const used=g.operator==='phoenix' && g.reviveUsed ? '（已用）':''
-  const ability='<div class="ability"><strong>'+hero.name+' · '+hero.skill+'　'+g.skillDuration+' 秒</strong><br>'+hero.description+'<br>被动　'+hero.passive+used+'</div>'
-  return ability+(g.mount?'<strong>'+arsenal[g.mount].name+'　</strong>'+arsenal[g.mount].note:'')+'<div class="current">'+abilities+'</div><p>弹道 ×'+g.shots+'　威力 '+(Math.round(g.power*10)/10)+'　射速 '+Math.round(g.rate)+'/秒<br>僚机 ×'+g.level.drone+'　穿透 '+g.level.pierce+'　爆裂 '+g.level.blast+'</p>'
+  const ability='<div class="ability"><i aria-hidden="true" class="face '+g.operator+'"></i><strong>'+hero.name+' · '+hero.skill+'　'+g.skillDuration+' 秒</strong><br>'+hero.description+'<br>被动　'+hero.passive+used+'</div>'
+  const combos=links.filter(l=>l.keys.every(k=>g.build.has(k))).map(l=>'<div class="linkNote">'+l.name+' · '+l.effect+'</div>').join('')
+  const support=supports.find(s=>s.id===g.support)
+  const order=g.boss?g.boss.name+(g.boss.windup?' · '+g.boss.skill:''):
+    g.route.hunt?'追猎者 '+g.route.claimed+' / '+g.route.hunts.length:g.run?g.route.desc[0]:'首领连战'
+  const status=g.mode==='range'?'':'<p>'+g.route.sector.name+'　'+order+(support?'　'+support.name:'')+'</p>'
+  const prizes=coreKeys.map(k=>{
+    const m=g.cores.slots.find(t=>t && t.type===k)
+    if(!m && !g.cores[k]) return ''
+    const progress=m?(m.max-m.hp)+' / '+m.max+' 击':rewardStatus(g.cores,k)
+    const meta=cores[k]
+    const time=(meta.high?'高位 · ':'')+(m && !meta.art?seconds(k)+' 秒 · ':'')
+    return '<p><b style="color:'+meta.color+'">'+(g.flow.title(k)||meta.name)+'　'+progress+'</b><br>'+time+meta.description+'</p>'
+  }).join('')
+  const flow=loadout(g)
+  const weapon=g.mount?'<p><strong>'+(g.flow.weapon?g.flow.plan.gear:arsenal[g.mount].name)+'　</strong>'+arsenal[g.mount].note+'</p>':''
+  const stats='<p class="fireStats">弹道 ×'+g.shots+'　威力 '+(Math.round(g.power*10)/10)+'　射速 '+Math.round(g.rate)+'/秒<br>僚机 ×'+g.level.drone+'　穿透 '+g.level.pierce+'　爆裂 '+g.level.blast+'</p>'
+  const hand=abilities?'<div class="current">'+abilities+'</div>':''
+  return status+'<div class="pauseGear">'+(flow?'<section>'+flow+hand+combos+'</section>':'')+
+    '<section>'+ability+weapon+stats+prizes+(flow?'':hand+combos)+'</section></div>'
 }
-export function result(g,best) {
-  const stats=[[g.kills,'击杀'],[g.maxCombo,'最高连杀'],[g.score,'得分']]
-  return '<div class="stats">'+stats.map(([n,name])=>'<div><b>'+format(n)+'</b>'+name+'</div>').join('')+'</div><p>'+(best?'刷新最高分！　':'')+'坚持了 '+Math.floor(g.time/60)+' 分 '+Math.floor(g.time%60)+' 秒</p>'
+function nextPlan(g,prefs){
+  const collected=[...g.build].filter(k=>ordinaryCards.includes(k))
+  let best=0,output=''
+  for(let i=0;i<collected.length;i++){
+    for(const b of collected.slice(i+1)){
+      const a=collected[i],{id,path}=routeFor(a,b)
+      if(id===g.flow.id)continue
+      const p=schools[id],hidden=!p.branches.length
+      const rank=1+Number(g.flow.stamps.includes(p.relic))+Number(g.mount===p.weapon)+
+        3*Number(hidden)+6*Number(!prefs.completed.includes(id))
+      if(rank<=best)continue
+      best=rank
+      const name=hidden?'第 8 波转流 · '+p.core:p.core+' · '+p.branches[path][0]
+      output='<p class="linkNote">下局试试「'+name+'」<br>'+cards[a][0]+' ＋ '+cards[b][0]+'　'+p.hook+'</p>'
+    }
+  }
+  return output
+}
+function lastStrike(g){
+  const {move,trial}=g.downfall
+  if(!trial)return '<p class="lastStrike"><b>场地伤害 · '+move+'</b><br>红区出现时，移动到没有标记的车道。</p>'
+  const {arena,index,phase}=trial,final=arena===4
+  const unit=final?rivals[index]:chapters[arena].units[index]
+  const tip=final?unit.phases[phase][1]:index===7?chapters[arena].phases[phase][2]:unit.tip
+  return '<p class="lastStrike"><b>最后一击 · '+unit.name+'　'+(move||'近身撞击')+'</b><br>'+tip+'</p>'
+}
+export function result(g,best,prefs) {
+  if(g.gauntlet) {
+    const times=g.splits.map((end,i)=>{
+      const seconds=end-(i?g.splits[i-1]:0)
+      return '<span>'+profile(i+1).name+'<b>'+seconds.toFixed(2)+'s</b></span>'
+    }).join('')
+    return '<div class="clockResult"><b>'+stopwatch(g.duelTime)+'</b>'+(best?'刷新最快纪录':'累计交战用时')+'</div><div class="splits">'+times+'</div><p>精准闪避 '+g.dodges+' 次　·　最高连杀 '+g.maxCombo+'</p>'
+  }
+  const stats=[[g.runKills,'击杀'],[g.maxCombo,'最高连杀'],[runScore(g),'得分']]
+  const f=g.flow
+  const suggestion=g.downfall?lastStrike(g):nextPlan(g,prefs)
+  const title=g.run.final?(g.downfall?'首领剩余生命 '+Math.ceil(100*g.boss.hp/g.boss.max)+'%':'终战 · '+rivals[g.run.finalist].name):
+    g.safePoint?'无尽 · 已守至第 '+g.cleared+' 波':g.route.sector.name
+  const trial=g.downfall&&g.downfall.trial
+  const badge=trial?enemyArt(trial.arena,trial.index):g.run.final?enemyArt(4,g.run.finalist):''
+  const art=f.awake.record
+  const power=art.casts?'<small>'+f.awake.art.name+' ×'+art.casts+
+    '　最高单次 '+format(art.peak)+' 伤害</small>':''
+  const honours=g.run.completed.map(key=>typeof key==='number'?gods[key].title:schools[key].title)
+  const summary='<div class="runSummary">'+badge+'<div><strong>'+title+'</strong><span>'+heroes[g.operator].name+
+    '　'+f.plan.name+'流 · '+(f.full?'满配':f.formed?'成型':f.plan.core)+(g.divine.stage===3?'　神·'+g.divine.god.name:'')+
+    '</span>'+power+(honours.length?'<small>本局专精 · '+honours.join('、')+'</small>':'')+'</div></div>'
+  return summary+'<div class="stats">'+stats.map(([n,name])=>'<div><b>'+format(n)+'</b>'+name+'</div>').join('')+'</div><p>击破巨像 '+g.cores.collected+' 座　·　悬赏 '+g.completed+' 次　·　精准闪避 '+g.dodges+' 次<br>'+(best?'刷新最高分！　':'')+'坚持了 '+Math.floor(g.runTime/60)+' 分 '+Math.floor(g.runTime%60)+' 秒</p>'+suggestion
 }

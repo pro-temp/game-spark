@@ -106,8 +106,7 @@ export class Firebird {
   draw(g) {
     const flight=g.flight
     if(!flight){this.mesh.visible=false;return}
-    const age=g.skillDuration-g.skillLeft-flight.start
-    this.mesh.position.set(flight.x,1.59+.26*Math.sin(age*5),-flight.s)
-    this.pose(age,flight.w*.96,Math.min(1,age*12,(.91-age)*6))
+    this.mesh.position.set(flight.x,1.59+.26*Math.sin(flight.age*5),-flight.s)
+    this.pose(flight.age,flight.w*.96,flight.fade)
   }
 }

@@ -1,4 +1,10 @@
 {
+  "dead-rush/assets/astral-enemies.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": false,
+    "rgbaSha256": "199fa08c8dabe26c57ee77b0d4f22b4ee86fa871cdaef21282232e94082b4af6"
+  },
   "dead-rush/assets/boss-2.webp": {
     "width": 1024,
     "height": 1536,
@@ -47,11 +53,59 @@
     "alpha": false,
     "rgbaSha256": "ea131fc5da9a7ca73a1e003a68f766a2808a6923a5f4603ebed87be14de572b0"
   },
+  "dead-rush/assets/final-enemies.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": false,
+    "rgbaSha256": "2d296e70128502291cbac79a109f1e0d84dc544e4f9a9abdb6b4042e1e134bff"
+  },
+  "dead-rush/assets/forge-enemies.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": false,
+    "rgbaSha256": "474dbcb588d5857e855ed014587e53f45078be0208e54e993a961ae4f82585e2"
+  },
   "dead-rush/assets/frost.webp": {
     "width": 1024,
     "height": 1536,
     "alpha": false,
     "rgbaSha256": "836d0be237de56fabe1698cfe7e113a22b88052935776fb48b0ade7d434e0b90"
+  },
+  "dead-rush/assets/god-aegis.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "rgbaSha256": "805f5a569060ac2cc91fd0de538b3c27084febc8c41608dc04173d72272793c6"
+  },
+  "dead-rush/assets/god-blades.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "rgbaSha256": "a45f0a9f58f091b6a3d875373f6d6e7d8108001db537f2e957e107fa305cfef7"
+  },
+  "dead-rush/assets/god-cinders.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "rgbaSha256": "672f42f4be33abd967b05585b404e577234036818d95e563ea69ef833d05b786"
+  },
+  "dead-rush/assets/god-mirror.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "rgbaSha256": "033469be3028a8dab3dc80af5e8f661a6e84a9c97d8a2bb13457df6160b685d3"
+  },
+  "dead-rush/assets/god-thunder.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "rgbaSha256": "08fd4709c0e2dfa2abf9c8e60c8b687382168f4dbfef7ac810076aba50dea17c"
+  },
+  "dead-rush/assets/god-time.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "rgbaSha256": "926c7b1ad2454ac1949955320b9fe8310a54dc29fe169cd16dafed2c55c4c47b"
   },
   "dead-rush/assets/guard.webp": {
     "width": 1024,
@@ -59,11 +113,23 @@
     "alpha": false,
     "rgbaSha256": "9acdce8644ca0d977c0b8287b23449a9dc2eca7d299fb623293faf6b649376c0"
   },
+  "dead-rush/assets/harbor-enemies.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": false,
+    "rgbaSha256": "05e162694bff78202d60397160f08580c3aa0fbc176f73ff6781efe9e27a9702"
+  },
   "dead-rush/assets/heroes.webp": {
     "width": 2172,
     "height": 724,
     "alpha": false,
     "rgbaSha256": "4090140c9d449d735ba432bba88ff665479f8a6e938411382eb43f957df18b09"
+  },
+  "dead-rush/assets/horizons.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "b8a9df72eec6305dc31ec660e3da65b0a4efc27e6f7ad96a0771fc956724a70c"
   },
   "dead-rush/assets/infected.webp": {
     "width": 1024,
@@ -76,6 +142,12 @@
     "height": 1024,
     "alpha": true,
     "rgbaSha256": "abe49c62bb2efc9b9a32d19657fc268da904d50261e0b37a4441d291520b5efa"
+  },
+  "dead-rush/assets/metro-enemies.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": false,
+    "rgbaSha256": "50d1221e1691f47751e01d16500f0531454abda5e561c55eb4448618ad328b23"
   },
   "dead-rush/assets/mutant.webp": {
     "width": 1024,
@@ -125,6 +197,12 @@
     "alpha": false,
     "rgbaSha256": "cad4f0def62b7a4de8f1b17f441db6dc9f70a9fc2c1cc7a8001fb78ac00c5ad1"
   },
+  "dead-rush/assets/reaper.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "rgbaSha256": "8c2b808590f5d0258fad97e3993484a72b85a3da7bcd67016fdfe48779750471"
+  },
   "dead-rush/assets/road.webp": {
     "width": 1254,
     "height": 1254,
@@ -142,6 +220,48 @@
     "height": 1536,
     "alpha": false,
     "rgbaSha256": "e7bd7d82929ee86cc1ce8b02ab3cb274d4723229d56107970c1ffccaafb80b84"
+  },
+  "dead-rush/assets/statues-dragon-seraph.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "bc72ef1a0b4a4aaba9550a7097e3159e52c4e276cc2c67452519b1a6ddddc3e4"
+  },
+  "dead-rush/assets/statues-forge.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "6ede8d43090f20d5ced878d1d8fce0e2d6ffd5861363d465032195e1f846e1bf"
+  },
+  "dead-rush/assets/statues-frost-jackal.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "17192032a2d8eba25f81904286c898dedf8e2ef737ae093c94b7b3dcd12f288c"
+  },
+  "dead-rush/assets/statues-lion-wind.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "cadf3d6e32210cb709fc6084060dac20033efb8d0e907df8579d93ac4f375147"
+  },
+  "dead-rush/assets/statues-raven-cyclops.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "2cfda26a31369adba1a8524797c421bb82c92ddd3b992063fa94454f26d1da18"
+  },
+  "dead-rush/assets/statues-sun-void.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "ed9b51659a2ac19a580fdcb0b4ab5beb0470e620874a71e8fc2d7a4bfc0d2711"
+  },
+  "dead-rush/assets/theaters.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "d9d8becb844ad1809c741d97742fdba388a5300cf02f4d8c73f28f1b45b8e9b1"
   },
   "dead-rush/assets/ult-assault.webp": {
     "width": 1199,
@@ -184,6 +304,18 @@
     "height": 1536,
     "alpha": false,
     "rgbaSha256": "ba8335f3fa0e34612693c62a8051ffd36872c185aefc8d4403bc75023328070c"
+  },
+  "dead-rush/assets/warden.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "rgbaSha256": "080299d08fa127220fc06ada4cd2d2d36b3a4c0c21e548ea8c7cbc361c15162a"
+  },
+  "dead-rush/assets/well.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "f1f13a6b5afa0d106ebbc272783f85c7815ab6e8e3648f83026f56a805afe3c6"
   },
   "pv/ascension/assets/eclipse-front.webp": {
     "width": 1024,
@@ -251,6 +383,12 @@
     "alpha": false,
     "rgbaSha256": "88cc8feb9cb0581f21f567fa800c13960e5530af1df8cd3ef498bf5efd4942e6"
   },
+  "sky-salvo/assets/imperials.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "c89e3d97588d39af07769573ea0dd9400d41c83d6e4b57de07514bb38166bfde"
+  },
   "sky-salvo/assets/keeps.webp": {
     "width": 1774,
     "height": 887,
@@ -262,6 +400,12 @@
     "height": 1254,
     "alpha": true,
     "rgbaSha256": "12d74627783ae5a7b1df5e814d268622cb169474e956a60b9adbbe26546fe8a3"
+  },
+  "sky-salvo/assets/ramparts.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "4f8b8b913405bc7352124b9625f266e8add818293a589015f506e275e5acd324"
   },
   "sky-salvo/assets/relics.webp": {
     "width": 1254,
@@ -286,6 +430,18 @@
     "height": 1024,
     "alpha": false,
     "rgbaSha256": "7867b6257d76cb8717e6754ea56fd05c2847b57d058ef19c79c2603289ff7245"
+  },
+  "sky-salvo/assets/spires.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "804b74a82e8d2c2f07c0afc8b550648d8c2a7f1801204be7fbea7c2ef15faa4e"
+  },
+  "sky-salvo/assets/suns.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "bc2007a295fe0d97e4c9b5bdc660a37ee5554addd83e2996dc3023a87350e62c"
   },
   "sky-salvo/assets/tundra.webp": {
     "width": 1774,

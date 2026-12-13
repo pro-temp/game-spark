@@ -1,13 +1,18 @@
 import { heroes, heroIds, champions, canDeploy } from './heroes.js'
-import { setupRange, refill, switchGun, cycle, summon } from './range.js'
+import { setupRange, refill, refreshGun, switchGun, cycle, summon, gallery, tryStatue } from './range.js'
+import { centers } from './gates.js'
+import { supports } from './route.js'
 import { Game, STEP, clamp, EDGE } from './game.js'
 import { Sound } from './audio.js'
 import { Effects } from './effects.js'
 import { View } from './view.js'
-import { $, decorate, preparePortraits, showOperator, showProgress, revealHero, draft, format, hud, instruction, inventory, result } from './hud.js'
+import { $, decorate, preparePortraits, showOperator, showProgress, revealHero, draft, orders, stopwatch, medalCount, showRecord, archives, format, hud, instruction, inventory, result } from './hud.js'
 import { icon } from './icons.js'
+import { openCodex, closeCodex } from './codex.js'
+import { checkpointKey, checkpoint, parseCheckpoint, restore, addDiscoveries, recordType, runScore, runLabel } from './checkpoint.js'
 
-const prefs={ high:0, cleared:0, operator:'assault', music:true, sfx:true, shake:!matchMedia('(prefers-reduced-motion: reduce)').matches }
+const prefs={ high:0, carried:0, direct:0, carriedWave:0, directWave:0, victories:0,
+  awards:{}, completed:[], discoveries:[], sightings:[], cleared:0, bestTime:0, medals:0, support:null, operator:'assault', music:true, sfx:true, shake:!matchMedia('(prefers-reduced-motion: reduce)').matches }
 const key='dead-rush-1'
 try {
   const saved=localStorage.getItem(key)
@@ -15,7 +20,17 @@ try {
 } catch(error) {
   console.warn('本地存档不可用',error)
 }
+for(const field of ['high','carried','direct','carriedWave','directWave','victories']){
+  if(!Number.isSafeInteger(prefs[field])||prefs[field]<0)prefs[field]=0
+}
+if(!prefs.awards||typeof prefs.awards!=='object')prefs.awards={}
+for(const field of ['completed','discoveries','sightings'])if(!Array.isArray(prefs[field]))prefs[field]=[]
 if (!Number.isSafeInteger(prefs.cleared) || prefs.cleared<0) prefs.cleared=0
+const validTime=n=>Number.isFinite(n) && n>0
+if (!validTime(prefs.bestTime)) prefs.bestTime=0
+const validMedals=n=>Number.isInteger(n) && n>=0 && n<=63
+if (!validMedals(prefs.medals)) prefs.medals=0
+if (!supports.some(s=>s.id===prefs.support && medalCount(prefs.medals)>=s.cost)) prefs.support=null
 if (!canDeploy(prefs.operator,prefs.cleared)) prefs.operator='assault'
 
 function save() {
@@ -23,25 +38,101 @@ function save() {
   catch(error) { console.warn('本局纪录仅在当前窗口保留',error) }
 }
 
-const audio=new Sound(), fx=new Effects(audio), g=new Game(fx)
+const audio=new Sound(), fx=new Effects(audio)
+let g=new Game(fx), replay=null, resume=null, remember=0
 let state='menu', view, drag=null
 let previous=0, elapsed=0, lastHud=0, recovering=false, sceneReady
 const held=new Set()
 let pendingUnlock=null
 decorate()
+showRecord(prefs)
 showProgress(prefs.cleared)
 showOperator(prefs.operator)
+refreshSlot()
+
+function refreshSlot(){
+  resume=null
+  try{
+    const raw=localStorage.getItem(checkpointKey)
+    if(raw)resume=parseCheckpoint(raw)
+  }catch(error){console.warn('进度读取失败',error)}
+  $('resumeRun').hidden=!resume
+  $('resumeLabel').textContent=resume?heroes[resume.game.operator].name+' · '+runLabel(resume.game):''
+}
+function clearSlot(){
+  try{localStorage.removeItem(checkpointKey)}
+  catch(error){
+    console.warn('无法移除战役进度',error)
+    alert('无法更新进度。请检查浏览器是否允许本地存储。')
+    return false
+  }
+  resume=null
+  $('resumeRun').hidden=true
+  return true
+}
+function saveRun(){
+  if(state!=='draft'||!g.safePoint)return
+  try{
+    localStorage.setItem(checkpointKey,checkpoint(g))
+  }catch(error){
+    console.warn('战役进度未保存',error)
+    alert('没有保存成功，仍停在整备界面。请检查浏览器的本地存储空间和权限。')
+    return
+  }
+  refreshSlot()
+  if(!resume){alert('未能读取新进度，仍停在整备界面。');return}
+  audio.play('ready')
+  menu()
+}
+function resumeRun(){
+  if(recovering||state!=='menu')return
+  refreshSlot()
+  if(!resume)return
+  audio.unlock()
+  init()
+  if(!view)return
+  const data=resume
+  const restored=new Game(fx)
+  try{restore(restored,data)}
+  catch(error){
+    console.warn('战役进度无法恢复',error)
+    alert('这份进度无法继续，原进度已保留。')
+    return
+  }
+  if(!clearSlot())return
+  g=restored
+  remember=0;pendingUnlock=null
+  fx.clear()
+  showOperator(g.operator)
+  audio.play('click')
+  screen('draft')
+}
 
 // A second tab running the range must not overwrite a wave won in this tab.
 window.addEventListener('storage',e=>{
+  if(e.key===checkpointKey){refreshSlot();return}
   if(e.key!==key || !e.newValue)return
   let saved
   try { saved=JSON.parse(e.newValue) }
   catch(error) { console.warn('其他窗口的存档无法读取',error);return }
   if(!saved)return
+  for(const k of ['carried','direct','carriedWave','directWave','victories']){
+    if(Number.isSafeInteger(saved[k]))prefs[k]=Math.max(saved[k],prefs[k])
+  }
+  if(['completed','discoveries','sightings'].every(k=>Array.isArray(saved[k])))addDiscoveries(prefs,saved)
   if(Number.isSafeInteger(saved.cleared) && saved.cleared>prefs.cleared) {
     prefs.cleared=saved.cleared
     showProgress(prefs.cleared)
+  }
+  if(validMedals(saved.medals) && (saved.medals & ~prefs.medals)) {
+    prefs.medals|=saved.medals
+    showRecord(prefs)
+    if(state==='archive') showArchives()
+    if(state==='draft') draft(g,prefs)
+  }
+  if(validTime(saved.bestTime) && (!prefs.bestTime || saved.bestTime<prefs.bestTime)) {
+    prefs.bestTime=saved.bestTime
+    showRecord(prefs)
   }
   if(saved.high>prefs.high) {
     prefs.high=saved.high
@@ -50,7 +141,18 @@ window.addEventListener('storage',e=>{
 })
 
 function trackClears() {
-  if(g.mode==='range' || g.cleared<=prefs.cleared)return
+  if(!g.run)return
+  const r=g.run,n=r.completed.length+r.sightings.length+r.discoveries.length
+  if(remember!==n){
+    remember=n
+    if(addDiscoveries(prefs,r))save()
+  }
+  if(g.medals & ~prefs.medals) {
+    prefs.medals|=g.medals
+    showRecord(prefs)
+    save()
+  }
+  if(g.cleared<=prefs.cleared)return
   prefs.cleared=g.cleared
   pendingUnlock=champions.find(id=>heroes[id].unlock===g.cleared)
   showProgress(prefs.cleared)
@@ -93,6 +195,11 @@ function selectOperator(id) {
   showOperator(id,trial)
   if (state==='fight' && g.mode==='range') {
     $('racks').hidden=true
+    if(g.measure){
+      if(!trial)save()
+      start('range',id,{...g.exercise,scores:[0,0,0]})
+      return
+    }
     g.setOperator(id)
     g.hero.immune=g.hero.flash=0
     g.charge=100
@@ -115,12 +222,28 @@ function settings() {
   if(view) view.motion=prefs.shake
 }
 function record() {
-  if (g.mode!=='range' && g.score>prefs.high) {
-    prefs.high=g.score
+  if (g.gauntlet) {
+    if (g.done!=='win' || (prefs.bestTime && prefs.bestTime<=g.duelTime)) return false
+    prefs.bestTime=g.duelTime
+    showRecord(prefs)
     save()
     return true
   }
-  return false
+  if(!g.run)return false
+  const k=recordType(g)
+  const fresh=runScore(g)>prefs[k]
+  let changed=fresh
+  if(fresh)prefs[k]=runScore(g)
+  if(k!=='high'&&g.runClears>0&&prefs[k+'Wave']<g.cleared){
+    prefs[k+'Wave']=g.cleared;changed=true
+  }
+  if(g.done==='win'&&g.run.won&&!g.run.recorded){
+    g.run.recorded=true
+    prefs.victories++
+    changed=true
+  }
+  if(changed)save()
+  return fresh
 }
 function clearControls() {
   drag=null
@@ -129,36 +252,78 @@ function clearControls() {
   g.input.target=null
 }
 function music() {
+  audio.arena=g.run?g.run.arena:g.lab
   if (document.hidden || state==='pause') audio.scene('pause')
   else if (state==='fight') audio.scene(g.boss ? 'boss' : 'fight')
   else if (state==='draft' || state==='reveal') audio.scene('draft')
   else if (state==='win'||state==='loss') audio.scene('end')
   else audio.scene('menu')
 }
+let queued=null
+function brief(){
+  const route=g.route
+  if(queued===route)return
+  queued=route
+  sceneReady.then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(state==='draft'&&g.route===route&&!recovering){
+      view.prepare(g,fx)
+      if(g.flow.id)audio.prepareArt(g.flow.id)
+      if(g.run&&g.run.alternate)audio.prepareArt(g.run.alternate.id)
+    }
+  })))
+}
 function screen(next) {
+  audio.stopArt()
   state=next
   clearControls()
+  if(next!=='fight')audio.stopCall()
+  if(next!=='fight')$('game').classList.remove('vision')
+  document.getElementById('game').dataset.scene=next
   if (next!=='fight') $('cutin').hidden=true
   $('hud').hidden=next!=='fight'||g.mode==='range'
-  $('range').hidden=next!=='fight'||g.mode!=='range'
-  $('home').hidden=next!=='menu'&&next!=='help'&&next!=='error'
+  $('range').hidden=next!=='fight'||g.mode!=='range'||!!replay
+  $('home').hidden=next!=='menu'&&next!=='help'&&next!=='archive'&&next!=='error'
   $('tools').hidden=next!=='menu'
   $('reveal').hidden=next!=='reveal'
   $('draft').hidden=next!=='draft'
-  $('modal').hidden=!['help','pause','win','loss','error'].includes(next)
+  $('modal').hidden=!['gallery','archive','help','pause','win','loss','error'].includes(next)
   $('high').textContent=format(prefs.high)
-  if(next==='draft') draft(g)
+  if(next==='draft'){draft(g,prefs);brief()}
   music()
   document.activeElement.blur()
   if (next==='pause' || next==='draft') record()
   previous=elapsed=lastHud=0
 }
+function detailHint(){
+  if($('modal').hidden)return
+  const details=$('details'),more=$('readMore')
+  const end=details.scrollHeight-details.clientHeight
+  more.hidden=end<=2
+  const bottom=details.scrollTop>=end-2
+  details.classList.toggle('fadeBottom',!bottom)
+  details.classList.toggle('fadeTop',details.scrollTop>2)
+  more.classList.toggle('toTop',bottom)
+  const label=bottom?'回到开头':'向下翻阅'
+  more.title=label
+  more.setAttribute('aria-label',label)
+}
+$('details').onscroll=detailHint
+$('readMore').onclick=()=>{
+  const d=$('details')
+  d.scrollTop=$('readMore').classList.contains('toTop')?0:d.scrollTop+Math.max(64,d.clientHeight-45)
+}
 function modal(type,caption,heading,content,mainAction,other=[]) {
   screen(type)
   $('modal').classList.toggle('help',type==='help')
+  $('modal').classList.toggle('gallery',type==='gallery')
   $('caption').textContent=caption
   $('heading').textContent=heading
-  $('details').innerHTML=content
+  if (type==='gallery') $('details').replaceChildren(content)
+  else $('details').innerHTML=content
+  $('modal').querySelector('.panel').scrollTop=0
+  $('details').scrollTop=0
+  $('readMore').hidden=true
+  requestAnimationFrame(detailHint)
   $('actions').replaceChildren()
   const create=([label,action,name],container)=>{
     const b=document.createElement('button')
@@ -180,34 +345,43 @@ function menu() {
   showOperator(prefs.operator)
   screen('menu')
 }
-function start(mode,trial=prefs.operator) {
+function start(mode,trial=prefs.operator,options=null) {
   audio.unlock()
   audio.play('click')
-  if(recovering) return
+  if (recovering || (mode==='gauntlet' && prefs.cleared<6)) return
   if (!sceneReady) init()
   if (!view) return
+  if((mode==='story'||mode==='endless')&&resume){
+    if(!confirm('新开一局会放弃「'+runLabel(resume.game)+'」的进度，确定开始吗？')||!clearSlot())return
+  }
   record()
+  remember=0
   fx.clear()
   pendingUnlock=null
   const id=mode==='range'?trial:prefs.operator
   showOperator(id,!canDeploy(id,prefs.cleared))
-  g.reset(mode,id)
+  g.reset(mode,id,prefs.support)
   $('tint').className=''
   if(mode==='range') {
-    setupRange(g)
+    setupRange(g,options)
+    if(g.flow.id){
+      view.prepareArt(g.flow.id)
+      audio.prepareArt(g.flow.id)
+    }
     fight()
     return
   }
   screen('draft')
-  sceneReady.then(()=>{
-    if (state==='draft') view.draw(g,fx)
-  })
 }
 async function pick(i) {
   if (state!=='draft' || recovering) return
   await sceneReady
   if (state!=='draft' || recovering) return
+  if(i!=='pivot'&&!g.picks[i])return
+  if (g.wave>1) fx.clear()
   g.choose(i)
+  trackClears()
+  if(g.picks.length){screen('draft');return}
   fight()
 }
 function fight() {
@@ -218,10 +392,11 @@ function fight() {
 }
 function pause() {
   if (state!=='fight') return
-  modal('pause',g.mode==='range'?'武器试射场':'第 '+g.wave+' 波　/　'+format(g.score)+' 分','战斗暂停',
-    inventory(g)+'<div class="toggles"></div>',
-    ['继续战斗',fight,'play'],[['重新开始',()=>start(g.mode,g.operator),'retry'],['返回主页',menu,'home']])
-  for (const [prop,name] of [['music','音乐'],['sfx','音效'],['shake','震动']]) {
+  if(replay){endReplay();return}
+  modal('pause',g.mode==='range'?'武器试射场':g.gauntlet?'首领连战　'+stopwatch(g.duelTime):'第 '+g.wave+' 波　/　'+format(runScore(g))+' 分','战斗暂停',
+    '<div class="toggles"></div>'+inventory(g),
+    ['继续战斗',fight,'play'],[['重新开始',()=>{if(!g.run||confirm('放弃本局进度并重新开始？'))start(g.mode,g.operator,g.exercise)},'retry'],['返回主页',leave,'home']])
+  for (const [prop,name] of [['music','音乐'],['sfx','音效'],['shake','震动与闪光']]) {
     const button=document.createElement('button')
     button.textContent=name
     button.classList.toggle('on',prefs[prop])
@@ -236,14 +411,89 @@ function pause() {
 }
 function finish() {
   const won=g.done==='win'
-  const onward=()=>{g.mode='endless';g.done=null;g.nextWave();screen('draft')}
+  const onward=()=>{g.continueEndless();screen('draft')}
   const retry=['再来一局',()=>start(g.mode),'retry']
   const home=['返回主页',menu,'home']
-  modal(g.done,(g.mode==='story'?'突围':'无尽')+'  /  第 '+g.wave+' 波',won?'突围成功':'防线失守',
-    result(g,record()),won?['继续无尽',onward,'infinity']:retry,won?[retry,home]:[home])
+  if (g.gauntlet) {
+    modal(g.done,'首领连战　/　击破 '+g.cleared+' 位',won?'六战全胜':'挑战结束',result(g,record()),retry,[home])
+  } else {
+    const caption=g.run.final?'终极决战　/　零点天井':(g.mode==='story'?'突围':'无尽')+'　/　第 '+g.wave+' 波'
+    const secondary=won?[retry,home]:[home]
+    if(g.downfall&&g.downfall.trial){
+      const trial=g.downfall.trial
+      secondary.unshift([trial.phase===undefined?'练习此敌':'练习此招',()=>start('range',g.operator,trial),'aim'])
+    }
+    modal(g.done,caption,won?'突围成功':g.run.final?'决战失利':'防线失守',
+      result(g,record(),prefs),won?['继续无尽',onward,'infinity']:retry,secondary)
+  }
   audio.play(g.done)
 }
 
+function leave(){
+  if(g.run&&g.wave>1){
+    if(g.safePoint&&g.mode==='endless'){
+      if(!g.runClears){
+        if(confirm('突围胜利已记录。尚未开始第 '+g.wave+' 波，结束续战并返回主页？'))menu()
+        return
+      }
+      if(!confirm('无尽挑战已守至第 '+g.cleared+' 波，确定结算？如需继续，可取消后选择保存并退出。'))return
+      const caption=(g.run.won?'续战无尽':'直达无尽')+'　/　本段守住 '+g.runClears+' 波'
+      modal('win',caption,'远征结算',result(g,record(),prefs),['返回主页',menu,'home'])
+      return
+    }
+    const msg=g.safePoint?'返回主页会结束本局。如需下次继续，请取消后选择「保存并退出」。':'本局的战斗进度将结束，已解锁的角色与图鉴会保留。确定返回主页？'
+    if(!confirm(msg))return
+  }
+  menu()
+}
+function book(testing){
+  const from=testing?'fight':'menu'
+  audio.unlock()
+  $('racks').hidden=true
+  screen('codex')
+  openCodex(prefs,testing,{
+    back(){
+      closeCodex()
+      if(testing)fight()
+      else screen(from)
+    },
+    sound(index){audio.unlock();audio.call(index)},
+    try(options){
+      if(recovering)return
+      closeCodex();audio.stopCall()
+      start('range',testing?g.operator:prefs.operator,options)
+    },
+    replay(index){
+      if(recovering)return
+      init()
+      if(!view)return
+      closeCodex();audio.stopCall();fx.clear()
+      replay={testing,game:g,summonLabel:$('summon').textContent}
+      g=new Game(fx)
+      g.reset('range',testing?replay.game.operator:prefs.operator)
+      setupRange(g,{type:'god',index,replay:true})
+      g.divine.hits=g.divine.total-1
+      g.divine.stage=2
+      fight()
+    }
+  })
+}
+function endReplay(){
+  const {testing,game,summonLabel}=replay
+  replay=null
+  g=game;fx.clear()
+  if(testing){
+    $('summon').textContent=summonLabel
+    refreshGun(g)
+  }
+  book(testing)
+}
+$('book').onclick=()=>book(false)
+$('lab').onclick=()=>book(true)
+$('saveRun').onclick=saveRun
+$('resumeRun').onclick=resumeRun
+$('draftHome').onclick=leave
+$('pivot').onclick=()=>pick('pivot')
 $('squad').onclick=e=>{
   const button=e.target.closest('[data-operator]')
   if(button) {
@@ -253,13 +503,39 @@ $('squad').onclick=e=>{
 }
 $('swap').onclick=()=>selectOperator(heroIds[(heroIds.indexOf(g.operator)+1)%heroIds.length])
 $('training').onclick=()=>start('range')
+$('flowTools').onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b||state!=='fight'||!g.exercise||g.exercise.type!=='flow')return
+  const p={...g.exercise}
+  if(b.id==='measureToggle')p.scores=g.measure?null:[0,0,0]
+  else p.level=Number(b.dataset.tier)
+  start('range',g.operator,p)
+}
+$('statueTry').onclick=()=>{
+  $('racks').hidden=true
+  const cards=gallery()
+  const preview=key=>{
+    if(recovering)return
+    fight()
+    tryStatue(g,key)
+    hud(g,fx)
+  }
+  modal('gallery','武器试射场 · 自动瞄准，60 击体验','试用巨像',cards,['返回试射场',fight],[
+    ['清除巨像效果',()=>preview(null)]
+  ])
+  cards.onclick=e=>{
+    const button=e.target.closest('[data-relic]')
+    if(button)preview(button.dataset.relic)
+  }
+}
 $('prior').onclick=()=>cycle(g,-1)
 $('after').onclick=()=>cycle(g,1)
 $('leave').onclick=menu
 $('summon').onclick=()=>{
   $('racks').hidden=true
+  if(g.measure){start('range',g.operator,g.exercise);return}
   summon(g)
-  view.cast.chiefs.prepare(g.boss.form)
+  if(!g.exercise)view.cast.chiefs.prepare(g.boss.form)
 }
 $('boost').onclick=()=>g.unleash()
 $('rackInfo').onclick=$('rackToggle').onclick=()=>{$('racks').hidden=!$('racks').hidden}
@@ -269,11 +545,44 @@ $('racks').onclick=e=>{
 }
 $('start').onclick=()=>start('story')
 $('endless').onclick=()=>start('endless')
+$('gauntlet').onclick=()=>start('gauntlet')
 $('pause').onclick=pause
+$('power').onclick=e=>{
+  if(e.target.closest('#lockGear')){g.armory.toggle();hud(g,fx)}
+}
 $('fury').onclick=()=>{if (state==='fight') g.unleash()}
 $('cards').onclick=e=>{
   const button=e.target.closest('[data-card]')
   if(button) pick(Number(button.dataset.card))
+}
+function showArchives() {
+  modal('archive','追猎勋章　'+medalCount(prefs.medals)+' / 6','行动档案',archives(prefs),['返回主页',menu,'home'])
+  $('supports').onclick=e=>{
+    const item=e.target.closest('button')
+    if(!item || item.disabled)return
+    prefs.support=prefs.support===item.dataset.support?null:item.dataset.support
+    audio.play('ready')
+    save()
+    showRecord(prefs)
+    showArchives()
+  }
+}
+$('logbook').onclick=()=>{
+  audio.unlock()
+  audio.play('click')
+  showArchives()
+}
+$('hunt').onclick=()=>{
+  if(g.gauntlet||g.run&&g.run.kind!=='bounty')return
+  g.route.hunt=!g.route.hunt
+  audio.play(g.route.hunt?'ready':'click')
+  if(g.run)draft(g,prefs)
+  else orders(g)
+}
+$('redraw').onclick=()=>{
+  if(!g.canRedraw)return
+  g.redraw()
+  draft(g,prefs)
 }
 $('help').onclick=()=>{
   audio.unlock()
@@ -302,7 +611,12 @@ function steer() {
   g.input.axis=Number(held.has('ArrowRight')||held.has('KeyD'))-Number(held.has('ArrowLeft')||held.has('KeyA'))
 }
 window.addEventListener('keydown',e=>{
-  if (e.altKey||e.metaKey||e.ctrlKey) return
+  if (e.altKey||e.metaKey||e.ctrlKey||state==='codex'||$('pivotPreview').open) return
+  if(replay){if(!e.repeat&&['Escape','Space','Enter'].includes(e.code))endReplay();return}
+  if(state==='fight'&&g.divine.intro>0&&['Space','Enter'].includes(e.code)){
+    e.preventDefault();g.divine.intro=0;return
+  }
+  if(state==='fight'&&g.run&&e.code==='KeyL'&&!e.repeat){g.armory.toggle();return}
   if((state==='menu'||state==='fight'&&g.mode==='range') && heroIds[Number(e.key)-1] && !e.repeat) {
     selectOperator(heroIds[Number(e.key)-1])
     document.activeElement.blur()
@@ -329,31 +643,56 @@ window.addEventListener('keydown',e=>{
     return
   }
   if (e.code==='Escape' || e.code==='KeyP') {
-    if (state==='pause') fight()
+    if (state==='pause'||state==='gallery') fight()
     else if(state==='fight') pause()
-    else if(state==='help'||state==='draft') menu()
-  } else if (state==='draft' && ['1','2','3'].includes(e.key)) pick(Number(e.key)-1)
+    else if(state==='draft')leave()
+    else if(state==='help'||state==='archive') menu()
+  } else if (state==='draft' && e.code==='KeyR') $('redraw').click()
+  else if (state==='draft' && e.code==='KeyH') $('hunt').click()
+  else if (state==='draft' && ['1','2','3'].includes(e.key)) pick(Number(e.key)-1)
   else if (e.code==='Space'||e.code==='Enter') {
     if (state==='menu') start('story')
     else if (state==='fight') g.unleash()
     else if (state==='pause') fight()
-    else if (state==='loss'||state==='win') start(g.mode)
+    else if (state==='loss'||state==='win') $('actions').firstElementChild.click()
   }
 })
 window.addEventListener('keyup',e=>{ held.delete(e.code);steer() })
 
-// Touch uses relative movement to keep fingers below the action. A mouse can
-// also aim directly at a drum despite the perspective of the bridge.
+// Keep free dragging relative on touch. For a deliberate tap on a projected
+// target use its lane in world space, with the gate in front as drawn.
+function aimAt(x,y,touch) {
+  const s=g.gates.s
+  if (s>0 && y>=view.py(s,2.14) && y<=view.py(s,.038)) {
+    const width=view.scale(s,1.3)*view.xScale*2.05
+    for (const lane of centers) if (Math.abs(x-view.px(lane,s,1.3))<=width) return lane
+  }
+  if(g.run||g.exercise)for(const p of g.route.nodes){
+    const radius=Math.max(19,view.scale(p.s,1.1)*1.31)
+    if(Math.abs(x-view.px(p.x,p.s,1))<radius&&Math.abs(y-view.py(p.s,1.6))<radius*1.4)return p.x
+  }
+  let target=null
+  for (const m of g.targets) {
+    if (!m.pod && !m.marked) continue
+    if (target && m.s>=target.s) continue
+    const size=view.scale(m.s,1.1)
+    if (Math.abs(x-view.px(m.x,m.s,1))<size*1.32 &&
+        Math.abs(y-view.py(m.s,1.44))<size*2) target=m
+  }
+  if (target) return target.x
+  if(!g.cores.slotsHidden)for (const m of g.cores.slots) {
+    if (!m) continue
+    const box=view.statues.bounds[m.slot]
+    if (Math.abs(x-box.x)<box.width*.42 && y>=box.bottom-box.height && y<box.bottom) return m.x
+  }
+  return touch?g.hero.x:view.target(x)
+}
 $('world').addEventListener('pointerdown',e=>{
   if(state!=='fight'||drag||e.button!==0) return
+  if(replay){endReplay();return}
+  if(g.divine.intro>0){g.divine.intro=0;return}
   $('world').setPointerCapture(e.pointerId)
-  let dest=e.pointerType==='touch'?g.hero.x:view.target(e.clientX)
-  for (const m of g.targets) {
-    if (!m.pod) continue
-    const size=view.scale(m.s,1.1)
-    if (Math.abs(e.clientX-view.px(m.x,m.s,1))<size*1.32 &&
-      Math.abs(e.clientY-view.py(m.s,1.44))<size*2) dest=m.x
-  }
+  const dest=aimAt(e.clientX,e.clientY,e.pointerType==='touch')
   drag={id:e.pointerId,x:e.clientX,dest}
   g.input.target=dest
 })
@@ -374,6 +713,7 @@ $('world').addEventListener('lostpointercapture',e=>{
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if (document.hidden) pause();music()})
 window.addEventListener('resize',()=>{
+  detailHint()
   if(!view) return
   view.resize()
   if($('home').hidden) view.draw(g,fx)
@@ -401,7 +741,7 @@ function init() {
   view.motion=prefs.shake
   preparePortraits().catch(error=>console.warn('立绘预加载未完成',error))
   const shaders=view.renderer.compileAsync(view.scene,view.camera)
-  sceneReady=Promise.all([view.bridge.ready,view.cast.ready,shaders]).then(()=>view.draw(g,fx))
+  sceneReady=Promise.all([view.bridge.ready,view.cast.ready,view.statues.ready,shaders]).then(()=>view.draw(g,fx))
 }
 
 let nFrames=0, windowMs=0
@@ -422,18 +762,22 @@ function frame(now) {
   requestAnimationFrame(frame)
   audio.tick()
   if(state!=='fight') return
+  if(replay&&g.divine.remaining<3&&g.divine.stage===3&&!g.divine.prayer&&g.time>2){endReplay();return}
   const dt=previous ? now-previous : 0
   previous=now
   adapt(dt)
   elapsed+=Math.min(.16,dt/1000)
   while (elapsed>=STEP && !g.done && !g.picks.length) {
     elapsed-=STEP
-    if(g.mode==='range') refill(g)
+    if(g.mode==='range')refill(g)
+    if(replay&&!g.divine.intro&&g.divine.stage<3)g.divine.contact(g)
     g.step(STEP)
     fx.step(STEP)
   }
   trackClears()
-  view.draw(g,fx)
+  const vision=g.divine.intro>0||!!replay
+  $('game').classList.toggle('vision',vision)
+  if(!g.picks.length)view.draw(g,fx)
   if(pendingUnlock && (g.done || g.picks.length))reveal(pendingUnlock,true)
   else if(g.done) finish()
   else if(g.picks.length) screen('draft')

@@ -161,7 +161,7 @@ export class Sound {
     this.next+=[.217,.197,.24][theme]*(n%2===0 ? 1.06 : .94)
   }
 
-  play(kind,value) {
+  play(kind,value,detail) {
     if (!this.engaged || !this.log.sound) return
     const now=this.ctx.currentTime
     const last=this.cool.get(kind)
@@ -181,10 +181,24 @@ export class Sound {
         this.note(166+Math.random()*30,.195,.235,'sine',0,42)
         this.noise(.158,.151,2050,223)
         if (value.kind===2) this.note(480,.21,.064,'sine',0,965)
+        if (value.kind===4) this.note(1320,.19,.056,'triangle',0,170)
+        break
+      case 'blast':
+        wait(.095)
+        this.noise(.51,.27,2500,148)
+        this.note(151,.5,.29,'sine',0,32)
+        break
+      case 'combo':
+        ring([69+detail*2,73+detail*2,76+detail*2],.052,.085)
         break
       case 'gate':
         wait(.054)
-        ring([[69,73,76,78,81,85,88,90][this.gateStep++%8]],.02,.084)
+        if (detail.type==='warp') this.note(830,.23,.09,'sine',0,detail.y<detail.value ? 240 : 1720)
+        else if (detail.type==='add') ring([74,78,81,86],.04,.078)
+        else {
+          const pitch=[69,73,76,78,81,85,88,90][this.gateStep++%8]
+          ring(detail.type==='echo' ? [pitch,pitch+7] : [pitch],.032,.084)
+        }
         break
       case 'star':
         wait(.086)
