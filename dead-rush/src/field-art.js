@@ -167,7 +167,7 @@ function telegraphs(g,b,l,low){
   if(q.index===3)starPaths(q,b,l,low)
   for(const a of g.danger){
     const m=a.origin,x=a.x,k=1-a.time/a.total
-    if(a.owner)continue
+    if(a.owner||a.inferno)continue
     if(!m){
       if(q.index===0){
         for(const d of sides)l.line(d*6.71,3.82,8,x+d*1.36,.21+2.7*(1-k),1.67,.113,pearl,.83)

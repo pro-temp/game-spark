@@ -23,7 +23,7 @@ export function startEncounter(g,serial) {
   const health=last?1910000:g.wave>24?endurance[elite?6:7]:endurance[id]
   // Give early guardians enough time to demonstrate a full pattern with
   // the range loadout. Story and endless keep their own health curves.
-  const max=g.mode==='range'?Math.max(elite?80000:240000,health*.41):Math.round(health*g.resistance)
+  const max=g.mode==='range'?Math.max(elite?80000:240000,health*.41):Math.round(health*g.resistance*g.difficulty.boss)
   const stage=g.mode==='range'&&g.exercise&&g.exercise.phase&&!elite?g.exercise.phase:0
   const hp=Math.floor(max*(last?finalStages:guardianStages)[stage])
   if(g.mode!=='range'){
@@ -233,6 +233,13 @@ function perform(g,b) {
       break
   }
   b.windup=Math.max(...b.actions.map(v=>v.at))
+  // Lock the lane only after the original pattern, so dodging the last
+  // strike always leaves the full warning window for the extra one.
+  if(g.mode==='story'&&g.run.difficulty==='hell'){
+    warn(b.windup+1.44,null,2.04,hit,b.windup+.08,'inferno')
+    b.windup+=1.44
+    b.attack=Math.max(b.attack,b.windup+.86)
+  }
 }
 
 function cancel(g,b,predicate=()=>true) {
@@ -255,7 +262,10 @@ function broken(g,b,n) {
     if(b.unwound<2&&b.stage===2)return
     b.unwound=0
   } else if(b.type==='ticker'){
-    for(const v of b.actions)if(v.tag==='second')v.at+=.8
+    for(const v of b.actions){
+      if(v.tag==='second')v.at+=.8
+      if(v.tag==='inferno'){v.at+=.8;v.delay+=.8}
+    }
     b.windup+=.8
     b.attack+=.8
     return
@@ -353,6 +363,12 @@ export function advanceEncounter(g,b,dt){
     }
     const a=g.warn(x,v.r,Math.max(.99,v.at-b.beat),v.damage)
     Object.assign(a,{owner:b,kind:7+b.index,tag:v.tag,at:v.at,color:b.color,description:b.skill})
+    if(v.tag==='inferno'){
+      a.inferno=true
+      a.description='地狱追焰'
+      a.color=0xff5134
+      b.cue='地狱追焰 · 离开脚下红区'
+    }
   }
   if(b.sequence&&b.beat>1&&!b.windup&&!b.recover){
     b.recover=true

@@ -1,4 +1,5 @@
 import { heroes, heroIds, champions, canDeploy } from './heroes.js'
+import { difficulties, canStart, campaignName } from './difficulty.js'
 import { setupRange, refill, refreshGun, switchGun, cycle, summon, gallery, tryStatue } from './range.js'
 import { centers } from './gates.js'
 import { supports } from './route.js'
@@ -12,6 +13,7 @@ import { openCodex, closeCodex } from './codex.js'
 import { checkpointKey, checkpoint, parseCheckpoint, restore, addDiscoveries, recordType, runScore, runLabel } from './checkpoint.js'
 
 const prefs={ high:0, carried:0, direct:0, carriedWave:0, directWave:0, victories:0,
+  difficulty:'normal',hardWins:0,hellWins:0,hardHigh:0,hellHigh:0,
   awards:{}, completed:[], discoveries:[], sightings:[], cleared:0, bestTime:0, medals:0, support:null, operator:'assault', music:true, sfx:true, shake:!matchMedia('(prefers-reduced-motion: reduce)').matches }
 const key='dead-rush-1'
 try {
@@ -20,7 +22,8 @@ try {
 } catch(error) {
   console.warn('本地存档不可用',error)
 }
-for(const field of ['high','carried','direct','carriedWave','directWave','victories']){
+const records=['high','carried','direct','carriedWave','directWave','victories','hardWins','hellWins','hardHigh','hellHigh']
+for(const field of records){
   if(!Number.isSafeInteger(prefs[field])||prefs[field]<0)prefs[field]=0
 }
 if(!prefs.awards||typeof prefs.awards!=='object')prefs.awards={}
@@ -30,6 +33,7 @@ const validTime=n=>Number.isFinite(n) && n>0
 if (!validTime(prefs.bestTime)) prefs.bestTime=0
 const validMedals=n=>Number.isInteger(n) && n>=0 && n<=63
 if (!validMedals(prefs.medals)) prefs.medals=0
+if(!canStart(prefs.difficulty,prefs))prefs.difficulty='normal'
 if (!supports.some(s=>s.id===prefs.support && medalCount(prefs.medals)>=s.cost)) prefs.support=null
 if (!canDeploy(prefs.operator,prefs)) prefs.operator='assault'
 
@@ -56,6 +60,7 @@ function refreshSlot(){
     const raw=localStorage.getItem(checkpointKey)
     if(raw)resume=parseCheckpoint(raw)
   }catch(error){console.warn('进度读取失败',error)}
+  if(resume&&(!canStart(resume.game.run.difficulty,prefs)||!canDeploy(resume.game.operator,prefs)))resume=null
   $('resumeRun').hidden=!resume
   $('resumeLabel').textContent=resume?heroes[resume.game.operator].name+' · '+runLabel(resume.game):''
 }
@@ -116,7 +121,7 @@ window.addEventListener('storage',e=>{
   try { saved=JSON.parse(e.newValue) }
   catch(error) { console.warn('其他窗口的存档无法读取',error);return }
   if(!saved)return
-  for(const k of ['carried','direct','carriedWave','directWave','victories']){
+  for(const k of records){
     if(Number.isSafeInteger(saved[k]))prefs[k]=Math.max(saved[k],prefs[k])
   }
   if(['completed','discoveries','sightings'].every(k=>Array.isArray(saved[k])))addDiscoveries(prefs,saved)
@@ -126,17 +131,13 @@ window.addEventListener('storage',e=>{
   if(validMedals(saved.medals) && (saved.medals & ~prefs.medals)) {
     prefs.medals|=saved.medals
     showRecord(prefs)
-    if(state==='archive') showArchives()
     if(state==='draft') draft(g,prefs)
   }
   showProgress(prefs)
+  if(state==='archive') showArchives()
   if(validTime(saved.bestTime) && (!prefs.bestTime || saved.bestTime<prefs.bestTime)) {
     prefs.bestTime=saved.bestTime
     showRecord(prefs)
-  }
-  if(saved.high>prefs.high) {
-    prefs.high=saved.high
-    $('high').textContent=format(prefs.high)
   }
 })
 
@@ -147,10 +148,19 @@ function trackClears() {
     remember=n
     if(addDiscoveries(prefs,r))save()
   }
-  if(g.cleared<=prefs.cleared && !(g.medals & ~prefs.medals))return
-  const next={cleared:Math.max(prefs.cleared,g.cleared),medals:prefs.medals|g.medals,victories:prefs.victories}
-  pendingUnlock=champions.find(id=>!canDeploy(id,prefs)&&canDeploy(id,next))
-  Object.assign(prefs,next)
+  // Persist on the killing blow, even if the player leaves during the
+  // finishing animation. The carried endless run must never count again.
+  const won=g.mode==='story'&&r.final&&r.won&&!r.recorded
+  if(!won&&g.cleared<=prefs.cleared && !(g.medals & ~prefs.medals))return
+  const locked=champions.filter(id=>!canDeploy(id,prefs))
+  prefs.cleared=Math.max(prefs.cleared,g.cleared)
+  prefs.medals|=g.medals
+  if(won){
+    r.recorded=true
+    prefs.victories++
+    if(r.difficulty!=='normal')prefs[r.difficulty+'Wins']++
+  }
+  pendingUnlock=locked.find(id=>canDeploy(id,prefs))
   showRecord(prefs)
   showProgress(prefs)
   save()
@@ -227,13 +237,8 @@ function record() {
   const fresh=runScore(g)>prefs[k]
   let changed=fresh
   if(fresh)prefs[k]=runScore(g)
-  if(k!=='high'&&g.runClears>0&&prefs[k+'Wave']<g.cleared){
+  if(g.mode==='endless'&&g.runClears>0&&prefs[k+'Wave']<g.cleared){
     prefs[k+'Wave']=g.cleared;changed=true
-  }
-  if(g.done==='win'&&g.run.won&&!g.run.recorded){
-    g.run.recorded=true
-    prefs.victories++
-    changed=true
   }
   if(changed)save()
   return fresh
@@ -280,7 +285,7 @@ function screen(next) {
   $('reveal').hidden=next!=='reveal'
   $('draft').hidden=next!=='draft'
   $('modal').hidden=!['gallery','archive','help','pause','win','loss','error'].includes(next)
-  $('high').textContent=format(prefs.high)
+  $('high').textContent=format(prefs[difficulties[prefs.difficulty].score])
   if(next==='draft'){draft(g,prefs);brief()}
   music()
   document.activeElement.blur()
@@ -338,10 +343,11 @@ function menu() {
   showOperator(prefs.operator)
   screen('menu')
 }
-function start(mode,trial=prefs.operator,options=null) {
+function start(mode,trial=prefs.operator,options=null,difficulty=prefs.difficulty) {
   audio.unlock()
   audio.play('click')
   if (recovering || (mode==='gauntlet' && prefs.cleared<6)) return
+  if(mode==='story'&&!canStart(difficulty,prefs))return
   if (!sceneReady) init()
   if (!view) return
   if((mode==='story'||mode==='endless')&&resume){
@@ -353,7 +359,7 @@ function start(mode,trial=prefs.operator,options=null) {
   pendingUnlock=null
   const id=mode==='range'?trial:prefs.operator
   showOperator(id,!canDeploy(id,prefs))
-  g.reset(mode,id,prefs.support)
+  g.reset(mode,id,prefs.support,difficulty)
   $('tint').className=''
   if(mode==='range') {
     setupRange(g,options)
@@ -386,9 +392,10 @@ function fight() {
 function pause() {
   if (state!=='fight') return
   if(replay){endReplay();return}
-  modal('pause',g.mode==='range'?'武器试射场':g.gauntlet?'首领连战　'+stopwatch(g.duelTime):'第 '+g.wave+' 波　/　'+format(runScore(g))+' 分','战斗暂停',
+  const mode=g.mode==='story'?campaignName(g):'无尽'
+  modal('pause',g.mode==='range'?'武器试射场':g.gauntlet?'首领连战　'+stopwatch(g.duelTime):mode+' · 第 '+g.wave+' 波　/　'+format(runScore(g))+' 分','战斗暂停',
     '<div class="toggles"></div>'+inventory(g),
-    ['继续战斗',fight,'play'],[['重新开始',()=>{if(!g.run||confirm('放弃本局进度并重新开始？'))start(g.mode,g.operator,g.exercise)},'retry'],['返回主页',leave,'home']])
+    ['继续战斗',fight,'play'],[['重新开始',()=>{if(!g.run||confirm('放弃本局进度并重新开始？'))start(g.mode,g.operator,g.exercise,g.run&&g.run.difficulty)},'retry'],['返回主页',leave,'home']])
   for (const [prop,name] of [['music','音乐'],['sfx','音效'],['shake','震动与闪光']]) {
     const button=document.createElement('button')
     button.textContent=name
@@ -405,12 +412,12 @@ function pause() {
 function finish() {
   const won=g.done==='win'
   const onward=()=>{g.continueEndless();screen('draft')}
-  const retry=['再来一局',()=>start(g.mode),'retry']
+  const retry=['再来一局',()=>start(g.mode,prefs.operator,null,g.run&&g.run.difficulty),'retry']
   const home=['返回主页',menu,'home']
   if (g.gauntlet) {
     modal(g.done,'首领连战　/　击破 '+g.cleared+' 位',won?'六战全胜':'挑战结束',result(g,record()),retry,[home])
   } else {
-    const caption=g.run.final?'终极决战　/　零点天井':(g.mode==='story'?'突围':'无尽')+'　/　第 '+g.wave+' 波'
+    const caption=(g.mode==='story'?campaignName(g):'无尽')+(g.run.final?'　/　零点天井':'　/　第 '+g.wave+' 波')
     const secondary=won?[retry,home]:[home]
     if(g.downfall&&g.downfall.trial){
       const trial=g.downfall.trial
@@ -543,6 +550,22 @@ $('rackInfo').onclick=$('rackToggle').onclick=()=>{$('racks').hidden=!$('racks')
 $('racks').onclick=e=>{
   const b=e.target.closest('button')
   if(b) switchGun(g,Number(b.dataset.index))
+}
+$('difficulty').onclick=e=>{
+  const button=e.target.closest('[data-difficulty]')
+  if(!button)return
+  const id=button.dataset.difficulty
+  if(!canStart(id,prefs)){
+    $('difficultyInfo').textContent=button.title
+    button.blur()
+    return
+  }
+  prefs.difficulty=id
+  audio.unlock()
+  audio.play('click')
+  showProgress(prefs)
+  save()
+  button.blur()
 }
 $('start').onclick=()=>start('story')
 $('endless').onclick=()=>start('endless')

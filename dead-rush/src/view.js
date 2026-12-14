@@ -16,6 +16,7 @@ import { Cast } from './models.js'
 import { Sprites } from './sprites.js'
 import { Radiance } from './radiance.js'
 import { StarSea } from './star-sea.js'
+import { LegendStage } from './legend-stage.js'
 import { perks } from './loot.js'
 import { clamp, EDGE } from './game.js'
 
@@ -394,6 +395,8 @@ export class View {
       this.renderer.compileAsync(this.scene,this.camera)
     }
     if(this.sea)this.sea.draw(g,fx,this.glow,this.camera.aspect)
+    if((g.chrono||g.fox)&&!this.legends)this.legends=new LegendStage(this)
+    if(this.legends)this.legends.draw(g,fx)
     this.relays.draw(g,this.glow)
     if(g.flow.formed&&!this.ascendants)this.prepareArt(g.flow.id)
     if(this.ascendants)for(const group of this.ascendants)group.draw(g,this.sprites,this.glow,fx.low)

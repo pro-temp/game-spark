@@ -1,4 +1,5 @@
 import { heroes } from './heroes.js'
+import { campaignName } from './difficulty.js'
 import { chapters, rivals } from './atlas.js'
 import { schools, families } from './schools.js'
 import { arts } from './arts.js'
@@ -139,8 +140,8 @@ function pathInfo(g,prefs) {
     Array.from({length:6},(_,j)=>'<span aria-label="本章第 '+(j+1)+' 波"'+(j===leg-1?' aria-current="step"':'')+
       ' class="'+(j===leg-1?'current':j<leg?'clear':'')+'">'+
       (j===5?icon('skull'):j===2?icon('aim'):j+1)+'</span>').join('')
-  const tag=endless?'无尽':'突围'
-  const stage=final?'突围　/　已守住 24 波':tag+'　/　第 '+pad(g.wave)+' 波'
+  const tag=endless?'无尽':campaignName(g)
+  const stage=final?tag+'　/　已守住 24 波':tag+'　/　第 '+pad(g.wave)+' 波'
   el('upcoming').textContent=heroes[g.operator].name+'　·　'+stage
   const [title,hint,reward]=g.route.desc
   const omen=!endless && arena===3 && g.wave>=19

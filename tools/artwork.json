@@ -41,6 +41,12 @@
     "alpha": false,
     "rgbaSha256": "9bb50a3df621a80e7db1870f423c61c21d8199a5ebbbf7ee840184d058260809"
   },
+  "dead-rush/assets/chrono.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "b734de0149b3353d8536e383c49d7d98068bacee7a69ecdfc3583a37363046d4"
+  },
   "dead-rush/assets/eclipse.webp": {
     "width": 1024,
     "height": 1536,
@@ -64,6 +70,12 @@
     "height": 887,
     "alpha": false,
     "rgbaSha256": "474dbcb588d5857e855ed014587e53f45078be0208e54e993a961ae4f82585e2"
+  },
+  "dead-rush/assets/fox.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "a2cfe6c89f57d119cd45c8fef8b41ef403ee44b5d9744619c73cda542b57eafe"
   },
   "dead-rush/assets/frost.webp": {
     "width": 1024,
@@ -161,11 +173,23 @@
     "alpha": false,
     "rgbaSha256": "a88aa3ea33483617caf116fc2b8f607f5519d785c0e5d05bd5d235a7f8188ae2"
   },
+  "dead-rush/assets/poster-chrono.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "3bbc1d6a8d9266fe8e3e2ac2e2dfc8b14ce0cd676a3be336a1f3d5a8eeabe036"
+  },
   "dead-rush/assets/poster-eclipse.webp": {
     "width": 1672,
     "height": 941,
     "alpha": false,
     "rgbaSha256": "beaad070c23c94ac7fc60e0b3d170a14ac8abf2084153b8d898bc2dafe612920"
+  },
+  "dead-rush/assets/poster-fox.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "2c96d4e3756ca4015562d54eb3c8cfa3f19ac5d77f6ff5705ab7dd5c671c6248"
   },
   "dead-rush/assets/poster-frost.webp": {
     "width": 1672,
@@ -281,11 +305,23 @@
     "alpha": true,
     "rgbaSha256": "effd456698fc0f25422a917eee573d3ccb2d78dd153d76b4c3f9741f3ea94773"
   },
+  "dead-rush/assets/ult-chrono.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "aa20b3486491d785c338f391aca2231b91df1303d54dd3743b096256f2113fd9"
+  },
   "dead-rush/assets/ult-eclipse.webp": {
     "width": 1190,
     "height": 1322,
     "alpha": true,
     "rgbaSha256": "4a2cbe61d527e9cc9a14bbb1d78047734aaba91e33e8ff2497a5c14c11885e96"
+  },
+  "dead-rush/assets/ult-fox.webp": {
+    "width": 1473,
+    "height": 1068,
+    "alpha": true,
+    "rgbaSha256": "a78fb782373ca4606a4cc4e44df04b615bac3f344877993cc4969797f48c7165"
   },
   "dead-rush/assets/ult-frost.webp": {
     "width": 1206,

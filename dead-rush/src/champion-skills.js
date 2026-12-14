@@ -1,5 +1,6 @@
 import { skillReach, skillTarget } from './combat-range.js'
 import { whaleTick } from './star-tide.js'
+import { clockTick, foxTick } from './legend-skills.js'
 
 export const shadowX=(x,side)=>x*.8+side*1.85
 export const eclipseX=x=>x*.54
@@ -115,6 +116,10 @@ export function championTick(g,dt,closing) {
       if(age>=flightSeconds || closing)g.flight=null
       else phoenix(g,age)
     }
+  } else if(id==='chrono') {
+    clockTick(g,closing)
+  } else if(id==='fox') {
+    foxTick(g,closing)
   } else if(id==='tide') {
     whaleTick(g,closing)
   } else if(id==='eclipse') {

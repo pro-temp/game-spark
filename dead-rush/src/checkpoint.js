@@ -1,4 +1,5 @@
 import { heroes } from './heroes.js'
+import { difficulties, isDifficulty } from './difficulty.js'
 import { schools } from './schools.js'
 import { cards } from './loot.js'
 import { coreKeys } from './cores.js'
@@ -9,7 +10,7 @@ import { fieldRoute } from './battlefield.js'
 export const checkpointKey='dead-rush-expedition-1'
 const gameKeys=[
   'mode','operator','support','wave','cleared','run','picks','hero','level','charge','skillLeft','nextCast',
-  'flight','flightId','tide','pulseLock','counterPending','deflectPending','reviveUsed','mount','redraws','medals',
+  'flight','flightId','tide','chrono','fox','pulseLock','counterPending','deflectPending','reviveUsed','mount','redraws','medals',
   'completed','dodges','counterTime','arcTime','endlessPower','amp','haste','shields','shot','gunTime',
   'droneTime','score','kills','time','combo','comboTime','maxCombo','stage','overtime','threat','pace',
   'resistance','pattern','bossWave','scale','supplyHealth','interval','eliteChance','horde'
@@ -39,6 +40,10 @@ export function parseCheckpoint(raw){
   const {game:g,flow,build,armory,cores,divine}=data
   if(!g||!flow||!armory||!cores||!divine||!g.run||!g.hero||!g.level)return null
   const r=g.run
+  if(!Object.hasOwn(r,'difficulty'))r.difficulty='normal'
+  if(!isDifficulty(r.difficulty))return null
+  if(g.operator==='chrono'&&(!g.chrono||g.skillLeft>0&&!g.chrono.seal)||
+    g.operator==='fox'&&(!g.fox||!Array.isArray(g.fox.arcs)))return null
   if(!Object.hasOwn(heroes,g.operator)||!Object.hasOwn(schools,flow.id)||
     !['story','endless'].includes(g.mode)||!Number.isSafeInteger(g.wave)||g.wave<=1||
     !Number.isInteger(r.finalist)||r.finalist<0||r.finalist>=6||
@@ -63,7 +68,7 @@ export function parseCheckpoint(raw){
 
 export function restore(g,data){
   const {game,flow,build,armory,cores,divine}=data
-  g.reset(game.mode,game.operator,game.support)
+  g.reset(game.mode,game.operator,game.support,game.run.difficulty)
   Object.assign(g,read(game,gameKeys))
   g.build=new Set(build)
   const field=g.run.field
@@ -84,10 +89,10 @@ export function restore(g,data){
   }
 }
 
-export const recordType=g=>g.mode!=='endless'?'high':g.run.won?'carried':'direct'
+export const recordType=g=>g.mode==='story'?g.difficulty.score:g.run.won?'carried':'direct'
 export const runScore=g=>g.run?g.score-g.run.endlessScore:g.score
-export const runLabel=g=>g.run.final?'终战 · 零点天井':
-  (g.mode==='endless'?(g.run.won?'续战':'无尽'):'第 '+(g.run.arena+1)+' 章')+' · '+g.wave+' 波'
+export const runLabel=g=>g.mode==='endless'?(g.run.won?'续战':'无尽')+' · '+g.wave+' 波':
+  difficulties[g.run.difficulty].name+' · '+(g.run.final?'零点天井':'第 '+g.wave+' 波')
 export function addDiscoveries(prefs,run){
   let changed=false
   for(const key of ['completed','discoveries','sightings']){

@@ -1,5 +1,7 @@
 import { heroes, heroIds, champions, canDeploy, SKILL_SECONDS } from './heroes.js'
 import { canDive, whaleDamage, maxTides } from './star-tide.js'
+import { canBurn, wheelCount } from './legend-skills.js'
+import { difficulties, canStart, clearedDifficulty, isDifficulty } from './difficulty.js'
 import { arsenal } from './armory.js'
 import { clamp } from './game.js'
 import { perks, cards, rare, links } from './loot.js'
@@ -11,6 +13,8 @@ import volt from '../assets/ult-volt.webp'
 import phoenix from '../assets/ult-phoenix.webp'
 import eclipse from '../assets/ult-eclipse.webp'
 import tide from '../assets/ult-tide.webp'
+import chrono from '../assets/ult-chrono.webp'
+import fox from '../assets/ult-fox.webp'
 import { lane, outcome } from './gates.js'
 import { cores,coreKeys,seconds } from './cores.js'
 import { sectors, supports } from './route.js'
@@ -37,6 +41,22 @@ const bar=(el,value)=>{el.style.transform='scaleX('+clamp(value,0,1).toFixed(3)+
 
 export function showProgress(prefs) {
   const {cleared}=prefs
+  const current=difficulties[prefs.difficulty]
+  $('home').style.setProperty('--grade',current.color)
+  set($('high'),format(prefs[current.score]))
+  for(const button of $('difficulty').children){
+    const id=button.dataset.difficulty,level=difficulties[id]
+    const locked=!canStart(id,prefs),done=clearedDifficulty(id,prefs)
+    button.setAttribute('aria-pressed',String(prefs.difficulty===id))
+    button.setAttribute('aria-disabled',String(locked))
+    const hero=heroes[level.reward]
+    button.innerHTML=icon(locked?'lock':done?'trophy':hero.icon)+level.name
+    button.title=locked?'先通关'+difficulties[level.requires].name+'突围，再挑战'+level.name:
+      level.rule+' · '+(done?'已解锁':'通关解锁')+hero.name
+  }
+  const reward=heroes[current.reward]
+  set($('difficultyInfo'),current.rule+'　·　'+(canDeploy(current.reward,prefs)?'已解锁':'通关解锁')+reward.name)
+  set($('start').querySelector('span'),prefs.difficulty==='normal'?'开始突围':current.name+'突围')
   $('gauntlet').hidden=cleared<6
   set($('bestWave'),cleared?'已过 '+cleared+' 波':'')
   const count=champions.filter(id=>canDeploy(id,prefs)).length
@@ -45,7 +65,7 @@ export function showProgress(prefs) {
     const id=button.dataset.operator, hero=heroes[id]
     const locked=!canDeploy(id,prefs)
     button.classList.toggle('locked',locked)
-    const requirement=hero.unlock==='final'?'突围终战胜利':'通关第 '+hero.unlock+' 波'
+    const requirement=isDifficulty(hero.unlock)?difficulties[hero.unlock].name+'突围终战胜利':'通关第 '+hero.unlock+' 波'
     const goal=locked?requirement+'解锁，可试用':hero.role+' · '+hero.skill
     button.title=button.dataset.key+'　'+hero.name+'　'+goal
     button.setAttribute('aria-label',hero.name+'，'+goal)
@@ -54,13 +74,13 @@ export function showProgress(prefs) {
 
 export function revealHero(id,cleared,unlocked,active) {
   const hero=heroes[id], wave=hero.unlock
-  const final=wave==='final'
+  const final=isDifficulty(wave)
   const section=$('reveal')
   section.style.setProperty('--accent',hero.color)
   section.classList.toggle('earned',unlocked)
   // Share the decoded cut-in rather than storing a second full-size asset.
   section.querySelector('.revealArt').replaceChildren($('cutin').querySelector('img.'+id).cloneNode())
-  const title=final?'通关限定':'高阶主角'
+  const title=final?difficulties[wave].name+'通关限定':'高阶主角'
   $('revealKicker').innerHTML=icon(unlocked?'crown':'lock')+title+(unlocked?'已解锁':'预览')
   set($('revealName'),hero.name)
   set($('revealRole'),hero.role+'　威力 +'+hero.bonus+'%')
@@ -69,7 +89,10 @@ export function revealHero(id,cleared,unlocked,active) {
   set($('revealPassive'),'被动　'+hero.passive)
   $('revealTrack').hidden=final&&!unlocked
   if(final) {
-    set($('revealGoal'),unlocked?'终战胜利 · 换人续战保留装备，技能充满':'完成四章突围，在零点天井击败任一终极首领')
+    const next=Object.values(difficulties).find(d=>d.requires===wave)
+    const win=next?next.name+'已开放':'地狱已征服'
+    set($('revealGoal'),unlocked?win+' · 换人续战保留装备，技能充满':
+      difficulties[wave].name+'突围 · 在零点天井击败任一终极首领')
   } else {
     const enemy=chapters[Math.ceil(wave/6)-1].units[wave%6?6:7].name
     set($('revealGoal'),unlocked?'已击败「'+enemy+'」 · 换人保留装备，技能充满':
@@ -97,14 +120,18 @@ export function showOperator(id,trial=false) {
     button.firstElementChild.innerHTML=icon(hero.icon)
   }
   set($('boostText'),hero.short)
-  $('starChart').hidden=id!=='tide'
+  $('starChart').hidden=!isDifficulty(hero.unlock)
   $('fury').classList.remove('dive')
   $('boost').classList.remove('dive')
 }
 export function decorate() {
   instruments()
-  const art={assault,frost,guard,volt,phoenix,eclipse,tide}
-  document.documentElement.style.setProperty('--tide-face','url("'+tide+'")')
+  const art={assault,frost,guard,volt,phoenix,eclipse,tide,chrono,fox}
+  for(const {reward} of Object.values(difficulties)){
+    document.documentElement.style.setProperty('--'+reward+'-face','url("'+art[reward]+'")')
+  }
+  $('difficulty').innerHTML=Object.keys(difficulties).map(id=>
+    '<button data-difficulty="'+id+'" style="--accent:'+difficulties[id].color+'"></button>').join('')
   for (const id of heroIds) {
     const image=new Image()
     image.src=art[id]
@@ -114,7 +141,7 @@ export function decorate() {
   }
   $('squad').innerHTML=heroIds.map((id,i)=>{
     const hero=heroes[id]
-    const goal=hero.unlock==='final'?'通关':hero.unlock+'波'
+    const goal=isDifficulty(hero.unlock)?difficulties[hero.unlock].name:hero.unlock+'波'
     const badge=hero.unlock ? '<small>'+icon('lock')+goal+'</small>':''
     return '<button class="member" data-key="'+(i+1)+'" data-operator="'+id+'" style="--mark:'+hero.color+'"><i class="face '+id+'"></i>'+badge+'<strong>'+hero.name+'</strong></button>'
   }).join('')
@@ -145,11 +172,14 @@ export function archives(prefs) {
     return '<button data-support="'+s.id+'" aria-pressed="'+equipped+'" '+(locked?'disabled':'')+'>'+icon(s.icon)+
       '<span><strong>'+s.name+'</strong>'+s.desc+'</span><b>'+(locked?s.cost+' 枚解锁':equipped?'已装备':'装备')+'</b></button>'
   }).join('')
-  const records='<div class="scoreArchive">'+
-    ['突围','续战无尽','直达无尽'].map((k,i)=>{
-      const id=['high','carried','direct'][i],wave=prefs[id+'Wave']
-      const n=i?(wave?'守至第 '+wave+' 波':'尚未守住一波'):prefs.victories+' 次通关'
-      return '<div>'+k+'<b>'+format(prefs[id]||0)+'</b>'+n+'</div>'
+  const records='<div class="scoreArchive">'+Object.entries(difficulties).map(([id,d])=>{
+    const status=clearedDifficulty(id,prefs)?'已通关':canStart(id,prefs)?'待通关':'未开放'
+    return '<div>'+d.name+'突围<b>'+format(prefs[d.score])+'</b>'+status+'</div>'
+  }).join('')+'<div>累计通关<b>'+prefs.victories+' 次</b>全部难度</div>'+
+    ['carried','direct'].map(id=>{
+      const wave=prefs[id+'Wave']
+      return '<div>'+(id==='carried'?'续战':'直达')+'无尽<b>'+format(prefs[id])+'</b>'+
+        (wave?'守至第 '+wave+' 波':'尚未守住一波')+'</div>'
     }).join('')+'</div>'
   return records+'<div class="medals">'+medals+'</div><p>每章第 5 波接取悬赏，全歼 3 名金标敌人获得该章勋章。<br>另两枚来自终战胜利和第 25 波后的首次悬赏。<br>出战可带一项支援，再点一次卸下。</p><div id="supports">'+items+'</div>'
 }
@@ -257,22 +287,41 @@ function rewardStatus(c,key) {
   return stack+Math.ceil(c[key])+'s'
 }
 function chart(g) {
-  const el=$('starChart'), t=g.tide, ready=canDive(g)
+  const el=$('starChart'),t=g.tide,f=g.fox,c=g.chrono
   const trial=g.mode==='range'
   const parent=$(trial?'range':'fury')
   if(el.parentElement!==parent)parent.append(el)
-  for(let i=0;i<3;i++)el.children[i].classList.toggle('lit',!!(t.mask&(1<<i)))
-  const bonus=whaleDamage(t.layers)+'%'
-  let label=t.wave?'潮汐':'踏星引潮'
-  if(t.diving)label='俯冲无敌'
-  else if(g.activeSkill)label=(ready&&trial?'再按':'')+'鲸落 '+bonus+' · '+g.skillLeft.toFixed(1)+'s'
+  let label,mask,bonus='',action='',full=false
+  if(t){
+    mask=t.mask
+    if(canDive(g))action='鲸落'
+    if(g.activeSkill)bonus=whaleDamage(t.layers)+'%'
+    full=!!g.activeSkill&&t.layers===maxTides
+    label=t.wave?'潮汐':'踏星引潮'
+    if(t.diving)label='俯冲无敌'
+    else if(g.activeSkill)label=(action&&trial?'再按':'')+'鲸落 '+bonus+' · '+g.skillLeft.toFixed(1)+'s'
+  }else if(c){
+    const count=wheelCount(c)
+    mask=(1<<count)-1
+    full=count===3
+    label=c.seal?'回溯 '+c.seal.hp+' 血 · '+format(c.seal.total)+' 伤害':full?'移动释放三轮':'停步蓄轮 '+count+' / 3'
+    if(c.seal)bonus=c.seal.hp+'血'
+  }else{
+    mask=(1<<Math.floor(f.souls/3))-1
+    full=g.activeSkill?f.spent===9:f.souls===9
+    if(canBurn(g))action='燃魂'
+    bonus=g.activeSkill?f.spent+'/9':f.souls+'/9'
+    label='魂火 '+f.souls+' / 9'
+    if(g.activeSkill)label=full?'赤月已引爆':(action?'再按燃魂':'凝魂')+' · 赤月 '+bonus
+  }
+  for(let i=0;i<3;i++)el.children[i].classList.toggle('lit',!!(mask&(1<<i)))
   set(el.lastElementChild,label)
-  el.dataset.bonus=g.activeSkill?bonus:''
-  el.classList.toggle('full',!!g.activeSkill&&t.layers===maxTides)
+  el.dataset.bonus=bonus
+  el.classList.toggle('full',full)
   const button=$(trial?'boost':'fury')
-  button.classList.toggle('dive',ready)
-  button.setAttribute('aria-label',ready?'再次释放，立即鲸落':'星海鲸落（空格键）')
-  return ready?'鲸落':t.diving?'俯冲':''
+  button.classList.toggle('dive',!!action)
+  button.setAttribute('aria-label',action?'再次释放，立即'+action:heroes[g.operator].skill+'（空格键）')
+  return action||(t&&t.diving?'俯冲':'')
 }
 export function hud(g,fx) {
   cutIn(fx.cutIn,g.hero.x)
@@ -305,7 +354,8 @@ export function hud(g,fx) {
   const phase=b&&b.encounter&&!b.elite?['Ⅰ','Ⅱ','Ⅲ'][b.windup?b.attackPhase:b.stage]+' ':''
   const change=b&&fx.title&&fx.title.phase
   const status=b&&(b.windup?b.skill:change?fx.title.sub:Math.ceil(b.hp/b.max*100)+'%')
-  set($('wave'),b?b.name+'　'+(change&&!b.windup?'':phase)+status:label)
+  const grade=g.mode==='story'&&g.run.difficulty!=='normal'?g.difficulty.name+' · ':''
+  set($('wave'),grade+(b?b.name+'　'+(change&&!b.windup?'':phase)+status:label))
   $('wave').parentNode.classList.toggle('shift',!!change)
   $('wave').parentNode.classList.toggle('boss',!!b)
   bar($('progress'), b ? b.hp/b.max : g.progress)
@@ -317,7 +367,7 @@ export function hud(g,fx) {
   }
   const fury=$('fury'), active=g.skillLeft>0, hero=heroes[g.operator]
   const level=active ? g.skillLeft/g.skillDuration*100 : g.charge
-  const stage=g.tide?chart(g):''
+  const stage=g.tide||g.chrono||g.fox?chart(g):''
   set($('boostText'),stage||(active ? Math.ceil(g.skillLeft)+'s' : g.measure&&level<100?Math.floor(level)+'%':hero.short))
   fury.style.setProperty('--fill',level.toFixed(1)+'%')
   fury.classList.toggle('ready',level>=100&&!active)
@@ -374,11 +424,13 @@ export function hud(g,fx) {
   let tip=''
   const order=currentOrder(g)
   if(g.mode==='story'&&g.wave===18&&g.finishing)tip='终战信物 · '+rivals[g.run.finalist].clue
+  else if(g.danger.some(a=>a.inferno))tip='地狱追焰 · 离开脚下红区'
   else if(b&&b.loaded)tip='反击已就绪 · 命中首领追加 5%'
   else if(b&&b.encounter&&b.open>0)tip='破绽 · 伤害 +35%　'+b.open.toFixed(1)+'s'
   else if(b&&b.cue&&b.windup>0)tip=b.cue
   else if (g.danger.length && !g.dodges && g.wave<=3) tip='离开红区 · 最后半秒闪出可反击'
   else if (canDive(g)) tip=touch?'再点技能俯冲 · 俯冲时无敌':'再按空格俯冲 · 俯冲时无敌'
+  else if (canBurn(g)) tip=(touch?'再点技能':'再按空格')+'燃魂 · 已燃 '+g.fox.spent+' / 9'
   else if(b&&b.reactor)tip=b.nextRecoil>g.time?'反击冷却　'+(b.nextRecoil-g.time).toFixed(1)+'s':'弱点或精准闪避 · 反击 5%'
   else if(art.wake>0&&!b&&!g.finishing&&!g.danger.length)tip=art.art.trigger+'　·　加速蓄势'
   else if(order)tip=order
@@ -406,7 +458,8 @@ export function instruction() {
     ['crown','巨像和印记','击破巨像，立即拿到增益和本局印记。未打完的次数跨波保留，每章第 1、4 波补空位。三张配套、对应印记和专武集齐即满配。'],
     ['split','弹道门与神像','弹丸穿门后分裂。加法门每轮补一次，乘法门逐发倍增。黄条打满，三倍门生效。神像罕见，三道穿越封印的弹丸全都计数，破一层就有增伤。'],
     ['aim','补给与专武','打碎一桶即可拿取，其他桶随之撤走。悬浮武器打满后自动装备。点左下武器名或按 L 可锁定，拿到专武时自动锁定。'],
-    ['bolt','角色技能','空格或右下角按钮开大。第 3、6、9 波解锁高阶角色，突围终战胜利解锁星澜。试射场按 1–7 换人，按 Q / E 换装，点自选试射可挑战独立首领。'],
+    ['crown','突围难度','通关普通开放困难，通关困难开放地狱。三档终战胜利依次解锁星澜、刻昼、绯璃。困难出现橙标先锋，地狱双先锋夹击，还有追踪站位的地火。'],
+    ['bolt','角色技能','空格或右下角按钮开大。第 3、6、9 波解锁高阶角色。试射场按 1–9 换人，按 Q / E 换装，点自选试射可挑战独立首领。'],
     ['aim','悬赏与支援','每章第 4 波选择战术支援，第 5 波可接悬赏。击破全部金标敌人得勋章、换牌、20 生命和 1 万分。最后一次永久选牌后，换牌转为 30 能量。'],
     ['rapid','精准闪避','命中前最后 0.48 秒从红区撤出，获得 15 能量和 2.5 秒反击，射速提高 35%。击中首领发光部位可制造破绽。'],
     ['bolt','天井反击','终战进行到 75 秒，天井进入过载。击破弱点、诱导铁拳对撞或精准闪避，下一发命中首领的弹丸额外削去其 5% 最大生命，冷却 5 秒。'],

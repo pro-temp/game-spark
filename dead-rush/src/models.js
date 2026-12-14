@@ -3,6 +3,8 @@ import volt from '../assets/volt.webp'
 import phoenix from '../assets/phoenix.webp'
 import eclipse from '../assets/eclipse.webp'
 import tide from '../assets/tide.webp'
+import chrono from '../assets/chrono.webp'
+import fox from '../assets/fox.webp'
 import { shadowX } from './champion-skills.js'
 import guard from '../assets/guard.webp'
 import { SkillVisuals } from './hero-effects.js'
@@ -175,7 +177,9 @@ export class Cast {
       volt:new Rig(scene,'soldier',{texture:volt,geometry:infantry('volt')}),
       phoenix:new Rig(scene,'soldier',{texture:phoenix,geometry:infantry('phoenix')}),
       eclipse:new Rig(scene,'soldier',{texture:eclipse,geometry:infantry('eclipse'),instances:3}),
-      tide:new Rig(scene,'soldier',{texture:tide,geometry:infantry('tide')})
+      tide:new Rig(scene,'soldier',{texture:tide,geometry:infantry('tide')}),
+      chrono:new Rig(scene,'soldier',{texture:chrono,geometry:infantry('chrono')}),
+      fox:new Rig(scene,'soldier',{texture:fox,geometry:infantry('fox')})
     }
     this.skill=new SkillVisuals(scene)
     this.mob=new Rig(scene,'ghoul')
@@ -199,7 +203,7 @@ export class Cast {
     const f=h.immune>0 && Math.sin(g.time*23)>0 ? .18 : 0
     this.skill.draw(g)
     this.relics.draw(g)
-    const width=g.operator==='guard'?3.67:g.operator==='frost'||g.operator==='phoenix'||g.operator==='tide'?3.11:3.32
+    const width=g.operator==='guard'?3.67:g.operator==='frost'||g.operator==='phoenix'||g.operator==='tide'||g.operator==='fox'?3.11:3.32
     this.players[g.operator].put(h.x,0,2.94,width,stride,speed*-.075,lean,h.recoil,0,f)
     if(g.operator==='eclipse') {
       for(const side of sides) {

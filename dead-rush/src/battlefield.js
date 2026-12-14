@@ -36,7 +36,7 @@ export function fieldRoute(g) {
     nodes:[],zones:[],events:[],power:[0,0,0],switches:[0,0,0],nodeId:0,nextNode:!r?3.5:opening?18:10,
     shotLane:[0,0,0],heard:[0,0,0],sounds:[],row:0,stars:[null,null,null],reader:null,
     winch:-1,flankX:0,clang:0,
-    hazard:0,transit:-10,ambient:leg===1?12:6.5,interference:0
+    hazard:0,transit:-10,ambient:leg===1?12:6.5,nextFire:9,interference:0
   }
 }
 const bounded=x=>Math.max(-5.94,Math.min(5.94,x))
@@ -44,7 +44,7 @@ export function fieldUnit(g,index,x,s,marked=false,row=0) {
   if(g.targets.length>=304)return
   const chapter=fieldChapter(g),meta=chapters[chapter].units[index]
   const heavy=meta.hp>=1.7
-  const hp=Math.ceil(4*meta.hp*g.scale)
+  const hp=Math.ceil(4*meta.hp*g.scale*g.difficulty.hp)
   const r=mobRadius[chapter][index]
   const v=g.run?draw(g.run,'field'):Math.random()
   const m={type:meta.id,index,chapter,x:bounded(x),s,r,heavy,marked,
@@ -84,6 +84,17 @@ function formation(g,rush) {
     }
   }
   if(rush){
+    // Send the vanguard ahead of the main pack, inside skill range.
+    for(let i=0;i<g.difficulty.raiders;i++){
+      const x=(i?-side:side)*4.1
+      const m=fieldUnit(g,0,x,23.5)
+      if(!m)break
+      m.vanguard=true
+      m.max=m.hp*=4
+      m.speed*=1.58
+      m.worth*=3
+      g.fx.ring(x,m.s,1.9,0xff6d33,.64)
+    }
     // In the early surge variant the rack or supply drums can still be up.
     // Keep the explosive barrel on that flank, clear of their firing line.
     const busy=occupied(g,side*3.9)
@@ -312,6 +323,11 @@ export function advanceField(g){
   if(!q.flankX&&t>=q.ambushes[q.flank]-1.35)q.flankX=g.hero.x>0?-4.93:4.93
   if(t>=q.ambushes[q.flank]){ambush(g);q.flank++}
   device(g)
+  if(r.difficulty==='hell'&&g.mode==='story'&&t>=q.nextFire&&!g.danger.length&&q.interference<=0){
+    const fire=fieldWarning(g,centers[lane(g.hero.x)],2.04,1.36,16,'地狱追焰',0xff5134)
+    fire.inferno=true
+    q.nextFire=t+9
+  }
   if(t>=q.ambient&&!g.danger.length&&q.interference<=0){
     const x=centers[lane(g.hero.x)]
     const desc=['横风侧袭','站台来车','钢水倒灌','星轨落点'][r.arena]

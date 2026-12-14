@@ -185,7 +185,7 @@ export function encounterLight(g,b,l,low){
     if(hot)l.trail(g.hero.x+.24,2.13,1.51,x,3.32,z,.26,gold,.93)
   }
   if(!m.sequence)return
-  for(const a of g.danger)if(a.owner===m)attack(a,m,t,b,l,low)
+  for(const a of g.danger)if(a.owner===m&&!a.inferno)attack(a,m,t,b,l,low)
   if(m.type==='smelter'&&m.stage<2&&beat>1.6&&beat<4.2){
     const shade=clamp((4.2-beat)*3)
     b.add(0,m.plate,.34,2.73,3.62,3.45,0,0x3a2016,.92*shade)

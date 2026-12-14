@@ -286,17 +286,31 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 :root{--faces:url("HERO_IMAGE");--champions:url("CHAMPION_IMAGE");--hero:var(--hot)}
 .backdrop{opacity:0;transition:opacity .27s ease-in-out}
 .backdrop.chosen{opacity:1}
-.menu{top:46.6%}
-.logo{margin-bottom:-.38em;width:17.8em}
-#squad{display:flex;gap:.22em;justify-content:center;width:17.8em}
+.menu{top:46.8%}
+.logo{margin-bottom:-.68em;width:15.9em}
+#squad{display:flex;gap:.16em;justify-content:center;width:19em}
+#difficulty{
+  display:flex;gap:.31em;width:15.54em;transform:skew(-7deg)
+}
+#difficulty button{
+  flex:1;min-height:2.36em;gap:.43em;letter-spacing:.13em;font-size:max(.56em,11px);
+  color:#e7ecee;background:#101c23eb;border:1px solid #afcbd567
+}
+#difficulty button svg{width:1.03em;height:1.03em}
+#difficulty button[aria-pressed=true]{
+  color:var(--accent);border-color:currentColor;background:linear-gradient(115deg,color-mix(in srgb,currentColor 21%,#08101b),#11151c);
+  box-shadow:inset 0 -.13em currentColor,0 0 .61em color-mix(in srgb,currentColor 14%,transparent)
+}
+#difficulty button[aria-disabled=true]{color:#93a2af}
+#difficultyInfo{margin:.49em 0 1.03em;font-size:max(10px,.437em);color:var(--grade);text-shadow:0 2px 4px #000;white-space:nowrap}
 .rankline{display:flex;width:16.8em;justify-content:space-between;align-items:center;margin-bottom:.27em;text-shadow:0 2px 5px #000}
 .rankline span{display:flex;align-items:center;gap:.45em;color:#eee8d5;font-size:max(.465em,11px);letter-spacing:.12em}
 .rankline span+span{color:#ffd170}
 .rankline b{letter-spacing:.04em}
-.member:nth-child(4){margin-left:.27em}
+.member:nth-child(4),.member:nth-child(7){margin-left:.12em}
 .member{
   position:relative;display:block;overflow:hidden;isolation:isolate;
-  width:2.55em;height:2.85em;color:#e3eff2;transform:skew(-7deg);
+  width:2.05em;height:2.48em;color:#e3eff2;transform:skew(-7deg);
   border:.068em solid #c3d0d28c;box-shadow:0 .12em .3em #0008;
   background:#111b22;filter:saturate(.62) brightness(.8)
 }
@@ -317,8 +331,10 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 #bestWave{font-weight:600;font-size:.85em;color:#cdd7d9}
 .member .face{position:absolute;inset:-.02em -.23em;transform:skew(7deg);background-position-y:56%}
 .face.tide,.member .face.tide{background:var(--tide-face) 44% 22% / 227% auto no-repeat,#074145}
-.member[data-operator=tide]{border-top-color:#ffe099}
-.member[data-operator=tide] small{color:#79ffe0}
+.face.chrono,.member .face.chrono{background:var(--chrono-face) 43% 10% / 203% auto no-repeat,#44321a}
+.face.fox,.member .face.fox{background:var(--fox-face) 52% 13% / 247% auto no-repeat,#590c28}
+.member:nth-child(n+7){border-top-color:#ffe099}
+.member:nth-child(n+7) small{color:var(--mark)}
 .member:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#020709f5,transparent 47%)}
 .member strong{position:absolute;z-index:1;left:0;right:0;bottom:.21em;color:#fff;font-size:.516em;letter-spacing:.14em;text-shadow:0 .081em .15em #000}
 .member:hover{filter:brightness(1.06)}
@@ -359,7 +375,7 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
     gap:.34em;font-size:.91em;line-height:1;background:none;border:0;padding:0
   }
   #fury #starChart strong{display:none}
-  #fury.active #starChart:after{content:attr(data-bonus);width:100%;font-weight:900}
+  #fury #starChart:not([data-bonus=""]):after{content:attr(data-bonus);width:100%;font-weight:900}
   #fury.ready #starChart{color:#07343c}
   #fury.ready #starChart i{border-color:currentColor}
 }
@@ -379,9 +395,13 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 @media(max-aspect-ratio:9/10){
   .menu{top:auto}
   .backdrop{height:62%}
-  .logo{width:16.4em;margin-bottom:-.4em}
-  #squad{width:18.9em;gap:.19em}
-  .member{width:2.76em;height:3.12em}
+  .logo{width:14.9em;margin-bottom:-.59em}
+  #squad{width:min(19.8em,94vw);gap:.135em}
+  .member{width:2.14em;height:2.54em}
+  #difficulty{width:17.6em}
+  #difficulty button{font-size:max(12px,.665em)}
+  #difficultyInfo{font-size:max(10px,.53em);margin:.41em 0 .86em}
+  .member.locked small{padding:.16em .26em;font-size:max(.42em,9px)}
   .member strong{font-size:.61em}
   #loadout{gap:.11em}
   .menu .primary{width:12em}
@@ -440,7 +460,11 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 .cut-hero img{display:none;object-fit:contain;object-position:left top}
 #cutin[data-id=assault] .assault,#cutin[data-id=frost] .frost,#cutin[data-id=guard] .guard,
 #cutin[data-id=volt] .volt,#cutin[data-id=phoenix] .phoenix,#cutin[data-id=eclipse] .eclipse,
-#cutin[data-id=tide] .tide{display:block}
+#cutin[data-id=tide] .tide,#cutin[data-id=chrono] .chrono,#cutin[data-id=fox] .fox{display:block}
+#cutin[data-id=chrono]{--accent:#ffe69c;--edge-light:#ffa000;--mid:#1834a3;--ink:#030d26}
+#cutin[data-id=fox]{--accent:#ffdae5;--edge-light:#ff215a;--mid:#8b0b46;--ink:#22061d}
+#tint.chrono{box-shadow:inset 0 0 12vmin #ffab2d7d}
+#tint.fox{box-shadow:inset 0 0 14vmin #f8004a8c}
 #cutin[data-id=volt]{--accent:#deff58;--edge-light:#7aff4a;--mid:#225623;--ink:#071714}
 #cutin[data-id=phoenix]{--accent:#ffdc74;--edge-light:#ff7422;--mid:#9b1614;--ink:#35080b}
 #cutin[data-id=eclipse]{--accent:#f1b8ff;--edge-light:#eb43ff;--mid:#512091;--ink:#100726}
@@ -791,13 +815,20 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
   #tools #logbook svg{display:none}
   #tools #book,#tools #logbook{font-size:.91em}
   #resumeRun{padding-inline:.7em}
+  #loadout small{font-size:3.45vw}
 }
 @media(max-height:500px) and (orientation:landscape){
-  #home .logo{width:17.15em}
+  #home .logo{width:14.5em}
+  #difficultyInfo{margin:.35em 0 .66em}
+  #difficulty button{min-height:2.07em}
   #home .record{font-size:clamp(11px,2.84vh,14px);bottom:1.8vh}
   .deployRow:has(#resumeRun:not([hidden])) #start{font-size:.99em}
   #resumeRun{font-size:.77em}
   .rangeTry{font-size:.91em;top:calc(var(--edge) + 3.41em)}
+}
+@media(max-height:350px) and (orientation:landscape){
+  #home .logo{width:11.4em}
+  .menu{top:45.5%}
 }
 .artPlate{display:block;aspect-ratio:var(--ar);background-repeat:no-repeat;pointer-events:none;flex:none}
 #draft:not(.campaign) .campOnly{display:none}

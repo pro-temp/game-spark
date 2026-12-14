@@ -201,6 +201,36 @@ function bank() {
     const spray=(mid+.65*hi)*(.36+.64*sin(2.3*t)**2)
     return (1.46*boom+lo+spray)*decay(t,3.7)+.26*(sin(t*293.66)+sin(t*440)+spray)*decay(t,1.8)
   },.46)
+  sample('ratchet',.29,.23,(t,lo,mid,hi)=>
+    (hi+.52*mid+sin(1730*t))*decay(t,117)+sin(740*t)*.32*decay(t,14))
+  sample('gearSweep',.58,.31,(t,lo,mid,hi)=>
+    (.64*mid+.38*hi+.49*sin(sweep(t,122,356,6)))*(.68+.32*sin(18*t))*decay(t,5),.21)
+  sample('clockRise',1.88,.45,(t,lo,mid)=>{
+    const up=sin(98*t+56*t*t)+sin(147*t+84*t*t)*.45
+    return (.62*up+.26*mid)*Math.sin(t*1.67)**2+(lo+sin(t*73))*decay(t,5)
+  },.41)
+  sample('clockBell',1.38,.39,(t,lo,mid,hi)=>{
+    const chime=sin(t*196)+.65*sin(t*393)+.28*sin(t*547)+.23*sin(t*1102)
+    return (hi*.61+mid)*decay(t,29)+chime*decay(t,3.7)
+  },.37)
+  sample('turnBack',1.47,.56,(t,lo,mid,hi)=>{
+    const p=sweep(t,49,942,7)
+    return (sin(p)+lo+.44*mid)*decay(t,3.6)+.41*(hi+sin(880*t)+sin(1318*t))*decay(t,4.3)
+  },.4)
+  sample('soulChime',.58,.19,t=>(sin(784*t)+.53*sin(1175*t))*decay(t,7.4),.29)
+  sample('foxCall',1.77,.47,(t,lo,mid,hi)=>{
+    const p=348*t+218*t*t-121*t*t*t+.17*sin(t*8)
+    return (sin(p)+.42*sin(2*p)+.13*hi+.45*mid)*Math.sin(t*1.77)**2+
+      (sin(sweep(t,55,241,7))+lo)*decay(t,2.7)
+  },.39)
+  sample('foxLeap',.65,.4,(t,lo,mid,hi)=>{
+    const k=Math.max(0,t-.14)
+    return (hi+mid)*.47*decay(Math.abs(t-.14),14)+(sin(sweep(k,81,314,24))+.67*lo)*decay(k,8)
+  },.24)
+  sample('redMoon',1.93,.57,(t,lo,mid,hi)=>{
+    const boom=sin(sweep(t,40,207,13))+lo+mid*.67
+    return boom*decay(t,3.2)+.31*(sin(t*392)+sin(t*587)+hi)*decay(t,2.52)
+  },.45)
   sample('ascend',1.79,.51,(t,lo,mid,hi)=>{
     let value=(sin(sweep(t,64,361,20))+.42*lo+mid*.37)*decay(t,6.49)
     for(let j=0;j<5;j++) {
@@ -376,6 +406,8 @@ const cooldown = {
   stoneCrack:.11,stoneRuin:.1,divineRuin:.1,
   thunder:.27,blackSun:.51,ascend:.42,soar:.43,
   starlit:.05,surgeTide:.5,whaleSong:1,plunge:.5,whaleFall:.6,
+  ratchet:.4,gearSweep:.32,clockRise:.65,clockBell:.53,turnBack:.62,
+  soulChime:.35,foxCall:.86,foxLeap:.32,redMoon:.94,
   evade:.26,entrance:.41,whiteout:.5,breakIce:.4,reflect:.18,
   shot:.039, fury:.038, clang:.06, kill:.058, hit:.083, pop:.105, zap:.099, blast:.19,
   star:.2, prism:.16, storm:.13, void:.27, frost:.16, swarm:.16, saw:.16, solar:.16,
@@ -387,7 +419,8 @@ const chatter = new Set(['shot','fury','clang','kill','hit','pop','zap'])
 // Telegraphs, hurt cues and the music stay on their own paths.
 const combat = new Set([...chatter,'blast','thunder','star','prism','storm','void','frost',
   'swarm','saw','solar','roar','horde','soar','whiteout','breakIce','reflect','blackSun',
-  'starlit','surgeTide','whaleSong','plunge','whaleFall'])
+  'starlit','surgeTide','whaleSong','plunge','whaleFall',
+  'ratchet','gearSweep','clockRise','clockBell','turnBack','soulChime','foxCall','foxLeap','redMoon'])
 const roots = [0,0,-4,-2, 0,0,-4,-5, 0,-2,-4,-2, 0,-4,-2,1]
 const bossRoots = [0,0,1,1, 0,-4,1,-2]
 const motif = [0,7,12,10, 0,7,15,14, 0,7,12,10, 5,3,1,-2]

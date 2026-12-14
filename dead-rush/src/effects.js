@@ -264,7 +264,7 @@ export class Effects {
       this.ring(x,0,7.5,hero.color,.41)
       this.sparks(x,1,0,hero.color,32,6.8)
       this.shake(.68)
-      this.sound({volt:'thunder',phoenix:'soar',eclipse:'blackSun',tide:'whaleSong'}[operator])
+      this.sound({volt:'thunder',phoenix:'soar',eclipse:'blackSun',tide:'whaleSong',chrono:'clockRise',fox:'foxCall'}[operator])
       return
     }
     if (operator==='frost') {
@@ -426,6 +426,13 @@ export class Effects {
     for (const m of g.targets) {
       if(!m.pod && m.s<6 && m.s>0) close++
       if (m.emerge>.1) continue
+      if(m.vanguard){
+        glow.wave(m.x,m.s,1.22,0xff6611,.86)
+        for(const side of [-1,1]){
+          glow.trail(m.x+side*.64,3.18,m.s,m.x,2.65,m.s,.19,0xff9420)
+          glow.trail(m.x+side*.39,1.56,m.s+2.68,m.x+side*.44,.69,m.s,.27,0xff4314,.87)
+        }
+      }
       if (m.marked) {
         batch.add(10,m.x,.06,m.s,3.5,3.5,g.time*2,0xffbb19)
         glow.wave(m.x,m.s,1.67,0xffac19,.97)
@@ -475,6 +482,14 @@ export class Effects {
       if (a.time<=.48) glow.light(a.x,4,a.r,8,0xff7c12,.54)
       batch.add(4,a.x,.056,6,a.r*2,16,0,0xff1422,.84+Math.cos(a.time*21)*.11)
       batch.add(4,a.x,.068,14-8*ratio,a.r*2,16*ratio,0,0xff1927,.9)
+      // The same hazard can follow a guardian's last attack or fall
+      // between waves. Its descent is tied to the red lane countdown.
+      if(a.inferno)for(let j=0;j<3;j++){
+        const y=7.8*(1-ratio*ratio)+.51,s=1.4+j*2.94
+        glow.fire(a.x,y,s,.77,1.21,g.time+j,0xff330c,.87)
+        glow.trail(a.x,y+3.6,s+.3,a.x,y,s,.35,0xff751a,.84)
+        glow.wave(a.x,s,2.03-.96*ratio,0xff4523,.89)
+      }
     }
     if(g.boss) {
       const m=g.boss

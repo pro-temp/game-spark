@@ -30,12 +30,16 @@
     <img class="backdrop" data-cover="phoenix" src="PHOENIX_IMAGE" alt="" draggable="false">
     <img class="backdrop" data-cover="eclipse" src="ECLIPSE_IMAGE" alt="" draggable="false">
     <img class="backdrop" data-cover="tide" src="TIDE_IMAGE" alt="" draggable="false">
+    <img class="backdrop" data-cover="chrono" src="CHRONO_IMAGE" alt="" draggable="false">
+    <img class="backdrop" data-cover="fox" src="FOX_IMAGE" alt="" draggable="false">
     <div class="cinders" aria-hidden="true"></div>
     <div class="menu">
       <img class="logo" src="LOGO_IMAGE" alt="尸潮突围 DEAD RUSH" draggable="false">
       <div class="rankline"><span>出战角色</span><span><i data-icon="crown"></i>高阶 <b id="rankCount"></b></span></div>
       <div id="squad" role="group" aria-label="选择出战角色"></div>
       <div id="loadout" aria-live="polite"></div>
+      <div id="difficulty" role="group" aria-label="突围难度"></div>
+      <div id="difficultyInfo" aria-live="polite"></div>
       <div class="deployRow">
         <button class="primary" id="start"><span>开始突围</span><i data-icon="chevron"></i></button>
         <button id="resumeRun" hidden><i data-icon="play"></i><span>继续游戏<small id="resumeLabel"></small></span></button>
@@ -90,7 +94,7 @@
   <section id="range" class="screen" hidden>
     <div class="rangeTop">
       <button id="leave" data-icon="home" title="返回主页" aria-label="返回主页"></button>
-      <button id="swap" title="切换角色 (1–7)"></button>
+      <button id="swap" title="切换角色 (1–9)"></button>
       <span>武器试射场</span>
       <button id="summon" title="依次召唤六个阶段的首领">召唤首领</button>
       <button id="rackToggle">全部武器</button>

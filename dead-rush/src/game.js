@@ -5,10 +5,12 @@ import { startEncounter, advanceEncounter, primeReactor, recoilHit } from './enc
 import { Flow } from './flow.js'
 import { draw } from './random.js'
 import { Divinity,sealDepth } from './divine.js'
-import { SKILL_SECONDS, heroes, victoryMedal } from './heroes.js'
+import { SKILL_SECONDS, heroes } from './heroes.js'
 import { shotReach, skillReach, skillTarget, ringDepth, bossDepth } from './combat-range.js'
 import { championTick, companionVolley } from './champion-skills.js'
 import { newTide, traceStars, canDive, dive } from './star-tide.js'
+import { newClock, clockStep, rememberShot, newFox, foxStep, soul, canBurn, burn } from './legend-skills.js'
+import { difficulties, victoryMedal } from './difficulty.js'
 import { attack, profile } from './boss-patterns.js'
 import { advanceRoad, plan } from './route.js'
 import { Gates, centers } from './gates.js'
@@ -79,13 +81,14 @@ export class Game {
     this.input = {axis:0, target:null}
     this.reset('story')
   }
-  reset(mode,operator='assault',support=null) {
+  reset(mode,operator='assault',support=null,difficulty='normal') {
     this.mode = mode
     this.lab=-1
     this.exercise=null
     this.measure=null
     this.labFinal=0
     this.run=mode==='story'||mode==='endless'?expedition():null
+    if(this.run)this.run.difficulty=mode==='story'?difficulty:'normal'
     this.resistance=1
     this.divine=new Divinity()
     this.duelTime = 0
@@ -140,6 +143,8 @@ export class Game {
     if(!reset&&this.skillLeft>0)this.flow.fire('close')
     this.operator=id
     this.tide=id==='tide'?newTide():null
+    this.chrono=id==='chrono'?newClock():null
+    this.fox=id==='fox'?newFox(this.mode==='range'):null
     this.flight=null
     this.nextCast=0
     this.skillLeft=this.pulseLock=0
@@ -153,6 +158,9 @@ export class Game {
   }
   get gauntlet() {
     return this.mode==='gauntlet'
+  }
+  get difficulty(){
+    return this.mode==='story'?difficulties[this.run.difficulty]:difficulties.normal
   }
   get bossRank() {
     return this.gauntlet ? this.wave : this.wave/3
@@ -206,9 +214,10 @@ export class Game {
       this.resistance=1.12**Math.min(extended,60)
       this.scale=([.72,1.6,2.8,4.3,6.5,9.3,12,15,18,22,26,30,
         34,39,44,49,53,57,61,66,70,75,80,85][n-1])*this.resistance
-      this.threat=Math.min(1.46,.84+n*.019+extended*.015)
-      this.pace=(.88+.005*n)*Math.min(1.15,1+extended*.018)
-      this.interval=Math.max(.5,1.19-n*.033)
+      const difficulty=this.difficulty
+      this.threat=Math.min(1.46,.84+n*.019+extended*.015)*difficulty.damage
+      this.pace=(.88+.005*n)*Math.min(1.15,1+extended*.018)*difficulty.speed
+      this.interval=Math.max(.5,1.19-n*.033)*difficulty.interval
       this.supplyHealth=podHealth[w]
       this.eliteChance=0
       this.bossWave=r.final||r.leg%3===0
@@ -555,7 +564,8 @@ export class Game {
         }
         if (inside) {
           struck=true
-          this.hurt(a.damage,Boolean(a.kind),a.origin?a.origin.x:a.x,a.owner||a.origin,a.description)
+          // A difficulty hazard has no matching phase in the practice arena.
+          this.hurt(a.damage,Boolean(a.kind),a.origin?a.origin.x:a.x,a.inferno?null:a.owner||a.origin,a.description)
         } else if (a.closeCall) dodged=true
         this.fx.strike(a)
         this.danger.splice(i,1)
@@ -603,6 +613,15 @@ export class Game {
     }
     h.immune=this.wave<=3 ? 1.35 : 1
     h.flash=.45
+    if(!h.hp&&this.activeSkill==='chrono'){
+      // Close at the next fixed tick, outside the contact/telegraph loop.
+      h.hp=this.chrono.seal.hp
+      h.immune=1.5
+      h.flash=0
+      this.skillLeft=STEP
+      this.fx.banner('逆时续命','回到开大时的生命','#ffda78')
+      return
+    }
     if(!h.hp && this.operator==='phoenix' && !this.reviveUsed) {
       this.reviveUsed=true
       this.flow.fire('revive')
@@ -646,10 +665,16 @@ export class Game {
   unleash() {
     if (this.divine.intro>0 || this.done || this.finishing || this.picks.length) return
     if (canDive(this)) {dive(this);return}
+    if (canBurn(this)) {burn(this);return}
     if (this.charge<100 || this.skillLeft>0) return
     this.skillLeft=this.skillDuration
     this.nextCast=0
     this.charge=0
+    if(this.chrono)this.chrono.seal={hp:this.hero.hp,total:0}
+    if(this.fox){
+      this.fox.spent=0
+      this.fox.ready=this.time+.55
+    }
     if(this.tide){
       this.tide.layers=0
       this.tide.start=this.time
@@ -791,6 +816,13 @@ export class Game {
         }
       }
     }
+    if(source==='shot'&&!m.pod&&!this.finishing){
+      if(this.activeSkill==='chrono'&&skillTarget(m))rememberShot(this,m,Math.min(amount,prev))
+      if(this.fox&&m.boss&&projectile.original&&!projectile.volley.foxfire){
+        projectile.volley.foxfire=true
+        soul(this,'hits')
+      }
+    }
     amount+=fixed
     m.hp-=amount
     if(this.measure&&m.boss){
@@ -814,6 +846,7 @@ export class Game {
     this.comboTime=2.15
     this.maxCombo = Math.max(this.maxCombo,this.combo)
     this.kills++
+    if(this.fox&&!this.finishing)soul(this,'kills')
     if (this.cores.raven>0 && ++this.cores.leech%5===0) {
       this.recover(2)
       this.fx.sparks(this.hero.x,1,.3,0xcaff64,5,1.8)
@@ -1100,6 +1133,8 @@ export class Game {
     if(this.run)this.run.focused=Math.max(0,this.run.focused-dt)
     if(fieldChapter(this)>=0)animateField(this,world)
     if(this.tide)traceStars(this,dt)
+    if(this.chrono)clockStep(this,dt)
+    if(this.fox)foxStep(this)
     this.updateSkill(dt)
     this.flow.step(dt)
     this.divine.tick(this,dt)
