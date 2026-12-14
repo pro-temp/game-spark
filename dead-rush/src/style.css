@@ -288,7 +288,7 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 .backdrop.chosen{opacity:1}
 .menu{top:46.6%}
 .logo{margin-bottom:-.38em;width:17.8em}
-#squad{display:flex;gap:.27em;justify-content:center}
+#squad{display:flex;gap:.22em;justify-content:center;width:17.8em}
 .rankline{display:flex;width:16.8em;justify-content:space-between;align-items:center;margin-bottom:.27em;text-shadow:0 2px 5px #000}
 .rankline span{display:flex;align-items:center;gap:.45em;color:#eee8d5;font-size:max(.465em,11px);letter-spacing:.12em}
 .rankline span+span{color:#ffd170}
@@ -316,6 +316,9 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 .member:nth-child(n+4):not(.locked){border-top-color:var(--mark)}
 #bestWave{font-weight:600;font-size:.85em;color:#cdd7d9}
 .member .face{position:absolute;inset:-.02em -.23em;transform:skew(7deg);background-position-y:56%}
+.face.tide,.member .face.tide{background:var(--tide-face) 44% 22% / 227% auto no-repeat,#074145}
+.member[data-operator=tide]{border-top-color:#ffe099}
+.member[data-operator=tide] small{color:#79ffe0}
 .member:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#020709f5,transparent 47%)}
 .member strong{position:absolute;z-index:1;left:0;right:0;bottom:.21em;color:#fff;font-size:.516em;letter-spacing:.14em;text-shadow:0 .081em .15em #000}
 .member:hover{filter:brightness(1.06)}
@@ -334,6 +337,38 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 #fury{color:var(--hero)}
 #fury.ready{animation-name:readySkill}
 #fury.ready:before{background:radial-gradient(#ffffdd,var(--hero) 78%)}
+#starChart{
+  position:absolute;right:-.34em;bottom:calc(100% + .89em);pointer-events:none;font-style:normal;
+  display:flex;align-items:center;gap:.5em;padding:.48em .75em;color:var(--hero);font-size:max(12px,.8em);
+  background:linear-gradient(110deg,#021019ed,#053c42f5);border-bottom:1px solid currentColor;
+  font-variant-numeric:tabular-nums;line-height:1.24;white-space:nowrap
+}
+#starChart i{width:.62em;height:.62em;transform:rotate(45deg);border:1px solid #9ccac8}
+#starChart i.lit{border-color:#fff9cf;background:currentColor;box-shadow:0 0 .55em currentColor}
+#starChart strong{margin-left:.3em}
+#starChart.full{color:#ffe084}
+#range #starChart{bottom:var(--edge);right:var(--edge)}
+#boost.dive,#fury.dive{color:#ffe89c;box-shadow:0 0 0 .12em #f4c55c,0 0 1em #33ffca94}
+#fury.dive:before{background:radial-gradient(#137669,#071724 76%)}
+#boost.dive{background:#073d40}
+/* On narrow screens the lane countdown sits just above the skill button. */
+@media(max-aspect-ratio:13/10),(max-width:720px){
+  #fury:has(#starChart:not([hidden]))>i{display:none}
+  #fury #starChart{
+    position:static;order:-1;justify-content:center;flex-wrap:wrap;width:3.7em;
+    gap:.34em;font-size:.91em;line-height:1;background:none;border:0;padding:0
+  }
+  #fury #starChart strong{display:none}
+  #fury.active #starChart:after{content:attr(data-bonus);width:100%;font-weight:900}
+  #fury.ready #starChart{color:#07343c}
+  #fury.ready #starChart i{border-color:currentColor}
+}
+@media(max-aspect-ratio:1/1),(max-width:780px){
+  #range #starChart{bottom:calc(var(--edge) + 5.6em)}
+}
+@media(max-height:620px) and (orientation:portrait){
+  #range #starChart{bottom:calc(2vh + 5.3em);font-size:11px}
+}
 @keyframes readySkill{to{box-shadow:0 0 0 .17em var(--hero),0 0 2em color-mix(in srgb,var(--hero) 74%,transparent)}}
 .ability{max-width:23em;margin:0 auto 1em}
 #details .ability strong{color:var(--hero)}
@@ -345,6 +380,7 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
   .menu{top:auto}
   .backdrop{height:62%}
   .logo{width:16.4em;margin-bottom:-.4em}
+  #squad{width:18.9em;gap:.19em}
   .member{width:2.76em;height:3.12em}
   .member strong{font-size:.61em}
   #loadout{gap:.11em}
@@ -403,10 +439,13 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 .cut-hero{transform:translateX(var(--drift))}
 .cut-hero img{display:none;object-fit:contain;object-position:left top}
 #cutin[data-id=assault] .assault,#cutin[data-id=frost] .frost,#cutin[data-id=guard] .guard,
-#cutin[data-id=volt] .volt,#cutin[data-id=phoenix] .phoenix,#cutin[data-id=eclipse] .eclipse{display:block}
+#cutin[data-id=volt] .volt,#cutin[data-id=phoenix] .phoenix,#cutin[data-id=eclipse] .eclipse,
+#cutin[data-id=tide] .tide{display:block}
 #cutin[data-id=volt]{--accent:#deff58;--edge-light:#7aff4a;--mid:#225623;--ink:#071714}
 #cutin[data-id=phoenix]{--accent:#ffdc74;--edge-light:#ff7422;--mid:#9b1614;--ink:#35080b}
 #cutin[data-id=eclipse]{--accent:#f1b8ff;--edge-light:#eb43ff;--mid:#512091;--ink:#100726}
+#cutin[data-id=tide]{--accent:#fff0ac;--edge-light:#51ffe1;--mid:#00776d;--ink:#031327}
+#tint.tide{box-shadow:inset 0 0 14vmin #04efa376}
 #tint.volt{box-shadow:inset 0 0 11vmin #9cf80070}
 #tint.phoenix{box-shadow:inset 0 0 12vmin #ff620d83}
 #tint.eclipse{box-shadow:inset 0 0 14vmin #9610ff99}
@@ -502,6 +541,7 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 #revealDesc,#revealPassive{font-size:.62em;font-weight:600;line-height:1.73;margin:.68em 0}
 #revealPassive{color:#ffe9be;border-left:.21em solid var(--accent);padding-left:.62em}
 #revealGoal{margin-top:1.91em;font-size:.59em;letter-spacing:.03em}
+#revealGoal:has(+[hidden]){margin-bottom:1.1em;color:var(--accent)}
 #revealTrack{height:.14em;background:#e2f3ff21;margin:.31em 0 1.1em}
 #revealTrack i{display:block;width:100%;height:100%;transform-origin:left;background:var(--accent);box-shadow:0 0 .42em var(--accent)}
 #revealGo{font-size:.83em;width:100%;height:2.74em;gap:.5em;background:var(--accent);text-shadow:none}

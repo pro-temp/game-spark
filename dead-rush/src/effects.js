@@ -243,6 +243,16 @@ export class Effects {
     this.audio.play('blackSun',.77)
     this.shake(.89)
   }
+  whaleFall(){
+    this.sound('whaleFall')
+    this.shake(1.12)
+    this.overlay=.12
+    for(const s of [7,12,17]){
+      this.ring(0,s,8,0x4effdc,.61,10)
+      this.sparks(0,.65,s,0xa1fff7,24,9)
+    }
+    this.ring(0,12,8.2,0xffda79,.85,14)
+  }
   activate(operator,x) {
     this.title=null
     this.audio.play('entrance',operator==='guard'?.79:operator==='frost'?1.22:1)
@@ -254,7 +264,7 @@ export class Effects {
       this.ring(x,0,7.5,hero.color,.41)
       this.sparks(x,1,0,hero.color,32,6.8)
       this.shake(.68)
-      this.audio.play(operator==='volt'?'thunder':operator==='phoenix'?'soar':'blackSun')
+      this.sound({volt:'thunder',phoenix:'soar',eclipse:'blackSun',tide:'whaleSong'}[operator])
       return
     }
     if (operator==='frost') {

@@ -31,7 +31,7 @@ if (!validTime(prefs.bestTime)) prefs.bestTime=0
 const validMedals=n=>Number.isInteger(n) && n>=0 && n<=63
 if (!validMedals(prefs.medals)) prefs.medals=0
 if (!supports.some(s=>s.id===prefs.support && medalCount(prefs.medals)>=s.cost)) prefs.support=null
-if (!canDeploy(prefs.operator,prefs.cleared)) prefs.operator='assault'
+if (!canDeploy(prefs.operator,prefs)) prefs.operator='assault'
 
 function save() {
   try { localStorage.setItem(key,JSON.stringify(prefs)) }
@@ -46,7 +46,7 @@ const held=new Set()
 let pendingUnlock=null
 decorate()
 showRecord(prefs)
-showProgress(prefs.cleared)
+showProgress(prefs)
 showOperator(prefs.operator)
 refreshSlot()
 
@@ -122,7 +122,6 @@ window.addEventListener('storage',e=>{
   if(['completed','discoveries','sightings'].every(k=>Array.isArray(saved[k])))addDiscoveries(prefs,saved)
   if(Number.isSafeInteger(saved.cleared) && saved.cleared>prefs.cleared) {
     prefs.cleared=saved.cleared
-    showProgress(prefs.cleared)
   }
   if(validMedals(saved.medals) && (saved.medals & ~prefs.medals)) {
     prefs.medals|=saved.medals
@@ -130,6 +129,7 @@ window.addEventListener('storage',e=>{
     if(state==='archive') showArchives()
     if(state==='draft') draft(g,prefs)
   }
+  showProgress(prefs)
   if(validTime(saved.bestTime) && (!prefs.bestTime || saved.bestTime<prefs.bestTime)) {
     prefs.bestTime=saved.bestTime
     showRecord(prefs)
@@ -147,21 +147,18 @@ function trackClears() {
     remember=n
     if(addDiscoveries(prefs,r))save()
   }
-  if(g.medals & ~prefs.medals) {
-    prefs.medals|=g.medals
-    showRecord(prefs)
-    save()
-  }
-  if(g.cleared<=prefs.cleared)return
-  prefs.cleared=g.cleared
-  pendingUnlock=champions.find(id=>heroes[id].unlock===g.cleared)
-  showProgress(prefs.cleared)
+  if(g.cleared<=prefs.cleared && !(g.medals & ~prefs.medals))return
+  const next={cleared:Math.max(prefs.cleared,g.cleared),medals:prefs.medals|g.medals,victories:prefs.victories}
+  pendingUnlock=champions.find(id=>!canDeploy(id,prefs)&&canDeploy(id,next))
+  Object.assign(prefs,next)
+  showRecord(prefs)
+  showProgress(prefs)
   save()
 }
 
 // Both preview and promotion are separate screens. Only promotion can
 // change the current campaign party; the range never unlocks a hero.
-function reveal(id,earned) {
+function reveal(id,earned,resume=()=>screen('draft')) {
   screen('reveal')
   revealHero(id,prefs.cleared,earned,g.operator)
   audio.play(earned?'ascend':'ready')
@@ -171,10 +168,6 @@ function reveal(id,earned) {
     return
   }
   pendingUnlock=null
-  const resume=()=>{
-    if(g.done)finish()
-    else screen('draft')
-  }
   $('revealGo').onclick=()=>{
     prefs.operator=id
     g.setOperator(id)
@@ -189,7 +182,7 @@ function reveal(id,earned) {
 function selectOperator(id) {
   audio.unlock()
   audio.play('click')
-  const trial=!canDeploy(id,prefs.cleared)
+  const trial=!canDeploy(id,prefs)
   if (state==='menu' && trial) {reveal(id,false);return}
   if(!trial)prefs.operator=id
   showOperator(id,trial)
@@ -359,7 +352,7 @@ function start(mode,trial=prefs.operator,options=null) {
   fx.clear()
   pendingUnlock=null
   const id=mode==='range'?trial:prefs.operator
-  showOperator(id,!canDeploy(id,prefs.cleared))
+  showOperator(id,!canDeploy(id,prefs))
   g.reset(mode,id,prefs.support)
   $('tint').className=''
   if(mode==='range') {
@@ -423,8 +416,16 @@ function finish() {
       const trial=g.downfall.trial
       secondary.unshift([trial.phase===undefined?'练习此敌':'练习此招',()=>start('range',g.operator,trial),'aim'])
     }
-    modal(g.done,caption,won?'突围成功':g.run.final?'决战失利':'防线失守',
-      result(g,record(),prefs),won?['继续无尽',onward,'infinity']:retry,secondary)
+    // Capture the winning operator and persist the victory before offering a swap.
+    const stats=result(g,record(),prefs)
+    const summary=()=>{
+      modal(g.done,caption,won?'突围成功':g.run.final?'决战失利':'防线失守',
+        stats,won?['继续无尽',onward,'infinity']:retry,secondary)
+      audio.play(g.done)
+    }
+    if(pendingUnlock)reveal(pendingUnlock,true,summary)
+    else summary()
+    return
   }
   audio.play(g.done)
 }
@@ -778,8 +779,8 @@ function frame(now) {
   const vision=g.divine.intro>0||!!replay
   $('game').classList.toggle('vision',vision)
   if(!g.picks.length)view.draw(g,fx)
-  if(pendingUnlock && (g.done || g.picks.length))reveal(pendingUnlock,true)
-  else if(g.done) finish()
+  if(g.done) finish()
+  else if(pendingUnlock && g.picks.length)reveal(pendingUnlock,true)
   else if(g.picks.length) screen('draft')
   else if (fx.cutIn || now-lastHud>32) {
     music()

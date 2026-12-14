@@ -4,7 +4,7 @@ import { build } from 'esbuild'
 
 // Embed compressed texture bytes so the very same file works offline and on LAN.
 const image = async file => {
-  const highTier=/(?:volt|phoenix|eclipse|champions)\.webp$/.test(file)
+  const highTier=/(?:volt|phoenix|eclipse|tide|champions)\.webp$/.test(file)
   const bytes=await sharp(file).webp(highTier?{quality:85,alphaQuality:93}:{quality:92,alphaQuality:100}).toBuffer()
   return 'data:image/webp;base64,' + bytes.toString('base64')
 }
@@ -31,6 +31,7 @@ const page = (await read('src/game.html'))
   .replace('VOLT_IMAGE', await image('assets/poster-volt.webp'))
   .replace('PHOENIX_IMAGE', await image('assets/poster-phoenix.webp'))
   .replace('ECLIPSE_IMAGE', await image('assets/poster-eclipse.webp'))
+  .replace('TIDE_IMAGE', await image('assets/poster-tide.webp'))
   .replace('CHAMPION_IMAGE', await image('assets/champions.webp'))
   .replace('HERO_IMAGE', await image('assets/heroes.webp'))
   .replace('LOGO_IMAGE', await image('assets/logo.webp'))

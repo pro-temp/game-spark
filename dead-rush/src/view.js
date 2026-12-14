@@ -15,6 +15,7 @@ import { Bridge } from './bridge.js'
 import { Cast } from './models.js'
 import { Sprites } from './sprites.js'
 import { Radiance } from './radiance.js'
+import { StarSea } from './star-sea.js'
 import { perks } from './loot.js'
 import { clamp, EDGE } from './game.js'
 
@@ -388,6 +389,11 @@ export class View {
     this.weather(g,fx.low)
     if(g.divine.id>=0&&!this.divinity)this.divinity=new DivineStage(this)
     this.glow.quiet=!this.motion
+    if(g.tide&&!this.sea){
+      this.sea=new StarSea(this.scene,this.glow.turbulence)
+      this.renderer.compileAsync(this.scene,this.camera)
+    }
+    if(this.sea)this.sea.draw(g,fx,this.glow,this.camera.aspect)
     this.relays.draw(g,this.glow)
     if(g.flow.formed&&!this.ascendants)this.prepareArt(g.flow.id)
     if(this.ascendants)for(const group of this.ascendants)group.draw(g,this.sprites,this.glow,fx.low)

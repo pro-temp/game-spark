@@ -185,6 +185,12 @@
     "alpha": false,
     "rgbaSha256": "08c7a63513b2318ca7f17db372e22dae0871735b1e4179457b8bd83c607f0212"
   },
+  "dead-rush/assets/poster-tide.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "2dadae26032e84ee8c834132e1ecfa87c972e842f68dd331f87a013a1592a47f"
+  },
   "dead-rush/assets/poster-volt.webp": {
     "width": 1672,
     "height": 941,
@@ -263,6 +269,12 @@
     "alpha": false,
     "rgbaSha256": "d9d8becb844ad1809c741d97742fdba388a5300cf02f4d8c73f28f1b45b8e9b1"
   },
+  "dead-rush/assets/tide.webp": {
+    "width": 1024,
+    "height": 1536,
+    "alpha": false,
+    "rgbaSha256": "6a382cf400a3a8965d7c65887ec1793aba28d271d3c746e887ac231dfaec352f"
+  },
   "dead-rush/assets/ult-assault.webp": {
     "width": 1199,
     "height": 1312,
@@ -292,6 +304,12 @@
     "height": 1199,
     "alpha": true,
     "rgbaSha256": "f26a2992b9d9503705ae9c761d5ff9fd729bb4a91025141eb7e07660f5de4953"
+  },
+  "dead-rush/assets/ult-tide.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "9d3166eadd6aa03d04afa6e91b702309c901a1ba717aad9cf1fabbfc1a6084bd"
   },
   "dead-rush/assets/ult-volt.webp": {
     "width": 1209,

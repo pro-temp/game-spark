@@ -1,4 +1,5 @@
 import { heroes, heroIds, champions, canDeploy, SKILL_SECONDS } from './heroes.js'
+import { canDive, whaleDamage, maxTides } from './star-tide.js'
 import { arsenal } from './armory.js'
 import { clamp } from './game.js'
 import { perks, cards, rare, links } from './loot.js'
@@ -9,6 +10,7 @@ import guard from '../assets/ult-guard.webp'
 import volt from '../assets/ult-volt.webp'
 import phoenix from '../assets/ult-phoenix.webp'
 import eclipse from '../assets/ult-eclipse.webp'
+import tide from '../assets/ult-tide.webp'
 import { lane, outcome } from './gates.js'
 import { cores,coreKeys,seconds } from './cores.js'
 import { sectors, supports } from './route.js'
@@ -33,16 +35,18 @@ const touch=matchMedia('(pointer: coarse)').matches
 const set=(el,value)=>{const text=String(value); if(el.textContent!==text)el.textContent=text}
 const bar=(el,value)=>{el.style.transform='scaleX('+clamp(value,0,1).toFixed(3)+')'}
 
-export function showProgress(cleared) {
+export function showProgress(prefs) {
+  const {cleared}=prefs
   $('gauntlet').hidden=cleared<6
   set($('bestWave'),cleared?'已过 '+cleared+' 波':'')
-  const count=champions.filter(id=>canDeploy(id,cleared)).length
+  const count=champions.filter(id=>canDeploy(id,prefs)).length
   set($('rankCount'),count+' / '+champions.length)
   for (const button of $('squad').children) {
     const id=button.dataset.operator, hero=heroes[id]
-    const locked=!canDeploy(id,cleared)
+    const locked=!canDeploy(id,prefs)
     button.classList.toggle('locked',locked)
-    const goal=locked?'通关第 '+hero.unlock+' 波解锁，可试用':hero.role+' · '+hero.skill
+    const requirement=hero.unlock==='final'?'突围终战胜利':'通关第 '+hero.unlock+' 波'
+    const goal=locked?requirement+'解锁，可试用':hero.role+' · '+hero.skill
     button.title=button.dataset.key+'　'+hero.name+'　'+goal
     button.setAttribute('aria-label',hero.name+'，'+goal)
   }
@@ -50,21 +54,28 @@ export function showProgress(cleared) {
 
 export function revealHero(id,cleared,unlocked,active) {
   const hero=heroes[id], wave=hero.unlock
-  const enemy=chapters[Math.ceil(wave/6)-1].units[wave%6?6:7].name
+  const final=wave==='final'
   const section=$('reveal')
   section.style.setProperty('--accent',hero.color)
   section.classList.toggle('earned',unlocked)
   // Share the decoded cut-in rather than storing a second full-size asset.
   section.querySelector('.revealArt').replaceChildren($('cutin').querySelector('img.'+id).cloneNode())
-  $('revealKicker').innerHTML=icon(unlocked?'crown':'lock')+(unlocked?'高阶主角已解锁':'高阶主角预览')
+  const title=final?'通关限定':'高阶主角'
+  $('revealKicker').innerHTML=icon(unlocked?'crown':'lock')+title+(unlocked?'已解锁':'预览')
   set($('revealName'),hero.name)
   set($('revealRole'),hero.role+'　威力 +'+hero.bonus+'%')
   $('revealSkill').innerHTML=icon(hero.icon)+hero.skill
   set($('revealDesc'),hero.description)
   set($('revealPassive'),'被动　'+hero.passive)
-  set($('revealGoal'),unlocked?'已击败「'+enemy+'」 · 换人保留装备，技能充满':
-    '击败「'+enemy+'」解锁　'+cleared+' / '+wave+' 波')
-  bar($('revealTrack').firstElementChild,Math.min(1,cleared/wave))
+  $('revealTrack').hidden=final&&!unlocked
+  if(final) {
+    set($('revealGoal'),unlocked?'终战胜利 · 换人续战保留装备，技能充满':'完成四章突围，在零点天井击败任一终极首领')
+  } else {
+    const enemy=chapters[Math.ceil(wave/6)-1].units[wave%6?6:7].name
+    set($('revealGoal'),unlocked?'已击败「'+enemy+'」 · 换人保留装备，技能充满':
+      '击败「'+enemy+'」解锁　'+cleared+' / '+wave+' 波')
+  }
+  if(!$('revealTrack').hidden)bar($('revealTrack').firstElementChild,unlocked?1:cleared/wave)
   $('revealGo').innerHTML=icon(unlocked?'swap':'aim')+(unlocked?'换上'+hero.name:'试用'+hero.name)
   set($('revealBack'),unlocked?'继续使用'+heroes[active].name:'返回选人')
 }
@@ -86,10 +97,14 @@ export function showOperator(id,trial=false) {
     button.firstElementChild.innerHTML=icon(hero.icon)
   }
   set($('boostText'),hero.short)
+  $('starChart').hidden=id!=='tide'
+  $('fury').classList.remove('dive')
+  $('boost').classList.remove('dive')
 }
 export function decorate() {
   instruments()
-  const art={assault,frost,guard,volt,phoenix,eclipse}
+  const art={assault,frost,guard,volt,phoenix,eclipse,tide}
+  document.documentElement.style.setProperty('--tide-face','url("'+tide+'")')
   for (const id of heroIds) {
     const image=new Image()
     image.src=art[id]
@@ -99,7 +114,8 @@ export function decorate() {
   }
   $('squad').innerHTML=heroIds.map((id,i)=>{
     const hero=heroes[id]
-    const badge=hero.unlock ? '<small>'+icon('lock')+hero.unlock+'波</small>':''
+    const goal=hero.unlock==='final'?'通关':hero.unlock+'波'
+    const badge=hero.unlock ? '<small>'+icon('lock')+goal+'</small>':''
     return '<button class="member" data-key="'+(i+1)+'" data-operator="'+id+'" style="--mark:'+hero.color+'"><i class="face '+id+'"></i>'+badge+'<strong>'+hero.name+'</strong></button>'
   }).join('')
   for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML=icon(el.dataset.icon)
@@ -240,6 +256,24 @@ function rewardStatus(c,key) {
   const stack=key==='jackal'?'×'+c.blocks+' ':''
   return stack+Math.ceil(c[key])+'s'
 }
+function chart(g) {
+  const el=$('starChart'), t=g.tide, ready=canDive(g)
+  const trial=g.mode==='range'
+  const parent=$(trial?'range':'fury')
+  if(el.parentElement!==parent)parent.append(el)
+  for(let i=0;i<3;i++)el.children[i].classList.toggle('lit',!!(t.mask&(1<<i)))
+  const bonus=whaleDamage(t.layers)+'%'
+  let label=t.wave?'潮汐':'踏星引潮'
+  if(t.diving)label='俯冲无敌'
+  else if(g.activeSkill)label=(ready&&trial?'再按':'')+'鲸落 '+bonus+' · '+g.skillLeft.toFixed(1)+'s'
+  set(el.lastElementChild,label)
+  el.dataset.bonus=g.activeSkill?bonus:''
+  el.classList.toggle('full',!!g.activeSkill&&t.layers===maxTides)
+  const button=$(trial?'boost':'fury')
+  button.classList.toggle('dive',ready)
+  button.setAttribute('aria-label',ready?'再次释放，立即鲸落':'星海鲸落（空格键）')
+  return ready?'鲸落':t.diving?'俯冲':''
+}
 export function hud(g,fx) {
   cutIn(fx.cutIn,g.hero.x)
   instrumentsTick(g)
@@ -283,11 +317,12 @@ export function hud(g,fx) {
   }
   const fury=$('fury'), active=g.skillLeft>0, hero=heroes[g.operator]
   const level=active ? g.skillLeft/g.skillDuration*100 : g.charge
-  set($('boostText'),active ? Math.ceil(g.skillLeft)+'s' : g.measure&&level<100?Math.floor(level)+'%':hero.short)
+  const stage=g.tide?chart(g):''
+  set($('boostText'),stage||(active ? Math.ceil(g.skillLeft)+'s' : g.measure&&level<100?Math.floor(level)+'%':hero.short))
   fury.style.setProperty('--fill',level.toFixed(1)+'%')
   fury.classList.toggle('ready',level>=100&&!active)
   fury.classList.toggle('active',active)
-  set($('energy'),active ? g.skillLeft.toFixed(1)+'s' : level>=100 ? hero.short : Math.floor(level)+'%')
+  set($('energy'),stage||(active ? g.skillLeft.toFixed(1)+'s' : level>=100 ? hero.short : Math.floor(level)+'%'))
   const tag=$('power')
   const l=g.level, values=[g.shots,Math.round(g.power*10)/10,Math.round(g.rate),l.drone,l.pierce,l.blast]
   const buff=(g.counterTime>0?'反击 '+Math.ceil(g.counterTime)+'s ':'')+
@@ -343,6 +378,7 @@ export function hud(g,fx) {
   else if(b&&b.encounter&&b.open>0)tip='破绽 · 伤害 +35%　'+b.open.toFixed(1)+'s'
   else if(b&&b.cue&&b.windup>0)tip=b.cue
   else if (g.danger.length && !g.dodges && g.wave<=3) tip='离开红区 · 最后半秒闪出可反击'
+  else if (canDive(g)) tip=touch?'再点技能俯冲 · 俯冲时无敌':'再按空格俯冲 · 俯冲时无敌'
   else if(b&&b.reactor)tip=b.nextRecoil>g.time?'反击冷却　'+(b.nextRecoil-g.time).toFixed(1)+'s':'弱点或精准闪避 · 反击 5%'
   else if(art.wake>0&&!b&&!g.finishing&&!g.danger.length)tip=art.art.trigger+'　·　加速蓄势'
   else if(order)tip=order
@@ -370,7 +406,7 @@ export function instruction() {
     ['crown','巨像和印记','击破巨像，立即拿到增益和本局印记。未打完的次数跨波保留，每章第 1、4 波补空位。三张配套、对应印记和专武集齐即满配。'],
     ['split','弹道门与神像','弹丸穿门后分裂。加法门每轮补一次，乘法门逐发倍增。黄条打满，三倍门生效。神像罕见，三道穿越封印的弹丸全都计数，破一层就有增伤。'],
     ['aim','补给与专武','打碎一桶即可拿取，其他桶随之撤走。悬浮武器打满后自动装备。点左下武器名或按 L 可锁定，拿到专武时自动锁定。'],
-    ['bolt','角色技能','空格或右下角按钮开大。第 3、6、9 波解锁高阶角色。试射场按 1–6 换人，按 Q / E 换装，点自选试射可挑战独立首领。'],
+    ['bolt','角色技能','空格或右下角按钮开大。第 3、6、9 波解锁高阶角色，突围终战胜利解锁星澜。试射场按 1–7 换人，按 Q / E 换装，点自选试射可挑战独立首领。'],
     ['aim','悬赏与支援','每章第 4 波选择战术支援，第 5 波可接悬赏。击破全部金标敌人得勋章、换牌、20 生命和 1 万分。最后一次永久选牌后，换牌转为 30 能量。'],
     ['rapid','精准闪避','命中前最后 0.48 秒从红区撤出，获得 15 能量和 2.5 秒反击，射速提高 35%。击中首领发光部位可制造破绽。'],
     ['bolt','天井反击','终战进行到 75 秒，天井进入过载。击破弱点、诱导铁拳对撞或精准闪避，下一发命中首领的弹丸额外削去其 5% 最大生命，冷却 5 秒。'],

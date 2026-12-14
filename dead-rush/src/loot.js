@@ -86,8 +86,8 @@ export function applyCard(g, key) {
     else g.hero.hp=Math.min(100,g.hero.hp+20)
   }
   if (key==='burst') {
-    // Maintain elapsed time for a cast carried across the draft.
-    if(duration)g.skillLeft+=g.skillDuration-duration
+    // Extend the active window across a draft, never a committed dive.
+    if(duration&&!(g.tide&&g.tide.diving))g.skillLeft+=g.skillDuration-duration
     g.charge=100
   }
   if (key==='leech') g.hero.hp=Math.min(100,g.hero.hp+35)

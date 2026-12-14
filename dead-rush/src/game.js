@@ -5,9 +5,10 @@ import { startEncounter, advanceEncounter, primeReactor, recoilHit } from './enc
 import { Flow } from './flow.js'
 import { draw } from './random.js'
 import { Divinity,sealDepth } from './divine.js'
-import { SKILL_SECONDS, heroes } from './heroes.js'
+import { SKILL_SECONDS, heroes, victoryMedal } from './heroes.js'
 import { shotReach, skillReach, skillTarget, ringDepth, bossDepth } from './combat-range.js'
 import { championTick, companionVolley } from './champion-skills.js'
+import { newTide, traceStars, canDive, dive } from './star-tide.js'
 import { attack, profile } from './boss-patterns.js'
 import { advanceRoad, plan } from './route.js'
 import { Gates, centers } from './gates.js'
@@ -138,6 +139,7 @@ export class Game {
   setOperator(id,reset=false) {
     if(!reset&&this.skillLeft>0)this.flow.fire('close')
     this.operator=id
+    this.tide=id==='tide'?newTide():null
     this.flight=null
     this.nextCast=0
     this.skillLeft=this.pulseLock=0
@@ -642,10 +644,16 @@ export class Game {
     if (this.charge===100) this.fx.sound('ready')
   }
   unleash() {
-    if (this.divine.intro>0 || this.charge<100 || this.done || this.finishing || this.skillLeft>0 || this.picks.length) return
+    if (this.divine.intro>0 || this.done || this.finishing || this.picks.length) return
+    if (canDive(this)) {dive(this);return}
+    if (this.charge<100 || this.skillLeft>0) return
     this.skillLeft=this.skillDuration
     this.nextCast=0
     this.charge=0
+    if(this.tide){
+      this.tide.layers=0
+      this.tide.start=this.time
+    }
     this.hero.immune=Math.max(1.1,this.hero.immune)
     this.fx.activate(this.operator,this.hero.x)
     this.flow.fire('open')
@@ -819,7 +827,7 @@ export class Game {
       if(this.run&&this.run.final){
         this.flow.fire('end')
         this.run.won=true
-        this.medals|=16
+        this.medals|=victoryMedal
       }
       if(this.divine.id===5&&this.divine.prayer&&this.divine.prayer.deadline>this.time)activeQuest(this,5)
       if (this.gauntlet) this.splits.push(this.duelTime)
@@ -1091,6 +1099,7 @@ export class Game {
     this.gain(dt*(this.boss ? 5.5 : 1.5))
     if(this.run)this.run.focused=Math.max(0,this.run.focused-dt)
     if(fieldChapter(this)>=0)animateField(this,world)
+    if(this.tide)traceStars(this,dt)
     this.updateSkill(dt)
     this.flow.step(dt)
     this.divine.tick(this,dt)

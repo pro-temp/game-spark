@@ -180,6 +180,27 @@ function bank() {
     const deep=sin(sweep(t,36,282,8))+.73*sin(sweep(t,54,96,3))
     return (deep+lo*.51)*decay(t,2.3)+.37*(sin(t*193)+sin(t*197)+mid)*decay(t,2.8)
   },.43)
+  // Three glass notes trace the lanes. A slower, bending pair of voices
+  // announces the breach, leaving the low register for the impact.
+  sample('starlit',.53,.21,t=>{
+    const p=t*587.33
+    return (sin(p)+.45*sin(2.004*p)+.21*sin(3.02*p))*decay(t,7.8)
+  },.37)
+  sample('surgeTide',.92,.31,(t,lo,mid,hi)=>
+    (.62*lo+.87*mid+.29*hi+sin(88*t+59*t*t)*.32)*Math.min(1,10*t)*decay(t,3.6),.36)
+  sample('whaleSong',2.65,.47,(t,lo,mid)=>{
+    const p=sweep(t,289,-193,3.1)-17*t*t+.43*sin(4.1*t)
+    const call=sin(p)+.34*sin(p*2.003)+.15*sin(3*p)+.41*sin(1.498*p)
+    const crest=Math.sin(t*1.18)
+    return (call+.18*mid)*crest*crest+.5*(lo+sin(73*t))*decay(t,2.8)
+  },.47)
+  sample('plunge',.65,.38,(t,lo,mid,hi)=>
+    (sin(487*t-338*t*t)+lo+mid*.7+hi*.31)*t,.35)
+  sample('whaleFall',1.88,.63,(t,lo,mid,hi)=>{
+    const boom=sin(sweep(t,39,160,18))+.52*sin(sweep(t,58,87,11))
+    const spray=(mid+.65*hi)*(.36+.64*sin(2.3*t)**2)
+    return (1.46*boom+lo+spray)*decay(t,3.7)+.26*(sin(t*293.66)+sin(t*440)+spray)*decay(t,1.8)
+  },.46)
   sample('ascend',1.79,.51,(t,lo,mid,hi)=>{
     let value=(sin(sweep(t,64,361,20))+.42*lo+mid*.37)*decay(t,6.49)
     for(let j=0;j<5;j++) {
@@ -354,6 +375,7 @@ function bank() {
 const cooldown = {
   stoneCrack:.11,stoneRuin:.1,divineRuin:.1,
   thunder:.27,blackSun:.51,ascend:.42,soar:.43,
+  starlit:.05,surgeTide:.5,whaleSong:1,plunge:.5,whaleFall:.6,
   evade:.26,entrance:.41,whiteout:.5,breakIce:.4,reflect:.18,
   shot:.039, fury:.038, clang:.06, kill:.058, hit:.083, pop:.105, zap:.099, blast:.19,
   star:.2, prism:.16, storm:.13, void:.27, frost:.16, swarm:.16, saw:.16, solar:.16,
@@ -364,7 +386,8 @@ const chatter = new Set(['shot','fury','clang','kill','hit','pop','zap'])
 // Combat transients share a gain stage so they can dip under falling stone.
 // Telegraphs, hurt cues and the music stay on their own paths.
 const combat = new Set([...chatter,'blast','thunder','star','prism','storm','void','frost',
-  'swarm','saw','solar','roar','horde','soar','whiteout','breakIce','reflect','blackSun'])
+  'swarm','saw','solar','roar','horde','soar','whiteout','breakIce','reflect','blackSun',
+  'starlit','surgeTide','whaleSong','plunge','whaleFall'])
 const roots = [0,0,-4,-2, 0,0,-4,-5, 0,-2,-4,-2, 0,-4,-2,1]
 const bossRoots = [0,0,1,1, 0,-4,1,-2]
 const motif = [0,7,12,10, 0,7,15,14, 0,7,12,10, 5,3,1,-2]

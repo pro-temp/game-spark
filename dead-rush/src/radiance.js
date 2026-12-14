@@ -124,8 +124,9 @@ export class Radiance {
     geometry.setAttribute('origin',new T.InterleavedBufferAttribute(data,4,0))
     geometry.setAttribute('tip',new T.InterleavedBufferAttribute(data,4,4))
     geometry.setAttribute('tint',new T.InterleavedBufferAttribute(data,4,8))
+    this.turbulence=noiseMap()
     const material=new T.ShaderMaterial({
-      uniforms:{turbulence:{value:noiseMap()}},vertexShader,fragmentShader,
+      uniforms:{turbulence:{value:this.turbulence}},vertexShader,fragmentShader,
       transparent:true,depthWrite:false,blending:T.AdditiveBlending
     })
     this.mesh=new T.Mesh(geometry,material)

@@ -9,7 +9,7 @@ import { fieldRoute } from './battlefield.js'
 export const checkpointKey='dead-rush-expedition-1'
 const gameKeys=[
   'mode','operator','support','wave','cleared','run','picks','hero','level','charge','skillLeft','nextCast',
-  'flight','flightId','pulseLock','counterPending','deflectPending','reviveUsed','mount','redraws','medals',
+  'flight','flightId','tide','pulseLock','counterPending','deflectPending','reviveUsed','mount','redraws','medals',
   'completed','dodges','counterTime','arcTime','endlessPower','amp','haste','shields','shot','gunTime',
   'droneTime','score','kills','time','combo','comboTime','maxCombo','stage','overtime','threat','pace',
   'resistance','pattern','bossWave','scale','supplyHealth','interval','eliteChance','horde'

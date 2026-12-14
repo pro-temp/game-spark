@@ -37,8 +37,20 @@ export const heroes = {
     passive:'两道影分身每 4 轮齐射协同攻击',
     description:`黑日牵引并减速前方 ${skillReach} 米内的尸群，分身攻击频率翻倍。坍缩时额外削去范围内首领 8% 最大生命。`,
   },
+  tide: {
+    unlock:'final',bonus:50,name:'星澜',role:'星海领航者',icon:'fluke',color:'#6dffdb',
+    skill:'星海鲸落',short:'唤鲸',action:'唤鲸起潮，再按一次提前鲸落',
+    passive:'踏星引潮 · 走遍三道，掀起潮汐并回 8 能量',
+    description:`星鲸每半秒冲击前方 ${skillReach} 米。引潮改为强化鲸落，最多 3 层。开大 1.2 秒后再按可提前俯冲，到时自动俯冲。俯冲时无敌，额外削去首领 6% 至 12% 最大生命。`,
+  },
 }
 export const heroIds=Object.keys(heroes)
-export const champions=heroIds.filter(id=>heroes[id].unlock>0)
-export const canDeploy=(id,cleared)=>heroIds.includes(id) && heroes[id].unlock<=cleared
+export const champions=heroIds.filter(id=>heroes[id].unlock)
+export const victoryMedal=1<<4
+export function canDeploy(id,{cleared,victories,medals}) {
+  if(!heroIds.includes(id))return false
+  const goal=heroes[id].unlock
+  // The final duel and the last regular wave share the same wave number.
+  return goal==='final' ? victories>0 || (medals&victoryMedal)!==0 : cleared>=goal
+}
 export const SKILL_SECONDS=5
