@@ -226,7 +226,7 @@ export function draft(g,prefs) {
   }).join('')
   const hint=g.gauntlet ? '整备 6 秒，交战计时，战后回血 12' : g.wave===1 ? (touch?'拖动屏幕左右移动，自动开火':'按 A / D 或拖动鼠标左右移动，自动开火') :
     g.bossWave ? '红区命中前 0.48 秒内闪出可加速反击' : '按住方向移动，观察路面的红色预警'
-  $('draftTip').innerHTML=(touch?'点选一张强化卡':'点选卡牌或按 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>')+'　·　'+hint
+  $('draftHint').innerHTML=(touch?'点选一张强化卡':'点选卡牌或按 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>')+'　·　'+hint
 }
 function portrait(el,id,right) {
   const hero=heroes[id]
@@ -463,7 +463,7 @@ export function instruction() {
     ['aim','悬赏与支援','每章第 4 波选择战术支援，第 5 波可接悬赏。击破全部金标敌人得勋章、换牌、20 生命和 1 万分。最后一次永久选牌后，换牌转为 30 能量。'],
     ['rapid','精准闪避','命中前最后 0.48 秒从红区撤出，获得 15 能量和 2.5 秒反击，射速提高 35%。击中首领发光部位可制造破绽。'],
     ['bolt','天井反击','终战进行到 75 秒，天井进入过载。击破弱点、诱导铁拳对撞或精准闪避，下一发命中首领的弹丸额外削去其 5% 最大生命，冷却 5 秒。'],
-    ['skull','保存与无尽','章末整备和终战前可保存退出，下次从主页继续。终战胜利可带整套构筑进入第 25 波。直达无尽从零开局，分开计分。原六位首领连战在第 6 波后开放。']
+    ['skull','保存与无尽','突围和无尽每波结束自动保存。刷新后点「继续游戏」，从本波整备重来。终战胜利可带整套构筑进入第 25 波。直达无尽从零开局，分开计分。首领连战在第 6 波后开放。']
   ].map(([key,label,desc])=>'<div class="helpRow"><i>'+icon(key)+'</i><div><strong>'+label+'</strong><br>'+desc+'</div></div>').join('')
 }
 function goal(g,p,key){
@@ -554,7 +554,7 @@ export function result(g,best,prefs) {
   const f=g.flow
   const suggestion=g.downfall?lastStrike(g):nextPlan(g,prefs)
   const title=g.run.final?(g.downfall?'首领剩余生命 '+Math.ceil(100*g.boss.hp/g.boss.max)+'%':'终战 · '+rivals[g.run.finalist].name):
-    g.safePoint?'无尽 · 已守至第 '+g.cleared+' 波':g.route.sector.name
+    g.canSettle?'无尽 · 已守至第 '+g.cleared+' 波':g.route.sector.name
   const trial=g.downfall&&g.downfall.trial
   const badge=trial?enemyArt(trial.arena,trial.index):g.run.final?enemyArt(4,g.run.finalist):''
   const art=f.awake.record

@@ -153,8 +153,11 @@ export class Game {
     for (const m of this.targets) m.frozen=false
   }
   get safePoint(){
-    return !!(this.run&&this.picks.length&&!this.run.rolling&&this.run.kind!=='branch'&&
-      (this.run.final||this.wave>1&&this.run.leg===1))
+    return !!(this.run&&this.wave>1&&this.picks.length)
+  }
+  get canSettle(){
+    return this.mode==='endless'&&this.safePoint&&this.run.leg===1&&this.runClears>0&&
+      !this.run.rolling&&this.run.kind!=='branch'
   }
   get gauntlet() {
     return this.mode==='gauntlet'

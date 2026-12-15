@@ -156,7 +156,7 @@ function pathInfo(g,prefs) {
   if(omen)el('missionBrief').querySelector('button').onclick=()=>previewRival(g.run.finalist)
   el('saveRun').hidden=!g.safePoint
   const leave=el('draftHome')
-  const settle=endless && g.safePoint && g.runClears>0
+  const settle=g.canSettle
   const action=settle?'结算无尽并退出':'返回主页'
   leave.toggleAttribute('data-settle',settle)
   leave.setAttribute('aria-label',action)
@@ -335,13 +335,13 @@ function actions(g,reward){
     core:'两张配套激活分支，三张加专武和巨像印记可满配。',
     normal:lastSupply(g)?'最后一次选牌。剩余的每次换牌机会将转为 30 技能能量。':
       rolling?'本波已换牌，三张均来自未持有的新牌。':g.canRedraw?
-      '换牌后取消配套加权。'+(g.safePoint?'本波存档须在换牌前完成。':'每波限换一次。'):'已用完换牌次数，可通过悬赏补充。',
+      '换牌后取消配套加权，每波限换一次。':'已用完换牌次数，可通过悬赏补充。',
     rare:g.run.alternate?'本局仅此一次转流机会，选稀有牌即保留核心。':'现有两张配套已激活本系分支。请选择一张稀有牌。',
     branch:'保留全部普通牌。三条分支只能同时启用一条。',
     bounty:g.route.hunt?'已接取悬赏。再次点击可取消。':'悬赏可选，直接开始防守也能继续推进。',
     resupply:'本章异变持续 6 波。下章将更换战区与异变规则。'
   }
-  el('draftTip').textContent=tips[kind]||reward
+  el('draftHint').textContent=tips[kind]||reward
 }
 
 export function campaignDraft(g,prefs){

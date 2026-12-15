@@ -4,7 +4,7 @@ import { schools } from './schools.js'
 import { cards } from './loot.js'
 import { coreKeys } from './cores.js'
 import { weapons } from './arsenal.js'
-import { campaignLength, ordinaryCards } from './campaign.js'
+import { campaignLength, chapterWaves, validOffer } from './campaign.js'
 import { fieldRoute } from './battlefield.js'
 
 export const checkpointKey='dead-rush-expedition-1'
@@ -22,10 +22,10 @@ const equipment=['bag','cool','lock','autoLock']
 // A safe point is after the wave reward and before opening the next wave.
 // Keep the hand itself, plus the independent random streams *after* that draw.
 // Objects tied to one battlefield (including spatial hash links) never load
-// into a different chapter. Ongoing powers keep their own clocks and targets.
+// into a different wave. Ongoing powers keep their own clocks and targets.
 export function checkpoint(g){
-  if(!g.safePoint)throw Error('请在章节整备时保存')
-  const data={version:1,game:read(g,gameKeys),build:[...g.build],side:g.route.side,
+  if(!g.safePoint)throw Error('请在波次整备时保存')
+  const data={version:1,game:read(g,gameKeys),build:[...g.build],side:g.route.side,hunt:g.route.hunt,
     flow:read(g.flow,flowKeys),armory:read(g.armory,equipment),cores:g.cores,divine:g.divine}
   return JSON.stringify(data,(key,value)=>{
     if(key==='next'&&typeof value==='object')return undefined
@@ -55,14 +55,11 @@ export function parseCheckpoint(raw){
     cores.slots.some(m=>m&&(!coreKeys.includes(m.type)||m.hp<=0||m.hp>m.max))||
     !Number.isInteger(divine.id)||divine.id< -1||divine.id>=6||
     !['completed','sightings','discoveries','bag'].every(k=>Array.isArray(r[k]))||!r.awards)return null
+  if(g.mode==='story'&&(g.wave>campaignLength||r.won))return null
+  if(r.leg!==(g.wave-1)%chapterWaves+1||!validOffer(g,flow,build))return null
   if(r.final){
-    if(g.mode!=='story'||g.wave!==campaignLength||r.arena!==4||r.kind!=='final'||g.picks[0]!=='advance')return null
-  }else{
-    if(r.leg!==1||r.arena===4||g.wave%6!==1||g.picks.length!==3)return null
-    if(g.wave>campaignLength){
-      if(g.mode!=='endless'||r.kind!=='resupply'||!validSet(g.picks,['stack','aid','fuel']))return null
-    }else if(r.kind!=='normal'||!validSet(g.picks,ordinaryCards))return null
-  }
+    if(g.mode!=='story'||g.wave!==campaignLength||r.arena!==4)return null
+  }else if(r.arena===4)return null
   return data
 }
 
@@ -75,6 +72,7 @@ export function restore(g,data){
   g.route=fieldRoute(g)
   g.run.field=field
   g.route.side=data.side
+  g.route.hunt=data.hunt===true
   g.length=g.route.length
   g.flow.equip(flow.id,flow.path)
   Object.assign(g.flow,read(flow,flowKeys))

@@ -939,6 +939,9 @@ h1{font-size:2.38em;letter-spacing:.06em;margin:.085em 0 .5em;transform:skew(-7d
 #draft.campaign #hunt{max-width:39em}
 #draft.campaign #redraw{min-height:2.86em;flex-direction:row}
 #draft.campaign #draftTip{grid-area:tip;text-align:center;color:#b6c9d3;font-size:.83em;line-height:1.56;letter-spacing:.022em;font-weight:550}
+#saveStatus:not(:empty){color:#97f5dc;font-weight:750;white-space:nowrap}
+#saveStatus:not(:empty)::after{content:' · ';padding:0 .32em;color:#83969c}
+#saveStatus[data-failed]{color:#ffb575;white-space:normal}
 #pivotPreview,#buildPreview{width:min(50em,95vw);max-height:94vh;overflow-y:auto;overscroll-behavior:contain;margin:auto;padding:1.65em;background:linear-gradient(128deg,#142532,#0a121b 74%);border:1px solid #b3d7e45d;border-top:3px solid #e3b2ff;box-shadow:0 1em 4em #000a;color:#ecf3ef;font-size:inherit}
 #pivotPreview::backdrop,#buildPreview::backdrop{background:#02070cdb}
 #buildPreview{width:min(58em,95vw);padding:0;border-top-color:var(--ink);font-size:max(12px,1em)}

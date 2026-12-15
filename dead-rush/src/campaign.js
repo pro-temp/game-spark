@@ -110,30 +110,63 @@ function normal(g,seen=[]) {
   }
   return Array.from({length:3},()=>take(r,result))
 }
+const fixedOffers={
+  final:['advance'],forge:['quick','heavy'],aid:['aid','focus'],support:['first','second'],
+  resupply:['stack','aid','fuel'],bounty:['advance'],encounter:['advance'],advance:['advance'],
+  branch:['ab','ac','bc']
+}
+function offerKind(g){
+  const r=g.run
+  if(r.final)return 'final'
+  if(g.wave===1)return 'core'
+  if(supplyWaves.includes(g.wave))return 'normal'
+  if(g.wave===8)return 'rare'
+  if(g.wave===14)return 'forge'
+  if(g.wave===20&&g.mode==='story')return 'aid'
+  if(r.leg===4)return 'support'
+  if(g.wave>campaignLength&&r.leg===1)return 'resupply'
+  return r.leg===5?'bounty':r.leg===3||r.leg===6?'encounter':'advance'
+}
+// Check a saved hand against the same wave rules without drawing cards again.
+export function validOffer(g,flow,build){
+  const {kind,alternate}=g.run
+  const expected=offerKind(g)
+  if(kind==='branch'){
+    const plan=schools[flow.id]
+    if(expected!=='normal'||!plan.branches.length||!plan.combo.every(k=>build.includes(k)))return false
+  }else if(kind!==expected)return false
+  if(alternate){
+    if(kind!=='rare')return false
+    const pair=routeFor(...build)
+    if(!pair||alternate.id!==pair.id||alternate.path!==pair.path)return false
+  }
+  const hand=g.picks
+  if(kind==='normal'||kind==='rare'){
+    const pool=kind==='normal'?ordinaryCards:rare
+    return hand.length===3&&new Set(hand).size===3&&hand.every(k=>pool.includes(k)&&!build.includes(k))
+  }
+  const options=fixedOffers[kind]
+  return hand.length===options.length&&hand.every((k,i)=>k===options[i])
+}
 export function campaignOffer(g,discard=[]) {
   const r=g.run
-  const set=(kind,picks)=>{r.kind=kind;return picks}
   if(discard.length){r.rolling=true;return normal(g,discard)}
   r.rolling=false
   r.alternate=null
   r.shown=false
-  if(r.final)return set('final',['advance'])
-  if(g.wave===1){
+  r.kind=offerKind(g)
+  if(r.kind==='core'){
     const groups=families.slice()
-    return set('core',Array.from({length:3},()=>take(r,take(r,groups).slice(1))))
+    return Array.from({length:3},()=>take(r,take(r,groups).slice(1)))
   }
-  if(supplyWaves.includes(g.wave))return set('normal',normal(g))
-  if(g.wave===8){
+  if(r.kind==='normal')return normal(g)
+  if(r.kind==='rare'){
     const pair=routeFor(...g.build)
     if(pair.id!==g.flow.id)r.alternate=pair
     const pool=[...rare]
-    return set('rare',Array.from({length:3},()=>take(r,pool)))
+    return Array.from({length:3},()=>take(r,pool))
   }
-  if(g.wave===14)return set('forge',['quick','heavy'])
-  if(g.wave===20 && g.mode==='story')return set('aid',['aid','focus'])
-  if(r.leg===4)return set('support',['first','second'])
-  if(g.wave>campaignLength && r.leg===1)return set('resupply',['stack','aid','fuel'])
-  return set(r.leg===5?'bounty':r.leg===3||r.leg===6?'encounter':'advance',['advance'])
+  return fixedOffers[r.kind].slice()
 }
 function notePair(g){
   const r=g.run
@@ -158,7 +191,7 @@ export function decide(g,key) {
         g.flow.path=routeFor(a,b).path
       } else if(stage===3 && p.branches.length && matchChoice(g,key)){
         r.kind='branch'
-        g.picks=['ab','ac','bc']
+        g.picks=fixedOffers.branch.slice()
         return false
       }
       break
