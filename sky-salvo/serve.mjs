@@ -2,8 +2,10 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 
 // Only the built game is exposed. Each request sees the most recent build.
-const file = new URL('index.html', import.meta.url)
-const port = 8788
+const dev = process.argv.includes('--dev')
+const entry = dev ? 'dev.html' : 'index.html'
+const file = new URL(entry, import.meta.url)
+const port = dev ? 8789 : 8788
 const host = '127.0.0.1'
 const server = createServer(async (req, res) => {
   const path = req.url.split('?')[0]
@@ -11,7 +13,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(405, { Allow: 'GET, HEAD' }).end()
     return
   }
-  if (path !== '/' && path !== '/index.html') {
+  if (path !== '/' && path !== '/' + entry) {
     res.writeHead(404).end()
     return
   }
@@ -24,7 +26,7 @@ const server = createServer(async (req, res) => {
     })
     res.end(req.method === 'GET' ? body : undefined)
   } catch (error) {
-    console.error('请先执行 npm run build', error.message)
+    console.error(dev ? '请先执行 npm run build:dev' : '请先执行 npm run build', error.message)
     res.writeHead(500).end()
   }
 })

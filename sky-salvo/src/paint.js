@@ -1,5 +1,5 @@
 import { gateTypes } from './content.js'
-import { gateLabel } from './flight.js'
+import { gateLabel } from './aim.js'
 
 export const TAU=Math.PI*2
 export const font='"Arial Black","Microsoft YaHei","PingFang SC",system-ui,sans-serif'
@@ -181,6 +181,9 @@ const palettes={
   echo:['#631087','#e569ff','#a42ade'],
   drill:['#064f72','#0ce6d4','#008caa'],
   blaze:['#981937','#ff8123','#f32e24'],
+  petal:['#8c2667','#ff92c2','#df4380'],
+  magma:['#7b213a','#ff5c2f','#9e2e2a'],
+  lunar:['#271d83','#75cfff','#7452dd'],
   warp:['#341989','#987bff','#5026d9']
 }
 export function makeGate(gate) {
@@ -194,6 +197,23 @@ export function makeGate(gate) {
   const w=47
   const edge=gradient(c,-hh,hh,'#fffbc7',bright,low,bright)
   const glass=gradient(c,-hh,hh,bright,base,low,base,bright)
+  if (gate.type==='petal') {
+    for (let i=0;i<8;i++) {
+      const a=TAU*i/8
+      c.save()
+      c.translate(Math.cos(a)*44,Math.sin(a)*hh)
+      c.rotate(a)
+      oval(c,7,0,21,11,gradient(c,-11,11,'#fff7f7','#ff9fd9','#d53187'),dark,3)
+      c.restore()
+    }
+  }
+  if (gate.type==='lunar') {
+    star(c,0,0,68,8,bright,Math.PI/4,.37,dark,3)
+    oval(c,0,0,61,hh+19,null,edge,4)
+  }
+  if (gate.type==='magma') {
+    for(const dir of [-1,1])star(c,dir*43,-hh*.55,28,6,gradient(c,-hh,0,'#ffe084','#fe302d'),0,.54,dark,3)
+  }
   if (gate.type==='warp') {
     oval(c,0,0,52,hh,glass,dark,7)
     oval(c,0,0,52,hh,null,edge,5)

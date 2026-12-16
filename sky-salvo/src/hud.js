@@ -1,6 +1,8 @@
-import { ammo, teams, perks, clamp } from './content.js'
-import { cooldown } from './battle.js'
-import { countFor, gateLabel } from './flight.js'
+import { ammo, teams, clamp, regularCount, ammoTier } from './content.js'
+import { cooldown, guns, loadout, splitCount, types } from './armory.js'
+import { cards } from './cards.js'
+import { gateLabel } from './aim.js'
+import { mountBadge } from './turrets.js'
 import { icon, drawIcons } from './icons.js'
 
 export const el = id => document.getElementById(id)
@@ -20,6 +22,10 @@ const plate = (art,side) => `
 export class Hud {
   constructor(art) {
     this.art=art
+    if (import.meta.DEV) {
+      document.title+=' · 开发版'
+      el('turn').insertAdjacentHTML('beforeend','<button id="change-range" hidden title="重置并切换试射场">换图<i data-icon="arrow"></i></button>')
+    }
     drawIcons(el('hud'))
     this.status=[el('left'),el('right')].map((node,i)=>{
       node.innerHTML=plate(art,i)
@@ -36,7 +42,7 @@ export class Hud {
     this.tipTime=0
     this.instruct=false
     el('rack').innerHTML=ammo.map((a,i)=>`
-      <button class="ammo" data-ammo="${i}" aria-label="${a.name}" title="${a.name} · ${a.info} (${i+1})">
+      <button class="ammo tier${ammoTier(i)}" data-ammo="${i}" aria-label="${a.name}" title="${a.name} · ${a.info} (${Math.min(i+1,6)})">
         <img src="${art['icon'+a.icon].src}" alt=""><b>${a.name}</b><span></span>
       </button>`).join('')
     this.buttons=Array.from(el('rack').children)
@@ -54,7 +60,7 @@ export class Hud {
       s.rank.textContent=rank
       s.rank.setAttribute('aria-label',rank+' 级城堡')
     })
-    this.status[1].name.textContent=g.mode==='range' ? '训练堡' : g.level.boss ? '赤尾王堡' : teams[1]
+    this.status[1].name.textContent=import.meta.DEV && g.mode==='range' ? '训练堡' : g.level.boss ? '赤尾王堡' : teams[1]
     this.speed(settings)
     this.sync()
     if (!this.instruct) this.tip(g.level.hint,5)
@@ -67,7 +73,7 @@ export class Hud {
   }
 
   teach() {
-    el('tip').innerHTML=this.instruct ? icon('hand')+'拖动小地图侦察，点门瞄准' : ''
+    el('tip').innerHTML=this.instruct ? icon('hand')+'直接发射双联炮，或点「选强化」配装' : ''
   }
 
   tip(message,duration=2.8) {
@@ -103,52 +109,90 @@ export class Hud {
 
   sync() {
     const g=this.game
+    if(!g.quickStart)this.instruct=false
     const actor=g.mode==='duel' ? g.team : g.players[0]
     const red=g.side===1
     const who=g.mode==='duel' ? teams[g.side] : red ? '敌方' : '我方'
-    el('turn').firstElementChild.innerHTML=g.mode==='range' ? '第 '+g.round+' 轮' :
+    el('turn').firstElementChild.innerHTML=import.meta.DEV && g.mode==='range' ? '第 '+g.round+' 轮' :
       who+'回合 <small>· 第 '+g.round+' 轮</small>'
-    el('change-range').hidden=g.mode!=='range'
-    el('change-range').disabled=!g.actionable
+    if (import.meta.DEV) {
+      el('change-range').hidden=g.mode!=='range'
+      el('change-range').disabled=!g.actionable
+    }
     el('turn').classList.toggle('enemy',red)
     el('wind').hidden=g.wind===0
-    if (g.wind) el('wind').lastElementChild.textContent='风力 '+Math.abs(g.wind)+(g.wind>0?' →':' ←')
-    el('buffs').innerHTML=actor.perks.slice(-6).map(n=>'<img src="'+this.art['icon'+perks[n].icon].src+'" alt="'+perks[n].name+'">').join('')
+    if (g.wind) el('wind').lastElementChild.textContent='风力 '+Math.abs(g.wind)+(g.wind>0?' →':' ←')+(g.team.mods.H07?(g.wind>0?' · 下轮 ←':' · 下轮 →'):'')
+    const active=Object.keys(actor.mods)
+    el('buffs').innerHTML=active.slice(-6).map(id=>'<img src="'+this.art['icon'+cards[id].icon].src+'" alt="'+cards[id].name+'" title="'+cards[id].name+'">').join('')
+    const gun=guns[g.team.gun]
+    const mount=el('mount')
+    mount.firstElementChild.src=mountBadge(gun.id)
+    mount.querySelector('span').innerHTML='<small>'+types[gun.mount]+' · '+gun.mount+' 炮</small>'+gun.name
+    mount.dataset.tier=gun.tier
+    mount.classList.toggle('special',g.team.hand.length===4&&!gun.tier)
+    mount.title=gun.info
+    mount.disabled=!g.canEquip
+    el('outfit').hidden=!g.actionable
+    const manual=g.team.manual&&gun.mount>1
+    el('pace').textContent=manual?'逐炮 ⇄':'连开 ⇄'
+    el('pace').hidden=gun.mount===1
+    el('pace').setAttribute('aria-pressed',String(manual))
+    el('pace').title=manual?'切换为自动连开':'每一炮单独瞄准'
+    el('bonus').classList.toggle('fresh',g.quickStart)
+    el('bonus').textContent=g.quickStart?'选强化':'强化 '+active.length
+    if(import.meta.DEV&&g.mode==='range'){
+      el('bonus').textContent='配装'
+      el('bonus').disabled=!!g.salvo
+    }else el('bonus').disabled=false
     el('hud').classList.toggle('busy',!g.actionable)
     el('world').classList.toggle('busy',!g.actionable)
     el('fire').disabled=!g.actionable
-    el('fire').querySelector('b').textContent=g.actionable ? '发射' : g.computer ? '敌方' : '齐射'
+    el('fire').querySelector('b').textContent=g.actionable ? manual?'第 '+(g.salvo?g.salvo.fired+1:1)+' 炮':gun.mount===1?'重击':g.salvo?'连开':'发射' : g.computer ? '敌方' : '齐射'
     el('atlas').disabled=!['aim','cpu'].includes(g.phase)
     for (const node of document.querySelectorAll('#sight button, #sight input, [data-pan]')) node.disabled=!g.actionable
     this.health()
     this.updateAim()
+    el('salvo-stage').textContent=''
+    this.beat=0
+    this.pulse=0
+    el('feedback').classList.remove('pulse')
+    el('feedback').classList.toggle('settled',g.phase==='settle'||g.phase==='collapse')
     if (g.phase==='flight') {
       this.clearHint()
       el('feedback').innerHTML='<b></b> 发<span></span>'
     } else if (g.phase==='settle' || g.phase==='collapse') {
       const s=g.last
-      el('feedback').innerHTML=s.hits>0 ?
-        '<b>'+s.hits+'</b> 命中　<strong>'+s.damage+' 伤害</strong>' :
-        s.rockHits ? '击碎岩石！' : '未命中'
+      const terrain=[s.mined?'清岩 '+s.mined:'',s.gems?'引爆 '+s.gems+' 颗火晶':'',s.islands?'坠岛 '+s.islands:''].filter(Boolean)
+      el('salvo-stage').textContent=s.hits?
+        gun.name+'  '+s.parts.filter(p=>p.total).map(p=>p.damage).join(' ＋ '):terrain.join(' · ')
+      el('feedback').innerHTML='<b>'+s.total+'</b> 发 · '+s.hits+' 命中'+
+        (s.hits?' <strong>'+(s.shield?'削盾 '+s.shield+'　':'')+'伤城 '+s.loss+'</strong>':'')
     } else {
       el('feedback').textContent=''
+      if(g.phase==='cpu')el('salvo-stage').textContent='敌方 · '+gun.name+' × '+ammo[g.team.aim.ammo].name
+      if(g.actionable&&g.salvo)this.tip('还剩 '+(gun.mount-g.salvo.fired)+' 炮，可调整高度和射程',5)
     }
   }
 
   updateAim() {
     const g=this.game
     const actor=g.mode==='duel' ? g.team : g.players[0]
+    if(!g.actionable)return
     const {aim}=actor
+    const rare=actor.rare
+    el('rack').classList.toggle('six',rare>=regularCount)
     this.buttons.forEach((btn,i)=>{
-      const cd=cooldown(actor,i)
+      btn.hidden=i>=regularCount&&i!==rare
       const on=aim.ammo===i
       btn.classList.toggle('on',on)
-      btn.classList.toggle('cool',cd>0)
       btn.setAttribute('aria-pressed',String(on))
-      btn.disabled=!g.actionable
-      if (i===2) btn.title='流星弹 · 每颗分裂成 '+actor.stars+' 颗 (3)'
-      const seeds=countFor(actor,g.mode,i)
-      text(btn.lastElementChild,cd ? cd+' 轮' : '×'+seeds)
+      if(btn.hidden)return
+      const cd=g.salvo?0:cooldown(actor,i)
+      btn.classList.toggle('cool',cd>0)
+      btn.disabled=!g.canEquip
+      if (i===2) btn.title='流星弹 · 每颗分裂成 '+splitCount(actor,i)+' 颗 (3)'
+      const seeds=g.salvo?g.salvo.load.counts.slice(g.salvo.fired).reduce((a,b)=>a+b,0)*(g.salvo.gun===30?3:1):loadout(g,i).total
+      text(btn.lastElementChild,g.salvo&&!on?'锁定':cd ? cd+' 轮' : '×'+seeds)
     })
     for (const {key,input,output} of this.ranges) {
       input.value=aim[key]
@@ -156,14 +200,9 @@ export class Hud {
       const fill=100*(aim[key]-Number(input.min))/(Number(input.max)-Number(input.min))
       input.style.setProperty('--percent',clamp(fill,0,100)+'%')
     }
-    if (!g.actionable) {
-      text(el('forecast'),g.computer ? '敌方 · '+ammo[g.team.aim.ammo].name : '弹丸飞行中')
-      if (g.phase==='settle' || g.phase==='collapse') text(el('forecast'),'本轮 '+g.last.total+' 发')
-      return
-    }
-    const {route,count,body}=g.guide
-    const combo=route.length>3 ? route.length+' 连穿' : route.map(gateLabel).join(' › ')
-    const prefix=body && body.side<0 ? '撞岩前' : '预计'
+    const {route,count,body,combo:chain}=g.guide
+    const combo=route.length>2 ? chain+' 连穿' : route.map(gateLabel).join(' › ')
+    const prefix=body && body.side<0 ? '撞岩前' : actor.manual?'本炮约':'预计'
     el('forecast').innerHTML=(combo ? '<small>'+combo+'</small>' : '')+prefix+' <b>'+count+'</b> 发'
   }
 
@@ -175,8 +214,18 @@ export class Hud {
     }
     const g=this.game
     if (g.phase==='flight') {
-      const stats=g.salvo.stats
+      const {stats,launched,load,ending}=g.salvo
+      const progress=stats.parts.map((part,i)=>part.hits?'✓ ':i<launched?'● ':'○ ').join('')
+      const stage=ending==='whale'?'潮鲸归涌':ending==='eclipse'?'日蚀终钟':g.salvo.rewound?'时砂 · 回溯':
+        (launched?progress:'蓄力')+'  '+guns[load.gun].name+' · '+ammo[load.kind].name
+      text(el('salvo-stage'),stage)
       const feedback=el('feedback')
+      if(g.salvo.beat>this.beat){
+        this.beat=g.salvo.beat
+        this.pulse=.17
+      }
+      this.pulse=Math.max(0,this.pulse-dt)
+      feedback.classList.toggle('pulse',this.pulse>0)
       text(feedback.firstElementChild,String(stats.total))
       const combo=stats.combo>1 ? ' · '+stats.combo+' 连穿' : ''
       const effect=stats.route.length ? gateLabel(stats.route[stats.route.length-1]) : '齐射'

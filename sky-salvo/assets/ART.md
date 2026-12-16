@@ -115,3 +115,84 @@ Use case: stylized-concept. Transparent 2:1 game sprite sheet, exactly two separ
 ```text
 Use case: stylized-concept. Original transparent PNG 2:1 double game sprite sheet. Create a final dramatic upgrade from these two game castles, fantastical high fantasy GOD TIER twin celestial palaces overbrimming with soaring spires. Keep them separate, same proportions, identical straight-on front view and a flat horizontal base, no perspective. Centered behind EACH palace a huge golden winged sun disk with many long golden rays adorned with colored gemstones frames a massive floating brilliant diamond crystal as big as the front gate, with little spire towers flanking it. Make the sun and shining crystal the centerpiece of the UPPER half over the clustered towers. Left a heavenly ivory and luminous sapphire BLUE colored castle with brilliant electric cyan crystal and sacred angelic WHITE feather wings and gold paw emblem above the monumental cathedral door. Right a dark obsidian-black palace with scarlet crimson roofs, black and scarlet wing ornaments and gigantic fiery red ruby crystal, shining red diamond motif. Gleaming luxurious gold decoration on every tower. Keep lower open terraces at the INNER sides (toward the gap between sprites) at the height of the crenelations. Same gorgeous glossy hand painted chunky cute fantasy adventure game style, bold iconic readable shapes, thick very dark outlines, bright glints, vivid colors. Do not let the castles touch. Keep entirely inside their halves, no cropping, generous transparent vertical gap between sprites. No floating decorations beyond the castle, no shadows outside, no ground, no halos outside frame, no people, no flags, no background, no writing.
 ```
+
+## 万弹齐鸣新增美术
+
+本次新增 11 份内置 ImageGen 原画。以下为成图提示词集，前三张横屏海景、潮鲸、不死鸟和奇迹弹按成图规格整理。新海景分别使用横屏和竖屏原图。三组岸台与岩柱的透明轮廓参与碰撞。
+
+[稀有演出](../src/spectacle.js) 根据实际发射、穿门和命中事件选择姿态，实时绘制水滴、星光、折返、漩涡、雷电和时针。[普通特效](../src/effects.js) 逐帧播放爆炸。构建只在图集留白处切开，项目之外的原始 PNG 无需随游戏分发。
+
+### 绯樱列岛 · [blossom.webp](blossom.webp)
+
+```text
+Use case: stylized-concept. A full bleed wide 16:9 premium Japanese animation hand-painted fantasy mobile sidescroller BACKGROUND. Upper 65% calm open sky with soft luminous clouds at the edges. Low distant islands, glinting reflections in a sea occupying the bottom 18%, dramatic atmospheric depth, clean silhouettes and vivid colors. Keep the center portrait-friendly. No near foreground terrain, no characters, no UI or text. A blossom archipelago at sunrise, clear cyan-teal sky fading into luminous peach at the horizon, distant cherry trees, tiny elegant Japanese pagodas, and islands amid the turquoise sea.
+```
+
+### 熔星裂海 · [caldera.webp](caldera.webp)
+
+```text
+Use case: stylized-concept. A full bleed wide 16:9 premium Japanese animation hand-painted fantasy mobile sidescroller BACKGROUND. Upper 65% calm open sky with soft luminous clouds at the edges. Low distant islands, glinting reflections in a sea occupying the bottom 18%, dramatic atmospheric depth, clean silhouettes and vivid colors. Keep the center portrait-friendly. No near foreground terrain, no characters, no UI or text. Indigo twilight fading into blazing crimson in the distance. An archipelago of distant basalt islands and majestic volcanoes with glowing lava, a few sparks and a calm reflective ocean.
+```
+
+### 星环遗迹 · [orbit.webp](orbit.webp)
+
+```text
+Use case: stylized-concept. A full bleed wide 16:9 premium Japanese animation hand-painted fantasy mobile sidescroller BACKGROUND. Upper 65% calm open sky with soft luminous clouds at the edges. Low distant islands, glinting reflections in a sea occupying the bottom 18%, dramatic atmospheric depth, clean silhouettes and vivid colors. Keep the center portrait-friendly. No near foreground terrain, no characters, no UI or text. A midnight blue and purple starry ocean, luminous moon with giant rings, ancient Greek ruins floating above distant islands, ethereal blue and gold light.
+```
+
+### 竖屏远星航线 · [farskies.webp](farskies.webp)
+
+```text
+Use case: stylized-concept. WIDE TRIPTYCH. EXACTLY THREE equally wide portrait paintings side by side filling the entire landscape 1536x1024 canvas 3:2. Hard cuts at 1/3 and 2/3, no borders, no panel gaps, no margins. Each of the THREE TALL smartphone background panoramas is a polished 2D side-scrolling fantasy adventure anime game scene. Rich nuanced luminous Japanese animation background painting, incredibly beautiful dreamy atmospheric depth, stylized forms, tiny magical details. All three are over the sea. Composition in EVERY panel: vast calm gradient sky occupying upper 62%, sparse high cloud wisps. Distant land and island silhouettes low in the image occupying 62% to 80%, glimmering open sea in bottom 20%. No foreground objects. No close-up elements. No HUD, no text, no lettering, no game platforms, no characters, no weapons, no frames.
+LEFT THIRD: a dreamy cherry blossom archipelago at sunrise, soaring open light teal and cyan sky becoming peachy pink at dawn, beautiful soft sunlit clouds, pink flowering forests below, tiny elegant pagodas, torii, hazy distant snow-capped conical mountain, sparkling turquoise sea.
+MIDDLE THIRD: high fantasy volcanic archipelago at dusk, deep rich purple indigo sky fading to molten crimson and luminous amber, imposing distant volcanic island with glowing lava flowing down the sides towards a dark blue sea with reflected fiery glints, firefly-sized embers. Upper sky is clear, very little smoke.
+RIGHT THIRD: celestial floating ruins against a deep ultramarine night sky with lavender nebulae and stars, one spectacular luminous white crescent moon slightly above center, giant arcing pale golden planetary ring, floating ancient Greek ruins on distant islands low in the image, a glimmering deep blue sea below.
+All three are different scenes from the same game, same layout and horizon height. Full bleed, aspect ratio landscape 3:2 split into three equal tall vertical images with no gaps.
+```
+
+### 三组岸台与岩柱 · [frontiers.webp](frontiers.webp)
+
+```text
+Use case: stylized-concept. Transparent 2D side-scrolling fantasy game TERRAIN SPRITE ATLAS in a wide 1536x1024 image, 3 horizontal shelves of identical height. No background. Transparent empty gaps between every sprite. In EACH shelf: Left half contains ONE wide, square-ish coastal cliff platform with a flat horizontal grassy top large enough for a tower, flat cut bottom and vertical layered sides. To its right TWO separate skinny tall crags like tall sea stacks, both very narrow about 1/3 as wide as tall, with flat bases and decorated rocky tops. All three assets in the row must be nearly as tall as their shelf. TOTAL 9 objects: exactly three cliffs (one wide and two skinny) in each of three rows. Different biome each row. TOP ROW: pink cherry trees and blossoms on emerald moss over warm, sunlit coral sandstone. MIDDLE ROW: charcoal black basalt with fiery orange and yellow molten lava flowing in cracks and clusters of red crystal. BOTTOM ROW: lilac violet blue magical crystals with glimmering golden seams and mint grass on moon rocks. Beautiful high-detail polished cel shaded fantasy adventure game, chunky facets, colorful dramatic highlights and confident dark outline, adorable fairytale style. Front view, side-scroller flat, no perspective, NO words, NO HUD, NO characters, NO structures, no background, no grid, NO text. Each object fully visible with transparent margin around the object, consistent spacing and padding between rows.
+```
+
+### 潮鲸四姿 · [tidewhale.webp](tidewhale.webp)
+
+```text
+Use case: stylized-concept. A transparent 1536 x 1024 game animation sprite atlas, regular 2 by 2 grid of four separate poses of the SAME beautiful celestial fantasy humpback whale heading RIGHT. Deep indigo and sapphire back with star pattern, bright white belly, gold arabesques and ornate golden markings, long luminous turquoise fins. Upper left breaching diagonally up and to the right. Upper right gliding level. Lower left diving head down toward the right. Lower right arching body with curved tail lifted for a tail slap. Dynamic polished Japanese anime game art. Full silhouette in each cell including fins and tail, leave transparent gutters, no ocean, no scenery, no UI, no text, true alpha cutout.
+```
+
+### 不死鸟四姿 · [firebird.webp](firebird.webp)
+
+```text
+Use case: stylized-concept. 1536 x 1024 transparent sprite atlas, two columns by two rows. Four animation frames of one original beautiful fiery golden phoenix, flying to the RIGHT in side view. Same bright fiery orange plumage, elegant golden head and long trailing ribbon-like flame tail. Wings swept high, horizontal, downstroke, and swept back folded in a dive. Polished cel-shaded Japanese action game art, sharp highlights and clear warm red contours. Keep each complete bird separate, no scenery, no text, no other subjects, real transparent background.
+```
+
+### 六种奇迹弹 · [marvels.webp](marvels.webp)
+
+```text
+Use case: stylized-concept. Landscape 1536 x 1024 transparent item sprite atlas of SIX different fantasy mobile game icons in a 3-column 2-row grid. Top row, a luminous faceted blue ice crystal, a purple thunder cloud with golden lightning, and a gold and orange phoenix. Bottom row, a violet swirling black hole, a rainbow six-pointed shooting star, and a celestial blue whale with gold markings and water. Bright polished anime fantasy art with confident dark outlines, strong silhouettes legible at small size and glossy highlights. One complete object centered in each cell with transparent gutters. No panels, typography, UI, stickers or borders.
+```
+
+### 六门稀有炮纹章 · [regalia.webp](regalia.webp)
+
+```text
+Use case: stylized-concept. A 3:2 landscape 1536 x 1024 true transparent PNG sprite atlas of SIX original, separate magical fantasy 2D action game effect sprites. Precise REGULAR GRID three evenly spaced columns by two rows of perfect square cells. EXACTLY SIX items, one fully inside each square, aligned at cell centers. Leave 6% transparent padding around each one and transparent gutters between all. NO background, NO letters, no digits, no words, no interface, NO frames, no lines between the six. Polished anime game illustration cel shaded with jewel-like enamel highlights, luminous rim light, rich royal colors and luminous magical particles, crisp bold contours, coherent and highly readable. Very beautiful detailed fairy tale action game for cute flying cat captains.
+TOP LEFT: a royal golden heavenly crown with a large glowing star-shaped RED ruby, gilded filigree, tiny wing ornaments on both sides pointing upward, glowing light bursting out from inside. TOP CENTER: one beautiful pearl silver crescent moon crossed by curling translucent sea-blue tidal waves at its base and tiny stars around, glowing turquoise ornaments. TOP RIGHT: an elegant fantastic multicolored rainbow crystal faceted diamond in the center with two outstretched white feathered angel wings and golden sapphire details.
+BOTTOM LEFT: a powerful dramatic BLACK SUN total solar eclipse, perfect black circle with a corona of detailed curved golden orange fire tongues and ruby plasma flares whirling into a ring, luminous rim, bright starburst on one side. BOTTOM CENTER: a magical circular ornate antique gold chronometer face with violet starry sky as dial, gold tick marks and dots around the perimeter, turquoise gems and golden gears on the outer edge, FRONT VIEW looking straight on. NO hands, NO numbers, NO Roman numerals. BOTTOM RIGHT: a bright gold cat paw print insignia with four oval gold toebeans and purple faceted gem paw pad, radiant purple and gold starry flares, no lettering, no cat body.
+No shadow on the floor, no black background, each is a real alpha silhouette. Every asset must have a clear gap from the others, all six fit completely within the canvas.
+```
+
+### 爆炸六帧 · [bursts.webp](bursts.webp)
+
+```text
+Use case: stylized-concept. TRUE TRANSPARENT game VFX sprite sheet, landscape 1536 by 1024. SIX HAND-PAINTED TRANSPARENT animation keyframes of a single cheerful magical fantasy game starburst explosion, in a perfect 3 columns × 2 rows grid. Each round effect is centered within one equal 512 x 512 cell. All particles must fit completely inside their cells, 8 percent transparent margin, strong clear gutters. No boxes, no background, NO CHARACTERS, no faces, no lettering, no numbers or text. Premium polished Japanese 2D anime game animation, energetic soft-edged luminous cel-shaded effects, dimensional puffy curls of fiery anime smoke sharply lit by a hot glowing core from within. Rich gold and bright vermilion orange with burgundy shadow outlines, white-hot center, tiny rising star sparks and orange streaks shooting out radially. Irregular whimsical magical explosive firework, slightly asymmetric lively shapes.
+Progressive poses LEFT to RIGHT. Upper left frame 1: small bright four-pointed white spark with yellow and orange spikes bursting. Upper center frame 2: large brilliant white core with jagged tangerine flares and several small fire curls. Upper right frame 3: huge fireball expands, white-hot center, detailed puffy gorgeous golden and orange fire curls and flaming fragments, very dynamic. Bottom left frame 4: rolling curling outward fiery clouds of red and orange surrounding a molten yellow core splitting up. Bottom center frame 5: core has dissipated into a fully transparent hole, red-hot and brown curling smoke ring with many glowing ember accents. Bottom right frame 6: just a few disconnected scattered pieces of darker mauve smoke and orange embers separating outward with empty transparent center. Absolutely NO ground line, each full shape isolated from all others. 6 sprites, exactly two rows and three columns, perfect centered alignment. Real alpha cutout.
+```
+
+### 涌潮、飞沫与浪墙 · [breaker.webp](breaker.webp)
+
+```text
+Use case: stylized-concept. 1536 x 1024 wide landscape transparent sprite atlas consisting of EXACTLY FOUR VERY BEAUTIFUL BLUE WATER SPLASHES, 2 columns and 2 rows of separate isolated 2D VFX game animation frames. Each of the four is centered neatly within its own equal cell of 768 x 512 and has a transparent buffer on all sides. Background is completely transparent. Absolutely NO lines, NO beach, NO sea, NO ground, NO text, no characters, no animals at all. Perfect for a luminous magical sky adventure game. Energetic hand-drawn anime keyframes, dynamic aquamarine and cobalt blue waves, thick white sea foam, sculpted turquoise and deep sapphire facets with crisp cel shading, sunlit glinting droplets and delicate spray, magical white sparks. Strong arcs, appealing forms that look beautiful when seen small against the sky. Side view.
+TOP LEFT: short swelling crest of a splash just emerging from a horizontal base with rings of white seafoam spreading to the sides. TOP RIGHT: an enormous tall burst of two curving sheets of water thrown outward to the sides with the center open, high splashing waves and bright white foam. BOTTOM LEFT: large high wild curling blue wave breaking over in foamy spray toward the right, for a big tidal impact. BOTTOM RIGHT: dissipating low splash spreading outwards at both sides with white foam falling and fine droplets. Each distinct effect stands alone and completely fills its given cell without touching any edge or touching one another. Every splash touches a FLAT baseline about 90% down within its cell, like cut out at water level. No checkerboard, no enclosing frames. Real alpha cutout.
+```

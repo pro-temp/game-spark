@@ -1,6 +1,7 @@
-import { MUZZLE, BASE, SEA, PIVOT, clamp } from './content.js'
+import { MUZZLE, BASE, SEA, clamp } from './content.js'
 import { TAU, dot, oval, star, shape, panel, gradient, paint } from './paint.js'
-import { trajectory } from './flight.js'
+import { trajectory } from './aim.js'
+import { drawMount } from './turrets.js'
 
 const outline='#172342'
 
@@ -48,7 +49,7 @@ export function drawCrew(c,game,side,art,fx,t) {
   const angle=Math.atan2(path.vy,Math.abs(path.vx))
   const active=game.side===side
   const kick=fx.recoil[side]
-  const y=PIVOT-kick*2
+  const y=path.y-kick*2
   const x=side ? game.level.width-MUZZLE : MUZZLE
   c.save()
   c.translate(x,y)
@@ -71,27 +72,20 @@ export function drawCrew(c,game,side,art,fx,t) {
   c.drawImage(art[game.expression(side)],-46,-48,87,87)
   if (boss) c.drawImage(art.icon8,-19,-60,40,38)
   c.restore()
-  // Enamel pivot, animated tube and brass rings.
-  c.lineJoin='round'
-  panel(c,-50,8,73,21,6,gradient(c,8,29,'#efb767','#97451e','#602b20'),outline,3)
-  c.save()
-  c.rotate(angle)
-  c.translate(-kick*11,0)
-  const metal=gradient(c,-22,21,'#90b3e1','#486294','#1e284d','#0e1833','#4a5575')
-  const rim=gradient(c,-21,21,'#fff6ae','#ffbf34','#bb6315','#ffdb58')
-  panel(c,-21,-22,40,44,19,metal,outline,3.5)
-  shape(c,[-4,-20,58,-15,58,15,-4,20],metal,outline,3)
-  panel(c,8,-11,43,4,2,'#93caf0a1')
-  panel(c,13,-21,9,42,4,rim,outline,2.5)
-  panel(c,50,-21,15,42,4,rim,outline,3)
-  oval(c,64,0,5,19,rim,outline,2.5)
-  oval(c,66,0,3.3,14,'#121329')
-  if (kick) oval(c,66,0,3,14,'rgba(255,207,62,'+kick+')')
-  c.restore()
-  dot(c,-7,9,20,'#763d28',outline,3)
-  dot(c,-7,8,17,gradient(c,-8,24,'#ffe480','#ce771d','#ffb329'),'#85461f',1.5)
-  dot(c,-7,8,11,side?'#d82234':'#126ae0','#6e361e',2)
-  star(c,-7,8,8,5,'#ffec97')
+  if(team.gun===30){
+    for(const wing of [-1,1]){
+      c.save()
+      c.translate(0,wing*58+2*Math.sin(t*4+wing))
+      c.scale(.57,.57)
+      c.globalAlpha=.9
+      oval(c,0,22,62,16,'#9740f280','#ffef94',4)
+      drawMount(c,team.gun,angle,t,fx.kicks[side],side)
+      c.restore()
+    }
+  }else if(team.gun===4){
+    for(let j=0;j<4;j++)oval(c,-10+j*3,31+7*j,42-j*7,10,'#e7faff','#8fcbea',1.5)
+  }
+  drawMount(c,team.gun,angle,t,fx.kicks[side],side)
   if (active && game.phase==='aim') {
     const bob=Math.sin(t*4)*3
     shape(c,[-14,-99+bob,0,-84+bob,14,-99+bob,9,-103+bob,0,-96+bob,-9,-103+bob],'#fff049','#6a3611',2.5)
@@ -120,19 +114,25 @@ export function drawCrew(c,game,side,art,fx,t) {
   }
 }
 
-export function drawCoasts(c,coast,width) {
+export function drawCoasts(c,coast,width,theme) {
   for (const side of [0,1]) {
     c.save()
     if (side) {c.translate(width,0);c.scale(-1,1)}
-    c.drawImage(coast,-133,BASE-54,532,414)
+    if(theme<3)c.drawImage(coast,-133,BASE-54,532,414)
+    else c.drawImage(coast,-107,BASE-(theme===4?59:81),515,262)
     oval(c,189,BASE+1,153,9,'#58392d6c')
     c.restore()
   }
 }
 
-export function drawWater(c,rocks,t,left,right) {
+const seas=[
+  ['#23dafccb','#0584c8','#183b70'],['#ffc760ba','#ad5254','#543865'],
+  ['#adf7ffbd','#487cd1','#27295c'],['#6bf1dbb5','#1096c8','#1c3762'],
+  ['#fa8353b8','#722957','#321a43'],['#5becffb5','#523dab','#170f37']
+]
+export function drawWater(c,rocks,t,left,right,theme) {
   // A shallow band of refraction covers the feet of both piers and cliffs.
-  c.fillStyle=gradient(c,SEA,SEA+244,'#23dafccb','#0584c8','#183b70')
+  c.fillStyle=gradient(c,SEA,SEA+244,...seas[theme])
   c.beginPath()
   for (let i=Math.floor(left/10)*10-30;i<=right+30;i+=10) c.lineTo(i,SEA+Math.sin(i*.037+t*2.1)*3)
   c.lineTo(right+30,2000)
@@ -183,12 +183,32 @@ function balloon(c,x,y,scale,t) {
 
 export function drawSky(c,t,theme,width) {
   c.save()
+  if(theme===4||theme===5){
+    const night=theme===5
+    for(let j=0;j<8;j++){
+      const x=(j*473.11+t*3)%(width+180)-90
+      const y=100+j*97%260
+      for(let k=0;k<6;k++){
+        const a=(k*3.11+j*7)
+        const dx=Math.cos(a)*k*21,dy=Math.sin(a)*42
+        const f=Math.sin(t*2+a)
+        c.globalAlpha=night?.68+.27*f:.20+.18*f
+        star(c,x+dx,y+dy,4+f*2,4,night?'#dceaff':'#ffc79a',0,.18)
+        if(night&&k){
+          c.beginPath();c.moveTo(x+dx,y+dy)
+          c.lineTo(x+Math.cos(a-3.11)*(k-1)*21,y+Math.sin(a-3.11)*42)
+          paint(c,null,'#c7dbff5e',1)
+        }
+      }
+    }
+  }else if(theme!==3){
   c.globalAlpha=.72
   balloon(c,391+Math.sin(t*.12)*32,251,.61,t)
   c.globalAlpha=.64
   balloon(c,width*.66+Math.sin(4+t*.09)*38,189,.41,t+2)
   c.globalAlpha=.87
-  for (let j=0;j<6;j++) {
+  }
+  if(theme<4)for (let j=0;j<6;j++) {
     const x=(t*11+j*31+915)%(width+210)-110
     const y=281+Math.sin(j)*15+Math.sin(t*1.7+j)*5
     const a=6*Math.sin(t*4+j)
@@ -211,7 +231,7 @@ export function drawWeather(c,t,theme,wind,width) {
   const winter=theme===2
   c.save()
   const drift=wind<0 ? -1 : 1
-  for (let j=0;j<(winter?92:30);j++) {
+  for (let j=0;j<(winter?92:theme===1?30:62);j++) {
     const a=j*42.37
     const phase=(t*(.08+.04*Math.cos(a))+j*.386)%1
     const x=((j*143.1+phase*460+Math.sin(phase*19+a)*33)%(width+100))-40
@@ -219,6 +239,26 @@ export function drawWeather(c,t,theme,wind,width) {
     c.globalAlpha=.38+.29*Math.sin(phase*5+a)
     if (winter) {
       dot(c,drift>0?x:width-x,y,1.9+Math.sin(a*11),'#f0fdff')
+    } else if(theme===4){
+      c.save()
+      c.translate(drift>0?x:width-x,SEA-phase*635)
+      c.rotate(a+phase*4)
+      oval(c,0,0,3,6,'#ff6e344a')
+      oval(c,0,0,1.4,3,'#ffe76d')
+      c.restore()
+    } else if(theme===5){
+      star(c,x,SEA-phase*615,3.5+2*Math.sin(a+t*2),4,j%2?'#b2eeff':'#ffe882',a+phase*3,.2)
+    } else if(theme===3){
+      c.save()
+      c.translate(drift>0?x:width-x,y)
+      c.rotate(a+phase*17)
+      c.scale(.3+Math.sin(t*2+a),1)
+      c.beginPath();c.moveTo(0,7)
+      c.quadraticCurveTo(-9,-3,-2,-7)
+      c.lineTo(0,-4);c.lineTo(3,-7)
+      c.quadraticCurveTo(7,0,0,7)
+      paint(c,j%2?'#fff2ee':'#ff91b3','#ff789c',.8)
+      c.restore()
     } else {
       c.save()
       c.translate(drift>0?x:width-x,y)
@@ -231,7 +271,13 @@ export function drawWeather(c,t,theme,wind,width) {
   c.restore()
 }
 
-export function drawCrystals(c,field,t) {
+export function drawCrystals(c,field,t,spotlight) {
+  if(spotlight)for(const b of field.rocks){
+    if(!b.floating||!b.anchor())continue
+    const x=b.x+b.w*.5,y=b.y+b.h*.76
+    dot(c,x,y,29+4*Math.sin(t*5),'#72f8ff40','#b5ffff',2)
+    star(c,x,y,20,4,'#e1ffff',0,.24)
+  }
   for (const gem of field.crystals) {
     if (!gem.active) continue
     c.save()
@@ -252,6 +298,17 @@ export function drawGuide(c,game,t) {
   const danger=!body || body.side<0
   let next=84+(t*36)%23
   c.save()
+  for(const path of game.guide.paths.slice(1)){
+    const col=path.wing?'#f2bcff':path.shot===1?'#74faff':'#ffeb87'
+    c.globalAlpha=.66
+    for(let i=8;i<path.points.length;i+=4){
+      const p=path.points[i]
+      if(i<points.length&&Math.abs(points[i].y-p.y)<7&&Math.abs(points[i].x-p.x)<20)continue
+      dot(c,p.x,p.y,3.5,col,'#13235f',1.3)
+    }
+    dot(c,path.x,path.y,8,null,col,2.8)
+  }
+  c.globalAlpha=1
   let length=0,prev=points[0]
   for (const p of points) {
     const step=Math.hypot(p.x-prev.x,p.y-prev.y)

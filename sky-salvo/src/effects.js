@@ -1,12 +1,19 @@
+import { Spectacle } from './spectacle.js'
 import { SEA, clamp, gateTypes, ammo } from './content.js'
 import { TAU, dot, oval, star, shape, gradient, glowSprite, surface, label } from './paint.js'
 
-function bolt(kind,red,charge) {
+const rareTrail=[
+  ['#1649ed','#47f3ff','#f6fcff'],['#4714c9','#c678ff','#ffe850'],['#d92715','#ff772a','#ffef39'],
+  ['#380693','#ce57ff','#fff8a9'],['#712afa','#24fcff','#fff78a'],['#1e3ad8','#19d7f5','#ffec89']
+]
+
+function bolt(kind,red,charge,art) {
   const c=surface(264,76)
   c.scale(2,2)
   c.translate(113,19)
   const purple=kind===2
-  const colors=charge===2 ? ['#ec142100','#ff3516b0','#ff9a10','#ffec53'] :
+  const tail=rareTrail[kind-5]
+  const colors=tail&&!charge?[tail[0]+'00',tail[0]+'ad',tail[1],tail[2]]:charge===2 ? ['#ec142100','#ff3516b0','#ff9a10','#ffec53'] :
     charge===1 ? ['#00bfff00','#00c2e5ab','#14ffd7','#e2ffff'] :
     kind===4 ? ['#2c87ff00','#098bff88','#44ffff','#ffffff'] :
     kind===3 ? ['#e8191700','#ff291e88','#ff8614','#fff399'] :
@@ -16,7 +23,13 @@ function bolt(kind,red,charge) {
   colors.forEach((col,j)=>flame.addColorStop(j/3,col))
   shape(c,[-113,0,-38,-7,-43,-4,-5,-12,2,0,-5,12,-35,5,-31,7],flame)
   shape(c,[-77,0,-3,-6,1,0,-3,6],gradient(c,-6,6,'#fffcc170','#fffed0','#fffcc170'))
-  if (purple) {
+  if(kind>=5){
+    for(const d of [-1,1]){
+      shape(c,[-106,d*4,-31,d*9,-39,d*5,0,d*9,-11,d*6],tail[1]+'bf')
+      star(c,-45,d*5,4.6,4,'#fffde8',0,.19)
+    }
+    c.drawImage(art['icon'+ammo[kind].icon],-18,-18,36,36)
+  }else if (purple) {
     c.lineJoin='round'
     star(c,0,0,13,5,'#fa8eff',0,.54,'#481581',2.5)
     star(c,0,-1,9.4,5,'#fff6ff',0,.5)
@@ -42,47 +55,31 @@ function bolt(kind,red,charge) {
   const small=surface(66,19)
   small.imageSmoothingQuality='high'
   small.drawImage(c.canvas,0,0,66,19)
-  return {full:c.canvas,small:small.canvas}
-}
-
-function explosion() {
-  const c=surface(192,192)
-  c.translate(96,96)
-  const ring=(r,fill,stroke,w)=>{
-    c.beginPath()
-    for (let i=0;i<16;i++) {
-      const a=i*TAU/16
-      const size=r*(i%2 ? .54 : .86+Math.cos(i*3)*.13)
-      c.lineTo(Math.cos(a)*size,Math.sin(a)*size)
-    }
-    c.closePath()
-    c.fillStyle=fill
-    c.fill()
-    if (stroke) {
-      c.strokeStyle=stroke
-      c.lineWidth=w
-      c.stroke()
-    }
-  }
-  c.lineJoin='round'
-  ring(94,'#ff8118','#d44307',4)
-  ring(75,'#ffdf39')
-  ring(54,'#fffeb7')
-  dot(c,0,0,21,'#fff')
-  return c.canvas
+  // Fragments get a luminous core instead of a repeated full-size item icon.
+  const stream=surface(132,38)
+  stream.translate(113,19)
+  const streak=stream.createLinearGradient(-111,0,1,0)
+  colors.forEach((col,j)=>streak.addColorStop(j/3,col))
+  shape(stream,[-113,0,-11,-6,6,0,-10,6],streak)
+  shape(stream,[-75,0,-2,-2,4,0,-2,2],colors[3])
+  dot(stream,0,0,5,colors[2],'#fff7b8',1.2)
+  dot(stream,1,0,3,'#fff')
+  if(kind===9||kind===2)star(stream,0,0,10,4,'#fffff2',0,.28)
+  return {full:c.canvas,small:small.canvas,stream:stream.canvas}
 }
 
 // At peak density thousands of the small fragments share a size. Rasterize
 // those short trails in advance so each one is just a native-size blit.
 function denseBolts(sprites,sx,sy,dir) {
-  const w=Math.ceil(132*sx)+2,h=Math.ceil(100*sy)+2
-  const atlas=surface(w*3,h*17)
+  const w=Math.ceil(132*sx)+2,h=Math.ceil(119*sy)+2
+  const atlas=surface(w*3,h*25)
+  atlas.globalAlpha=.55
   const dx=dir>0 ? w-19*sx-1 : 19*sx+1,dy=h/2
-  for (let angle=-8;angle<=8;angle++) {
+  for (let angle=-12;angle<=12;angle++) {
     for (const [i,bolt] of sprites.entries()) {
-      atlas.setTransform(sx*dir,0,0,sy,w*i+dx,h*(angle+8)+dy)
+      atlas.setTransform(sx*dir,0,0,sy,w*i+dx,h*(angle+12)+dy)
       atlas.rotate(angle*.044)
-      atlas.drawImage(bolt.small,-113,-19,132,38)
+      atlas.drawImage(bolt.stream,-113,-19,132,38)
     }
   }
   return {image:atlas.canvas,w,h,dx,dy,sx,sy,sprites}
@@ -92,19 +89,23 @@ const rand=(min,max)=>min+Math.random()*(max-min)
 const randomAngle=()=>rand(0,TAU)
 const decay=(v,dt)=>Math.max(0,v-dt)
 export class Effects {
-  constructor() {
+  constructor(art) {
+    this.show=new Spectacle(art)
     this.prepareSprites()
     this.reset()
   }
   prepareSprites() {
     this.dense=null
     this.bolts=Array.from({length:ammo.length*2},(_,i)=>
-      [0,1,2].map(charge=>bolt(i%ammo.length,i>=ammo.length,charge)))
-    this.explosion=explosion()
+      [0,1,2].map(charge=>bolt(i%ammo.length,i>=ammo.length,charge,this.show.art)))
+    this.bursts=Array.from({length:6},(_,i)=>this.show.art['burst'+i])
     this.halo=glowSprite('255,182,30')
     this.flash=glowSprite('255,251,205')
   }
   reset() {
+    this.show.reset()
+    this.kicks=[[0,0,0],[0,0,0]]
+    this.slow=0
     this.bits=[]
     this.clouds=[]
     this.flashes=[]
@@ -119,6 +120,7 @@ export class Effects {
     this.nextSpark=0
     this.nextDamage=0
     this.damage=0
+    this.pending=null
     this.t=0
     this.hits=0
   }
@@ -140,47 +142,95 @@ export class Effects {
     if (this.clouds.length<85) this.clouds.push({x,y,r:size,t:0,life:rand(.35,.64),vx:rand(-78,78),vy:rand(-100,-52),kind})
   }
   burst(x,y,r,mode='fire') {
-    this.flashes.push({x,y,r,a:randomAngle(),mode,t:0,life:r>70 ? .42 : .22})
+    this.flashes.push({x,y,r,a:randomAngle(),mode,t:0,life:r>70 ? .51 : mode==='muzzle'?.17:.34})
   }
   message(x,y,text,color,size=28) {
     this.texts.push({x,y,text,color,size,t:0})
   }
+  flush(){
+    if(!this.pending)return
+    const {x,y,shield,heavy}=this.pending
+    const delta=this.damage-this.shownDamage
+    if(delta>0)this.message(x,y,'−'+delta,shield?'#98ffff':'#fff0a4',heavy?39:28)
+    this.pending=null
+    this.shownDamage=this.damage
+  }
   event(game,type,p,detail) {
     const {side}=game
+    this.show.event(game,type,p,detail)
     switch(type) {
       case 'release':
         this.recoil[side]=1
-        this.burst(p.x,p.y,39,'muzzle')
+        this.kicks[side][p.shot]=1
+        if(p.wing)break
+        this.burst(p.x,p.y,detail===1?64:42,'muzzle')
         this.puff(p.x,p.y,18,'white')
         this.bitsAt(p.x,p.y,6,148,['#fff399','#ff9c1f','#fff'])
-        this.tremor=Math.max(this.tremor,1.9)
+        this.tremor=Math.max(this.tremor,detail===1?5.5:detail===2?3.4:2.8)
         break
+      case 'break':
+        this.message(p.x-40*game.dir,p.y-83,'破盾！','#88fcff',37)
+        this.bitsAt(p.x,p.y,40,338,['#51dcff','#fff','#abfcff'],true)
+        this.tremor=7
+        this.slow=.068
+        break
+      case 'saved':
+        this.message(p.x-30*game.dir,p.y-75,'绝境保命','#ffef8e',31)
+        break
+      case 'boon':
+        this.message(p.x,p.y-65,detail,'#ffc6f1',28)
+        break
+      case 'bonus':
+        if(detail>=100)this.message(p.x,p.y-115,'追击 '+Math.floor(detail),'#ffc68b',25)
+        break
+      case 'crack':
+        this.tremor=7.5
+        this.slow=.046
+        this.bitsAt(p.x,p.y,24,369,['#fff0b5','#efa12c','#642638','#412b3a'],true)
+        break
+      case 'breaker':
+      case 'eclipseHit':{
+        this.tremor=10
+        this.slow=.082
+        this.blink[1-side]=1
+        this.flush()
+        const amount=game.salvo.stats.damage-this.shownDamage
+        if(amount>0)this.message(p.x-18*game.dir,p.y-90,'−'+amount,type==='breaker'?'#85faff':'#ffe164',43)
+        if(type==='breaker'&&detail>0)this.message(p.x-game.dir*182,p.y+33,'回盾 +'+detail,'#cfffff',29)
+        this.bitsAt(p.x,p.y,82,470,type==='breaker'?['#e6ffff','#89f5ff','#fffbc1']:['#fff6c7','#ff9639','#e83125'],true)
+        this.shownDamage=game.salvo.stats.damage
+        break
+      }
       case 'rock':
       case 'ground':
       case 'hit': {
         const hit=type==='hit'
         const shield=hit && detail
         const first=hit && !this.hits
+        if(first){
+          this.slow=game.salvo.load.n===1?.064:.037
+          this.tremor=game.salvo.load.n===1?7.4:5
+        }
         if (hit) {
           this.blink[1-side]=1
           this.damage=game.salvo.stats.damage
           this.hits++
         }
         if (first || this.nextBurst<=0) {
-          this.burst(p.x,p.y,first?68:rand(33,60),shield?'shield':'fire')
+          const heavy=hit&&game.salvo.load.n===1
+          this.burst(p.x,p.y,first?(heavy?122:82):rand(41,68),shield?'shield':'fire')
           this.bitsAt(p.x,p.y,9,278,shield?['#68eaff','#fff']:['#ffe121','#ffc477','#fff8d0','#653138','#fe8616'])
-          this.nextBurst=.019
-          this.tremor=Math.min(first?6:4.5,this.tremor+1.4)
+          this.nextBurst=heavy?.059:.035
+          if(this.tremor<4.5)this.tremor=Math.min(4.5,this.tremor+1.4)
           if (this.nextSmoke<=0) {
             this.puff(p.x,p.y,rand(19,36),hit?'smoke':'dust')
             this.nextSmoke=.055
           }
         }
-        if (hit && this.nextDamage<=0 && this.damage>0) {
-          const delta=this.damage-this.shownDamage
-          if (delta>0) this.message(clamp(p.x+rand(-38,38),75,game.level.width-75),p.y-34,'−'+delta,shield?'#98ffff':'#fff0a4',25)
-          this.shownDamage=this.damage
-          this.nextDamage=.18
+        if(hit&&this.damage>this.shownDamage&&!this.pending){
+          const heavy=game.salvo.load.n===1
+          this.pending={x:clamp(p.x+rand(-38,38),85,game.level.width-85),y:p.y-49,shield,heavy}
+          this.nextDamage=heavy?.35:.155
         }
         break
       }
@@ -219,8 +269,13 @@ export class Effects {
           this.nextBurst=.032
         }
         break
+      case 'whale':
+      case 'eclipse':
+        this.flush()
+        break
       case 'phase':
-        if (p==='flight') {
+        if(p!=='flight')this.flush()
+        if (p==='flight'&&game.salvo.launched===0) {
           this.gates=game.gates.map(()=>0)
           this.hits=0
           this.damage=0
@@ -243,14 +298,18 @@ export class Effects {
 
   step(dt) {
     this.t+=dt
+    this.show.step(dt)
+    this.slow=decay(this.slow,dt)
     this.nextBurst=decay(this.nextBurst,dt)
     this.nextSmoke=decay(this.nextSmoke,dt)
     this.nextDamage=decay(this.nextDamage,dt)
+    if(!this.nextDamage)this.flush()
     this.nextSpark=decay(this.nextSpark,dt)
     this.tremor=decay(this.tremor,dt*21)
     for (let i=0;i<this.gates.length;i++) this.gates[i]=decay(this.gates[i],dt*3.3)
     for (let i=0;i<2;i++) {
-      this.recoil[i]=decay(this.recoil[i],dt*10.5)
+      this.recoil[i]=decay(this.recoil[i],dt*7)
+      for(let j=0;j<3;j++)this.kicks[i][j]=decay(this.kicks[i][j],dt*4.8)
       this.blink[i]=decay(this.blink[i],dt*6)
     }
     for (const list of [this.bits,this.chunks,this.flashes,this.clouds,this.texts]) {
@@ -302,40 +361,69 @@ export class Effects {
 
   drawShots(c,game,left,right) {
     if (!game.salvo) return
-    const {live,kind,dir}=game.salvo
+    const {live,kind,dir,load}=game.salvo
     const sprites=this.bolts[game.side*ammo.length+kind]
     const m=c.getTransform()
-    const spacing=Math.max(.56,Math.min(1,Math.sqrt(175/live.length)))
-    const sx=m.a*.48*spacing,sy=m.d*.48*spacing
+    const spacing=Math.max(.61,Math.min(1,Math.sqrt(175/live.length)))
+    const sx=m.a*.93*spacing,sy=m.d*.79*spacing
     let dense=this.dense
-    if (live.length>1100 && (!dense || dense.sprites!==sprites || dense.sx!==sx || dense.sy!==sy)) {
+    if (live.length>500 && (!dense || dense.sprites!==sprites || dense.sx!==sx || dense.sy!==sy)) {
       dense=this.dense=denseBolts(sprites,sx,sy,dir)
     }
     let flat=false
-    for (let i=0;i<live.length;i++) {
-      const p=live[i]
-      if (p.x<left-100 || p.x>right+100) continue
+    const heads=[]
+    const companions=this.show.beacons.length>0||load.n===1
+    // Thin detail at high density only. Every fragment stays in the simulation.
+    const detail=right-left<1000?610:870
+    const stride=Math.max(1,live.length/detail)
+    for (let j=0;j<live.length;j+=stride) {
+      const p=live[Math.floor(j)]
+      if(p.delayed>0||p.x<left-100||p.x>right+100)continue
+      if(companions&&!p.extra&&(!heads[p.shot]||dir*(p.x-heads[p.shot].x)>0))heads[p.shot]=p
+      if(!p.depth&&load.n===1)continue
       const charge=p.blaze ? 2 : p.drill && kind!==1 ? 1 : 0
       const x=m.e+p.x*m.a,top=m.f+p.y*m.d
-      if (live.length>1100 && p.depth>1 && p.age>=.1 && Math.abs(p.vy)<dir*p.vx*.38) {
-        if (!flat) c.resetTransform()
+      const highlight=p.glint
+      if (live.length>500 && p.depth>0 && !highlight && Math.abs(p.vy)<dir*p.vx*.58) {
+        if (!flat){c.resetTransform();c.globalAlpha=1}
         flat=true
         const {image,w,h,dx,dy}=dense
-        const angle=clamp(Math.round(Math.atan2(p.vy,dir*p.vx)/.044),-8,8)
-        c.drawImage(image,w*charge,h*(angle+8),w,h,Math.round(x-dx),Math.round(top-dy),w,h)
+        const angle=clamp(Math.round(Math.atan2(p.vy,dir*p.vx)/.044),-12,12)
+        c.drawImage(image,w*charge,h*(angle+12),w,h,Math.round(x-dx),Math.round(top-dy),w,h)
         continue
       }
       flat=false
-      const s=p.depth===0 ? .98 : (p.depth===1 ? .69 : .48)*spacing
+      const point=highlight
+      const s=point?(p.depth===0?(p.wing?.67:1.04):.48+(p.seed%9)*.023):.94*spacing
       const {vy}=p
       const v=Math.hypot(p.vx,vy)
       const cosine=dir*p.vx/v, sine=dir*vy/v
-      const trail=Math.min(1,.2+p.age*8)
+      const trail=Math.min(1,.15+p.age*9)*(point?1:1.1+.48*((p.seed%7)/6))
       c.setTransform(dir*cosine*m.a,dir*sine*m.d,-sine*m.a,cosine*m.d,x,top)
       const sprite=sprites[charge]
-      c.drawImage(s*m.a<.55 ? sprite.small : sprite.full,-113*trail*s,-19*s,(113*trail+19)*s,38*s)
+      c.globalAlpha=point?1:.55
+      const img=point?(s*m.a<.55?sprite.small:sprite.full):sprite.stream
+      c.drawImage(img,-113*trail*s,-19*s,(113*trail+19)*s,38*s)
     }
+    c.globalAlpha=1
     c.setTransform(m)
+    const lead=heads[0]
+    if(load.n===1&&lead&&!lead.depth){
+      c.save()
+      c.translate(lead.x,lead.y)
+      c.scale(dir,1)
+      c.rotate(Math.atan2(lead.vy,dir*lead.vx))
+      const r=load.gun===8?39:31
+      c.drawImage(this.halo,-163,-66,238,132)
+      c.drawImage(sprites[0].full,-r*6.6,-r*1.35,r*8,r*2.7)
+      for(let i=0;i<3;i++){
+        const x=(game.salvo.time*5+i*.33)%1
+        c.globalAlpha=1-x
+        oval(c,-x*130,0,9+x*8,r*(1+x*.33),null,i%2?'#ffa62d':'#fff198',3.3)
+      }
+      c.restore()
+    }
+    this.show.leaders(c,game,heads)
   }
 
   drawFront(c) {
@@ -351,7 +439,8 @@ export class Effects {
         dot(c,0,0,s*.45,'#fff')
       } else {
         c.drawImage(this.halo,-s*1.5,-s*1.5,s*3,s*3)
-        c.drawImage(this.explosion,-s,-s,s*2,s*2)
+        const frame=Math.min(5,Math.floor(f*6))
+        c.drawImage(this.bursts[frame],-s,-s,s*2,s*2)
         if (f<.4) {
           c.globalAlpha=1-f*2
           c.drawImage(this.flash,-s,-s,s*2,s*2)

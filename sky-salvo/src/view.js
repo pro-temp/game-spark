@@ -1,6 +1,6 @@
 import { MAX_VIEW, H, SEA, themes, clamp, gateTypes } from './content.js'
 import { PaintedBody, makeGate, drawGate, panel, dot, shape, label } from './paint.js'
-import { gateLabel } from './flight.js'
+import { gateLabel } from './aim.js'
 import { Effects } from './effects.js'
 import { drawCoasts, drawSky, drawCrew, drawGuide, drawWeather, drawWater, drawCrystals } from './scenery.js'
 
@@ -11,7 +11,7 @@ export class View {
     this.chart=chart.getContext('2d')
     this.art=art
     this.ctx=canvas.getContext('2d')
-    this.fx=new Effects()
+    this.fx=new Effects(art)
     this.gateCache=new Map()
     this.clock=0
     this.resize()
@@ -23,11 +23,7 @@ export class View {
     const onRight=this.game && this.center===this.game.level.width-this.span/2
     const w=canvas.clientWidth,h=canvas.clientHeight
     this.portrait=w/h<=.9
-    const ratio=Math.min(2.25,window.devicePixelRatio,Math.sqrt(3750000/(w*h)))
-    const width=Math.round(w*ratio),height=Math.round(h*ratio)
-    if (canvas.width!==width) canvas.width=width
-    if (canvas.height!==height) canvas.height=height
-    this.ratio=ratio
+    this.resolution(this.game&&this.game.phase==='flight')
     // The panel occupies its own band on phones. The same transform applies
     // to terrain, gate hit tests and shots over the full length of the map.
     this.span=this.portrait ? clamp(w/h*1450,640,1080) : clamp(w/h*H,1100,MAX_VIEW)
@@ -40,6 +36,19 @@ export class View {
     }
   }
 
+  resolution(flying){
+    const {canvas}=this
+    const w=canvas.clientWidth,h=canvas.clientHeight
+    // High-DPI phones need fewer backing pixels while the camera is flying.
+    // The DOM, the artwork and every world-space coordinate stay unchanged.
+    const pixels=flying?Math.min(1800000,Math.max(720000,w*h)):3750000
+    const ratio=Math.min(2.25,window.devicePixelRatio,Math.sqrt(pixels/(w*h)))
+    const width=Math.round(w*ratio),height=Math.round(h*ratio)
+    if(canvas.width!==width)canvas.width=width
+    if(canvas.height!==height)canvas.height=height
+    this.ratio=ratio
+  }
+
   backdrop() {
     const {theme}=this.game
     const key=this.portrait ? 'sky'+theme : themes[theme]
@@ -50,6 +59,7 @@ export class View {
 
   reset(game) {
     this.game=game
+    this.resolution(false)
     this.scout(0)
     this.backdrop()
     this.fx.reset()
@@ -125,6 +135,7 @@ export class View {
       const defeated=value.side>=0 && game.players[value.side].hp===0
       this.bodies.get(value).fragments(detail,this.fx,defeated)
     } else {
+      if(type==='phase'&&['aim','draft','flight'].includes(value))this.resolution(value==='flight')
       if (type==='phase' && ['aim','cpu','draft','flight'].includes(value)) {
         this.scout(game.side ? game.level.width : 0)
       }
@@ -161,7 +172,10 @@ export class View {
     const tx=sx*(-left+Math.cos(t*147)*shake)
     const ty=this.top+sy*Math.sin(t*119)*shake
     this.camera={left:tx,top:ty,sx,sy}
-    this.sky.style.transform='translateX('+(-14*left/(width-span))+'%)'
+    if(this.skyLeft!==left||this.skySpan!==span||this.skyWidth!==width){
+      this.skyLeft=left;this.skySpan=span;this.skyWidth=width
+      this.sky.style.transform='translateX('+(-14*left/(width-span))+'%)'
+    }
     c.setTransform(sx*ratio,0,0,sy*ratio,tx*ratio,ty*ratio)
     c.lineJoin='round'
     c.lineCap='round'
@@ -169,10 +183,10 @@ export class View {
     c.translate(left*.48,0)
     drawSky(c,t,theme,width*.52+span*.48)
     c.restore()
-    drawCoasts(c,art['coast'+theme],width)
+    drawCoasts(c,art['coast'+theme],width,theme)
     for (const b of rocks) if (visible(b)) this.bodies.get(b).draw(c)
-    drawCrystals(c,field,t)
-    drawWater(c,rocks,t,left,right)
+    drawCrystals(c,field,t,game.team.mods.E10)
+    drawWater(c,rocks,t,left,right,theme)
     for (const b of forts) {
       if (!visible(b)) continue
       const shift=motion ? fx.blink[b.side]*3*Math.sin(t*74) : 0
@@ -189,6 +203,7 @@ export class View {
       drawWeather(c,t,theme,game.wind,width*.28+span*.72)
       c.restore()
     }
+    fx.show.backdrop(c,left,span,motion)
     if (phase==='aim' || phase==='cpu') drawGuide(c,game,t)
     for (const g of game.gates) {
       if (g.x<left-90 || g.x>right+90) continue
@@ -197,6 +212,7 @@ export class View {
       drawGate(c,g,this.gateCache.get(key),t,fx.gates[g.id] || 0,phase==='aim' && game.guide.route.includes(g))
     }
     fx.drawShots(c,game,left,right)
+    fx.show.draw(c,span)
     fx.drawFront(c)
     this.drawMarker(c,left,right)
     this.drawChart(left)
@@ -220,7 +236,7 @@ export class View {
       game.phase==='settle' || game.phase==='collapse' ? game.last.route : guide.route
     for (const g of gates) {
       const color=gateTypes[g.type].color
-      const lit=route.includes(g)
+      const lit=route.some(p=>p.id===g.id)
       panel(c,g.x*scale-3,y(g.y)-4,6,8,1,color,lit ? '#fff' : '#082553',lit ? 1.6 : 1)
     }
     for (const side of [0,1]) {

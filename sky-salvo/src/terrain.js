@@ -3,6 +3,10 @@ import { BASE, SEA, clamp, fortRank } from './content.js'
 // The same cells cut holes in the displayed art and drive collisions. Image
 // alpha is sampled once on creation, never from the screen during flight.
 const CELL = 3
+// Cells nearest the hit go first. Reuse this order across the whole volley.
+const offsets=[]
+for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++)offsets.push({x,y,d:x*x+y*y})
+offsets.sort((a,b)=>a.d-b.d)
 export class Body {
   constructor(image, x, y, width, height, side = -1) {
     this.image = image
@@ -34,8 +38,57 @@ export class Body {
       this.cells[i] = keep ? 2 : 1
     }
     this.original = this.cells.slice()
+    if(side>=0){
+      this.bricks=this.cells.reduce((sum,c)=>sum+Number(c===1),0)
+      this.missing=0
+      this.allowance=0
+      if(import.meta.DEV)this.brace=[]
+    }
     this.revision = 0
     this.chipped = false
+  }
+
+  // Damage applies immediately, but a burst of light hits cannot hollow out
+  // the entire façade while the fort still has most of its health.
+  damage(x,y,r,lost,player) {
+    if(import.meta.DEV && this.brace.length && player.hp<=player.max*.5){
+      for(const i of this.brace)this.cells[i]=1
+      this.brace.length=0
+      this.chipped=true
+    }
+    this.allowance=Math.min(32,this.allowance+lost*this.bricks/player.max)
+    if(this.allowance<1)return
+    const cx=Math.floor((x-this.x)/this.dx),cy=Math.floor((y-this.y)/this.dy)
+    const radius2=(r/CELL)**2
+    let removed=0
+    for(const o of offsets){
+      if(o.d>radius2||this.allowance<1)break
+      const col=cx+o.x,row=cy+o.y
+      if(col<0||col>=this.cols||row<0||row>=this.rows)continue
+      const i=col+row*this.cols
+      if(this.cells[i]!==1)continue
+      this.cells[i]=0
+      this.allowance--
+      removed++
+    }
+    if(removed){
+      this.missing+=removed
+      this.chipped=true
+      this.revision++
+    }
+  }
+
+  repair(portion) {
+    let amount=Math.min(this.missing,Math.round(portion*this.bricks))
+    if(!amount)return
+    for(let i=this.cells.length-1;i>=0 && amount;i--){
+      if(!this.cells[i] && this.original[i]===1){
+        this.cells[i]=1
+        this.missing--
+        amount--
+      }
+    }
+    this.revision++
   }
 
   at(x,y) {
@@ -104,14 +157,14 @@ export class Body {
         loose.push(i)
       }
     }
-    if (loose.length) this.revision++
+    if (loose.length) {
+      this.revision++
+      if(this.side>=0){
+        this.missing+=loose.length
+        this.allowance-=loose.length
+      }
+    }
     return loose
-  }
-
-  restore() {
-    this.cells.set(this.original)
-    this.revision++
-    this.chipped=false
   }
 
   shatter() {
@@ -159,7 +212,7 @@ function island(coast) {
   return canvas
 }
 
-const STRIP=160
+export const STRIP=80
 export function createArena(art,level,theme) {
   const {width}=level
   const forts = [0,1].map(side=>{
@@ -169,6 +222,24 @@ export function createArena(art,level,theme) {
     const image=art['fort'+rank+'-'+side]
     const body=new Body(image,side ? width-front : front-w,BASE-h,w,h,side)
     body.rank=rank
+    if(import.meta.DEV && level.training && side){
+      // Keep a spine of support in the practice target for the first half.
+      body.restore=()=>{
+        body.cells.set(body.original)
+        body.missing=0
+        body.allowance=0
+        const col=Math.floor(body.cols*.68)
+        body.brace=[]
+        for(let row=Math.floor(body.rows*.93);row>=0;row--){
+          const i=row*body.cols+col
+          if(!body.cells[i])break
+          if(body.cells[i]===1){body.cells[i]=2;body.brace.push(i)}
+        }
+        body.revision++
+        body.chipped=false
+      }
+      body.restore()
+    }
     return body
   })
   const strips=Array.from({length:Math.ceil(width/STRIP)},()=>[])
@@ -177,17 +248,34 @@ export function createArena(art,level,theme) {
     const image=h ? floating : art['crag'+theme+(i%2?'b':'a')]
     const rock=new Body(image,x-w/2,y,w,h || SEA-y+18)
     rock.floating=Boolean(h)
+    rock.bit=1<<i
+    rock.anchor=()=>rock.at(x,y+rock.h*.76)
     for (let k=Math.floor(rock.x/STRIP); k<=Math.floor((rock.x+w)/STRIP); k++) strips[k].push(rock)
     return rock
   })
   const crystals=(level.crystals || []).map(([x,y])=>({x,y,active:true}))
-  return { forts, rocks, strips, crystals, width }
+  // Air above these conservative bounds never contains a cell. A hit removes
+  // cells, so the bounds also remain valid after drilling and repairs.
+  const sky=strips.map((bodies,i)=>{
+    const shore=i*STRIP<381||(i+1)*STRIP>width-381
+    let y=shore?BASE:SEA
+    for(const b of bodies)y=Math.min(y,b.y)
+    for(const f of forts)if(i*STRIP<f.x+f.w&&(i+1)*STRIP>f.x)y=Math.min(y,f.y)
+    return y
+  })
+  return { forts, rocks, strips, sky, crystals, width }
 }
 
 export function targetAt(arena,side,x,y) {
   const fort = arena.forts[1-side]
-  if (fort.at(x,y)) return fort
-  for (const rock of arena.strips[Math.floor(x/STRIP)]) if (rock.at(x,y)) return rock
+  const i=Math.floor(x/STRIP)
+  if(y<arena.sky[i])return null
+  if (x>=fort.x&&x<fort.x+fort.w&&y>=fort.y&&fort.at(x,y)) return fort
+  const rocks=arena.strips[i]
+  for(let j=0;j<rocks.length;j++){
+    const rock=rocks[j]
+    if(y>=rock.y&&rock.at(x,y))return rock
+  }
   return null
 }
 

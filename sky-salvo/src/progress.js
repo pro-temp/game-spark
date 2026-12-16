@@ -1,6 +1,6 @@
 import { levels } from './content.js'
 
-const key='sky-salvo.shiplog.v1'
+const key=import.meta.DEV ? 'sky-salvo.dev.shiplog.v1' : 'sky-salvo.shiplog.v1'
 export function readLog() {
   const settings={
     stars:levels.map(()=>0), sound:true, music:true, motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,

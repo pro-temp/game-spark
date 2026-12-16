@@ -2,7 +2,10 @@ import sources from 'virtual:art'
 import { Battle } from './battle.js'
 import { View } from './view.js'
 import { Hud, el } from './hud.js'
-import { STEP, levels, ranges, themes, perks } from './content.js'
+import { STEP, levels, ranges, themes, regularCount, ammo } from './content.js'
+import { cards } from './cards.js'
+import { guns, deal, mount } from './armory.js'
+import { claim } from './rewards.js'
 import { Controls } from './controls.js'
 import { Dialogs } from './dialogs.js'
 import { Sound } from './audio.js'
@@ -28,7 +31,11 @@ async function boot() {
   function event(type,value,detail) {
     view.event(type,value,detail)
     sound.play(type,value,detail)
-    if (type==='perk') hud.tip('已选择 · '+perks[value].name,1.9)
+    if(type==='perk'){
+      const card=cards[value]
+      const ready=card.ammo<0?'':' · '+ammo[card.ammo].name+'已就绪'
+      hud.tip('已选择 · '+card.name+ready,1.9)
+    }
     if (type!=='phase') return
     hud.sync()
     if ((value==='settle' || value==='collapse') && !game.computer && game.last.total>settings.best) {
@@ -52,11 +59,71 @@ async function boot() {
     view.reset(game)
     hud.reset(game,settings)
     view.draw(settings.motion)
+    if(game.phase==='draft')dialogs.open('draft',game)
   }
   function action(key,id) {
     controls.reset()
     sound.play('click')
+    if (import.meta.DEV && (key==='range' || key==='change-range')) {
+      start('range',key==='range' ? 0 : (game.index+1)%ranges.length)
+      return
+    }
+    if(import.meta.DEV && game.mode==='range'){
+      const team=game.team
+      if(key==='bonus'){dialogs.open('lab',game);return}
+      if(key==='test-clean'){start(game.mode,game.index);return}
+      if(key==='test-apply'||key==='test-roll'){
+        if(key==='test-apply'){
+          team.testGun=team.gun=Number(el('test-gun').value)
+          team.hand.length=3
+          if(team.gun>24)team.hand.push(team.gun)
+          else team.hand[mount(team.gun)-1]=team.gun
+          const kind=Number(el('test-kind').value)
+          team.testAmmo=team.rare=kind>=regularCount?kind:-1
+          team.realStock=el('test-base').value==='1'
+          const perk=el('test-card').value
+          if(perk&&!(team.mods[perk]>=cards[perk].max))claim(game,perk)
+          game.aim(team.aim.height,team.aim.reach,kind)
+        }else{
+          const seed=Math.floor(Math.random()*4294967296)
+          const {hand,rare}=deal(seed,game.round,false,true)
+          team.hand=hand
+          team.testGun=team.gun=hand[1]
+          team.testAmmo=team.rare=rare
+          game.aim(team.aim.height,team.aim.reach,rare<0?0:rare)
+        }
+        dialogs.clear();hud.sync()
+        return
+      }
+    }
     switch (key) {
+      case 'bonus':
+        if(!game.openDraft())dialogs.open('inventory',game)
+        break
+      case 'page':
+        dialogs.page=id
+        dialogs.draw()
+        break
+      case 'redraw':
+        if(game.redraw())dialogs.draw()
+        break
+      case 'pace':
+        if(mount(game.team.gun)>1){
+          game.toggleMode()
+          hud.sync()
+          hud.tip(game.team.manual?'每炮可单独瞄准':'剩余炮次将自动连开')
+        }
+        break
+      case 'gun':
+        if(game.gun(id)){
+          if(import.meta.DEV&&game.mode==='range')game.team.testGun=id
+          hud.sync()
+          if(dialogs.current)dialogs.draw()
+          else hud.tip(guns[id].info)
+        }
+        break
+      case 'inventory':
+      case 'armory':
       case 'pause':
       case 'map':
       case 'help':
@@ -77,18 +144,15 @@ async function boot() {
         dialogs.node.querySelector('[data-act="'+key+'"]').setAttribute('aria-pressed',settings[key])
         break
       case 'pick':
-        dialogs.clear()
-        game.choose(id)
+        if(game.choose(id))dialogs.clear()
         break
       case 'retry': start(game.mode,game.index); break
       case 'next':
         if (game.index+1<levels.length) start('story',game.index+1)
         break
-      case 'range': start('range',0); break
-      case 'change-range': start('range',(game.index+1)%ranges.length); break
       case 'duel': start(key,game.theme); break
       case 'story':
-        if (id<=unlocked(settings)) start('story',id)
+        if ((import.meta.DEV||id<=unlocked(settings))&&levels[id]) start('story',id)
         break
     }
   }
@@ -113,9 +177,8 @@ async function boot() {
     sound.score(game.theme)
     if (dialogs.current) return
     controls.adjust(dt)
-    const slow=settings.motion && settings.speed===1 && game.phase==='flight' &&
-      view.fx.hits>0 && game.salvo.stats.total>=50 && game.salvo.live.length>18
-    lag+=dt*(game.phase==='aim'?1:slow ? .72 : settings.speed)
+    const slow=settings.motion && settings.speed===1 && game.phase==='flight' && view.fx.slow>0
+    lag+=dt*(game.phase==='aim'?1:slow ? .46 : settings.speed)
     // High refresh displays can request several identical frames between
     // simulation ticks, especially during the impact slowdown.
     const changed=lag>=STEP

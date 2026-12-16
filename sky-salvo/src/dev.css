@@ -1,0 +1,11 @@
+#change-range{margin-left:4rem;padding:0 6rem;gap:3rem;height:100%;font:inherit;color:#ffeb80;text-shadow:inherit}
+#change-range i{width:.9em}
+.modes button[data-act="range"]{background:linear-gradient(#b25bf4,#6b29a5);box-shadow:inset 0 3rem #e9caff,inset 0 -5rem #48167d,0 3rem #0b1734}
+.lab-select{display:grid;grid-template-columns:1fr 1fr;text-align:left;gap:18rem;margin:26rem 0}
+.lab-select label{font-size:max(18rem,11px);display:grid;gap:8rem;color:#bfebff}
+.lab-select select{width:100%;padding:10rem 7rem;min-width:0;font:700 max(18rem,12px)/1.4 var(--face);color:#132649;background:#f7fbff;border:3rem solid #5484bc;border-radius:11rem}
+@media (max-aspect-ratio:9/10){
+  .lab-select{grid-template-columns:1fr}
+  .lab-select label,.lab-select select{font-size:29rem}
+  .lab-select select{padding:16rem}
+}

@@ -1,216 +1,248 @@
-import { MUZZLE, clamp, levels, ranges, duel, ammo, newAim, rng } from './content.js'
+import { MUZZLE, clamp, levels, ranges, duel, ammo, newAim, stream, regularCount, themes } from './content.js'
 import { createArena } from './terrain.js'
-import { Salvo, preview, gateHeight } from './flight.js'
+import { Salvo } from './flight.js'
+import { gatesFor, preview, gateHeight } from './aim.js'
+import { cooldown, coolable, supply, mount, splitPoint } from './armory.js'
+import { draft,claim,beginTurn,finishTurn,shield } from './rewards.js'
 
-function player(max,shield=0) {
-  return {
-    max, hp:max, shield, turns:0, aim:newAim(), ready:ammo.map(()=>0), perks:[],
-    extra:0, boost:1, stars:3, quick:0, drill:false, bonus:0,
-    stats:{ shots:0, damage:0, best:0, hits:0, peak:0 }
+function player(max,initial=0){
+  const team={
+    max,hp:max,shield:initial,turns:0,aim:newAim(),ready:ammo.map(()=>0),
+    gun:9,hand:[],rare:-1,manual:false,reserved:0,perks:[],mods:{},timers:{},
+    stats:{shots:0,damage:0,best:0,hits:0,peak:0},previousOffer:[],used:new Set(),
+    prevKind:-1,prevGroup:0,streak:0,lastGate:'',colors:0,comboGroups:0,comboKinds:0,dry:0,
+    chain:0,mounts:0,missed:0,prevHits:0,received:0,nextSupply:0,tunnel:false,flare:false
   }
+  if(import.meta.DEV){team.testGun=9;team.testAmmo=-1;team.realStock=false}
+  return team
 }
 
-export function cooldown(team,n) {
-  return Math.max(0,team.ready[n]-team.turns)
-}
-
-export class Battle {
-  constructor(art,mode,index,emit) {
+export class Battle{
+  constructor(art,mode,index,emit,seed=Math.floor(Math.random()*4294967296)){
     this.mode=mode
     this.index=index
     this.emit=emit
-    this.level=mode==='range' ? ranges[index] : mode==='duel' ? duel : levels[index]
-    this.theme=mode==='story' ? Math.floor(index/4) : index%3
-    const { level }=this
-    this.players=[player(level.home),player(level.hp,level.boss ? Math.round(level.hp*.14) : 0)]
-    this.random=rng(328367*(index+1))
+    this.seed=seed
+    this.level=import.meta.DEV&&mode==='range'?ranges[index]:mode==='duel'?duel:levels[index]
+    this.theme=mode==='story'?Math.floor(index/4):index%themes.length
+    const {level}=this
+    this.players=[player(level.home),player(level.hp,level.boss?Math.round(level.hp*.14):0)]
     this.field=createArena(art,level,this.theme)
     this.round=1
     this.salvo=null
-    this.phase='aim'
     this.elapsed=0
     this.cards=[]
     this.last=null
+    this.quickStart=mode==='story'&&index===0
+    this.phase=this.quickStart||import.meta.DEV&&mode==='range'?'aim':'draft'
     this.setSide(0)
   }
 
-  get team() { return this.players[this.side] }
-  get computer() { return this.side===1 && this.mode==='story' }
-  get actionable() { return this.phase==='aim' && !this.computer }
+  get team(){return this.players[this.side]}
+  get computer(){return this.side===1&&this.mode==='story'}
+  get actionable(){return this.phase==='aim'&&!this.computer}
+  get canEquip(){return !this.salvo&&!this.computer&&(this.phase==='aim'||this.phase==='draft')}
 
-  expression(side) {
-    const stats=this.salvo ? this.salvo.stats : this.last
-    if (stats && stats.hits>0 && ['flight','settle','collapse','result'].includes(this.phase)) {
+  expression(side){
+    const stats=this.salvo?this.salvo.stats:this.last
+    if(stats&&stats.hits>0&&['flight','settle','collapse','result'].includes(this.phase)){
       return (this.side===side?'happy':'dizzy')+side
     }
     return 'captain'+side
   }
 
-  setSide(side) {
+  setSide(side){
     this.side=side
-    const { team, level, round }=this
-    this.dir=side ? -1 : 1
-    this.splitX=MUZZLE+(level.width-2*MUZZLE)*(side ? 1/3 : 2/3)
-    const pair=level.gates[(round-1)%level.gates.length]
-    this.wind=level.wind ? level.wind*(round%2 ? 1 : -1) : 0
-    this.gates=pair.concat(level.relays).map((g,id)=>({
-      ...g,id,factor:g.type==='gold' || g.type==='jade' ? g.value+team.bonus : g.type==='echo' ? g.value : 0
-    })).sort((a,b)=>this.dir*(a.x-b.x))
-    if (cooldown(team,team.aim.ammo)>0) team.aim.ammo=0
-    if (this.computer) this.chooseAim()
+    this.dir=side?-1:1
+    this.wind=this.level.wind?this.level.wind*(this.round%2?1:-1):0
+    this.random=stream(this.seed,this.round,6+side)
+    beginTurn(this)
+    supply(this)
+    if(this.computer)this.chooseAim()
     this.updateGuide()
+    if(!this.computer&&!(import.meta.DEV&&this.mode==='range'))this.cards=draft(this)
   }
 
-  updateGuide() {
+  updateGuide(){
+    const width=this.level.width
+    const target=MUZZLE+(width-2*MUZZLE)*splitPoint(this.team)
+    this.splitX=this.side?width-target:target
+    this.gates=gatesFor(this)
     this.guide=preview(this,this.team.aim)
   }
 
-  aim(height,reach,kind=this.team.aim.ammo) {
-    if (!this.actionable || cooldown(this.team,kind)>0) return false
-    this.team.aim={height:clamp(Math.round(height),0,100),reach:clamp(Math.round(reach),45,100),ammo:kind}
+  aim(height,reach,kind=this.team.aim.ammo){
+    const p=this.team
+    if(!this.actionable)return false
+    if(this.salvo){
+      if(kind!==p.aim.ammo)return false
+    }else if(!ammo[kind]||kind>=regularCount&&kind!==p.rare||cooldown(p,kind)>0)return false
+    p.aim={height:clamp(Math.round(height),0,100),reach:clamp(Math.round(reach),45,100),ammo:kind}
     this.updateGuide()
     return true
   }
 
-  chooseAim() {
-    const {round,index,level,gates,wind,team}=this
-    const options=index<2 ? [0] : index<5 ? [0,3,1] : [0,1,4,2,3]
-    const kind=options[(round-1+index)%options.length]
+  gun(id){
+    if(!this.canEquip||!this.team.hand.includes(id))return false
+    this.team.gun=id
+    this.updateGuide()
+    return true
+  }
+
+  toggleMode(){
+    if(!this.canEquip&&!(this.actionable&&this.salvo))return
+    this.team.manual=!this.team.manual
+    this.updateGuide()
+  }
+
+  chooseAim(){
+    const {index,level,team}=this
+    const options=index<2?[0]:index<5?[0,3,1]:[0,1,4,2,3]
+    const kind=options[(this.round-1+index)%options.length]
+    team.aim.ammo=kind
+    this.splitX=MUZZLE+(level.width-2*MUZZLE)/3
     const distance=level.width-MUZZLE-185
     const time=1.6+distance*.00034
-    const base=(distance+(kind===4 ? 0 : wind*time*time/2))/level.unit
-    const drift=(this.random()-.5)*(13-index*.65)
-    let best=-Infinity
-    for (const g of gates) {
-      if (g.id>1 && index<3) continue
-      for (const delta of [0,4,-4,8,-8]) {
-        const aim={ammo:kind,height:60,reach:clamp(Math.round(base+delta),45,100)}
-        aim.height=clamp(Math.round(gateHeight(this,g,aim)+drift),0,100)
-        const shot=preview(this,aim,false)
-        const hit=shot.body && shot.body.side===0
-        const score=(hit ? 1000 : 0)+shot.count*(1+.6*shot.blaze)-Math.abs(shot.x-185)*.15
-        if (score>best) {
-          best=score
-          team.aim=aim
+    const drift=(stream(this.seed,this.round,8)()-.5)*Math.max(4,13-index*.65)
+    let best=-Infinity,choice
+    const hands=index<2?[9]:level.boss?[team.hand[(this.round+index)%3],team.hand[2]]:team.hand
+    for(const gun of new Set(hands)){
+      team.gun=gun
+      this.gates=gatesFor(this)
+      const wind=kind===4||gun===3?0:this.wind
+      const base=(distance+wind*time*time/2)/level.unit
+      for(const g of this.gates){
+        if(g.id>1&&index<3)continue
+        for(const delta of [0,4,-4,8,-8]){
+          const aim={ammo:kind,height:60,reach:clamp(Math.round(base+delta),45,100)}
+          aim.height=clamp(Math.round(gateHeight(this,g,aim)+drift),0,100)
+          const shot=preview(this,aim,false)
+          const hit=shot.body&&shot.body.side===0
+          const estimate=shot.count*[0,3,1,.5][mount(gun)]*mount(gun)*(1+.6*shot.blaze)
+          const score=(hit?9000:0)+estimate-Math.abs(shot.x-185)*.35
+          if(score>best){best=score;choice={aim,gun}}
         }
       }
     }
+    team.aim=choice.aim
+    team.gun=choice.gun
   }
 
-  transition(phase) {
+  transition(phase){
     this.phase=phase
     this.elapsed=0
     this.emit('phase',phase)
   }
 
-  fire() {
-    if (this.phase!=='aim' && this.phase!=='cpu') return
-    const { team }=this
-    this.salvo=new Salvo(this)
-    const kind=team.aim.ammo
-    const cd=this.mode==='range' || (kind===1 && team.drill) ? 0 : ammo[kind].cooldown
-    team.turns++
-    team.ready[kind]=team.turns+cd
-    team.quick=0
+  openDraft(){
+    if(!this.quickStart||!this.actionable||this.salvo)return false
+    this.transition('draft')
+    return true
+  }
+
+  redraw(){
+    if(this.phase!=='draft'||this.team.redrawn)return false
+    const next=draft(this,true)
+    if(!next.length)return false
+    this.cards=next
+    this.team.redrawn=true
+    return true
+  }
+
+  choose(slot){
+    if(this.phase!=='draft'||!Number.isInteger(slot)||!this.cards[slot])return false
+    const id=this.cards[slot]
+    claim(this,id)
+    this.quickStart=false
+    this.updateGuide()
+    this.transition('aim')
+    this.emit('perk',id)
+    return true
+  }
+
+  fire(){
+    if(!this.actionable&&this.phase!=='cpu')return
+    if(this.quickStart){
+      claim(this,'J01')
+      this.quickStart=false
+    }
+    const p=this.team
+    if(this.salvo)this.salvo.queueShots()
+    else{
+      this.salvo=new Salvo(this)
+      if(p.mods.I04&&this.salvo.load.newGroup)shield(p,.05)
+      const k=p.aim.ammo
+      const cd=(import.meta.DEV&&this.mode==='range')||p.mods.K04||!coolable(p,k)?0:ammo[k].cooldown
+      p.turns++
+      p.ready[k]=p.turns+cd
+    }
     this.last=null
     this.transition('flight')
   }
 
-  impact() {
-    const { stats }=this.salvo
+  impact(){
+    const {stats}=this.salvo
     stats.front=this.salvo.front
     const record=this.team.stats
+    this.team.report={gun:this.salvo.gun,ammo:this.salvo.kind,round:this.round,stats}
     record.shots+=stats.total
     record.damage+=stats.damage
     record.hits+=stats.hits
     record.best=Math.max(record.best,stats.total)
     record.peak=Math.max(record.peak,stats.peak)
-    this.last=stats
-    this.salvo=null
     const defeated=this.players[1-this.side].hp<=0
     const target=this.field.forts[1-this.side]
-    for (const body of this.field.rocks.concat(target)) {
-      const loose=defeated && body===target ? body.shatter() : body.detach()
-      if (loose.length) this.emit('fall',body,loose)
+    for(const body of this.field.rocks.concat(target)){
+      const loose=defeated&&body===target?body.shatter():body.detach()
+      if(body.floating&&loose.length&&!body.anchor())stats.islands++
+      if(loose.length)this.emit('fall',body,loose)
     }
-    for (const gem of this.field.crystals) {
-      if (gem.active && !this.field.rocks.some(b=>b.at(gem.x,gem.y))) gem.active=false
+    for(const gem of this.field.crystals){
+      if(gem.active&&!this.field.rocks.some(b=>b.at(gem.x,gem.y)))gem.active=false
     }
-    this.transition(defeated ? 'collapse' : 'settle')
+    finishTurn(this,this.salvo)
+    this.last=stats
+    this.salvo=null
+    this.transition(defeated?'collapse':'settle')
   }
 
-  nextTurn() {
-    if (this.mode==='range') {
+  nextTurn(){
+    if(import.meta.DEV&&this.mode==='range'){
       this.round++
       const enemy=this.players[1]
-      if (enemy.hp===0) {
-        enemy.hp=enemy.max
+      if(!enemy.hp){
+        enemy.hp=enemy.max;enemy.shield=0
         this.field.forts[1].restore()
       }
-      this.setSide(0)
-      this.transition('aim')
+      this.setSide(0);this.transition('aim')
       return
     }
-    if (this.players[1-this.side].hp===0) {
-      this.stars=this.side===0 && this.mode==='story'
-        ? 1 + Number(this.round<=this.level.par) + Number(this.players[0].hp>=this.players[0].max/2) : 0
+    if(!this.players[1-this.side].hp){
+      this.stars=this.side===0&&this.mode==='story'?
+        1+Number(this.round<=this.level.par)+Number(this.players[0].hp>=this.players[0].max/2):0
       this.transition('result')
       return
     }
-    if (this.side===1) this.round++
+    if(this.side===1)this.round++
     this.setSide(1-this.side)
-    if (this.computer) {
-      this.transition('cpu')
-    } else if (this.round>1) {
-      this.offer()
-      this.transition('draft')
-    } else {
-      this.transition('aim')
-    }
+    this.transition(this.computer?'cpu':this.cards.length?'draft':'aim')
   }
 
-  offer() {
-    const team=this.team
-    const offers=rng(19081*this.round+101*this.index)
-    const attack=[0,1,4,7]
-    if (team.stars===3) attack.push(5)
-    if (!team.drill) attack.push(6)
-    const pick=()=>attack.splice(Math.floor(offers()*attack.length),1)[0]
-    // Both players in a local duel get the same pool for the same round.
-    const defense=team.hp/team.max<.62 ? 3 : 2
-    this.cards=[pick(),defense,pick()]
-  }
-
-  choose(slot) {
-    if (this.phase!=='draft' || !Number.isInteger(slot) || slot<0 || slot>=3) return
-    const perk=this.cards[slot]
-    const { team }=this
-    team.perks.push(perk)
-    switch (perk) {
-      case 0: team.extra+=3; break
-      case 1: team.boost+=.35; break
-      case 2: team.shield+=Math.round(team.max*.35); break
-      case 3:
-        team.hp=Math.min(team.max,team.hp+Math.round(team.max*.4))
-        this.field.forts[this.side].restore()
-        break
-      case 4: team.ready.fill(0); team.quick=5; break
-      case 5: team.ready[2]=0; team.stars=5; break
-      case 6: team.ready[1]=0; team.drill=true; break
-      case 7: team.bonus+=4; break
-    }
-    this.setSide(this.side)
-    this.transition('aim')
-    this.emit('perk',perk)
-  }
-
-  step(dt) {
+  step(dt){
     this.elapsed+=dt
-    switch (this.phase) {
-      case 'cpu': if (this.elapsed>=1.04) this.fire(); break
-      case 'flight': if (this.salvo.step(dt)) this.impact(); break
-      case 'settle': if (this.elapsed>=.83) this.nextTurn(); break
-      case 'collapse': if (this.elapsed>=1.52) this.nextTurn(); break
+    switch(this.phase){
+      case 'cpu':if(this.elapsed>=1.04)this.fire();break
+      case 'flight':{
+        const stage=this.salvo.step(dt)
+        if(stage==='done')this.impact()
+        else if(stage==='aim'){
+          this.updateGuide()
+          this.transition('aim')
+        }
+        break
+      }
+      case 'settle':if(this.elapsed>=.94)this.nextTurn();break
+      case 'collapse':if(this.elapsed>=1.52)this.nextTurn();break
     }
   }
 }

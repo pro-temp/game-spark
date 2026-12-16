@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "serve": "node serve.mjs"
+    "build:dev": "node build.mjs --dev",
+    "serve": "node serve.mjs",
+    "dev": "npm run build:dev && node serve.mjs --dev"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

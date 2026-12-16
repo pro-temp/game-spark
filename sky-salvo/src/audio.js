@@ -133,7 +133,7 @@ export class Sound {
     const delay=this.next-now
     const n=this.musicStep%8
     const bar=Math.floor(this.musicStep/8)%chords.length
-    const shift=[0,-2,3][theme]
+    const shift=[0,-2,3,5,-4,2][theme]
     const chord=chords[bar]
     const ping=(pitch,vol,len,add=0,breath=false)=>{
       this.string(pitch+shift,this.next+add,vol,len,breath)
@@ -158,7 +158,7 @@ export class Sound {
       ping(chord[[2,1,3,2,1,3,2,3][n]],.055,.4)
     }
     this.musicStep++
-    this.next+=[.217,.197,.24][theme]*(n%2===0 ? 1.06 : .94)
+    this.next+=[.217,.197,.24,.226,.184,.207][theme]*(n%2===0 ? 1.06 : .94)
   }
 
   play(kind,value,detail) {
@@ -178,10 +178,64 @@ export class Sound {
       case 'change': ring([74,81],.055,.069); break
       case 'release':
         wait(.043)
-        this.note(166+Math.random()*30,.195,.235,'sine',0,42)
-        this.noise(.158,.151,2050,223)
+        this.note(127+detail*20+value.shot*32,detail===1?.39:.23,.24,'sine',0,detail===1?32:46)
+        this.noise(detail===1?.34:.16,detail===1?.28:.19,2370,190)
+        this.note(522+value.shot*157,.085,.076,'triangle',.023,194)
+        if(detail===1)this.note(76,.44,.186,'sine',.066,29)
         if (value.kind===2) this.note(480,.21,.064,'sine',0,965)
         if (value.kind===4) this.note(1320,.19,.056,'triangle',0,170)
+        break
+      case 'whale':
+        this.noise(.82,.25,286,5010)
+        this.note(147,.8,.14,'sine',0,461)
+        this.note(298,.76,.08,'triangle',.08,674)
+        this.note(389,.57,.10,'sine',.52,106)
+        break
+      case 'breaker':
+        this.note(134,.56,.37,'sine',0,30)
+        this.noise(.8,.39,7100,520)
+        this.noise(.64,.19,3900,720,.21)
+        ring([74,78,81,86],.066,.08)
+        break
+      case 'break':
+        this.noise(.24,.22,8450,1544)
+        ring([93,87,81,76],.037,.08)
+        break
+      case 'eclipse':
+        this.note(330,.35,.18,'triangle',0,45)
+        this.noise(.33,.17,126,850)
+        break
+      case 'eclipseHit':
+        this.note(118,.65,.34,'sine',0,26)
+        this.noise(.65,.33,2260,141)
+        for(const h of [196,294,398,595,809])this.note(h,1.08,.075,'sine',.045)
+        break
+      case 'lightning':
+        wait(.16)
+        this.noise(.29,.23,7700,364)
+        this.note(114,.24,.13,'triangle',.03,26)
+        break
+      case 'crown':ring([74,78,81,83,86,90],.052,.1);break
+      case 'mirror':ring([90,86,81,86,90],.083,.1);break
+      case 'bridge':ring([69,71,73,74,76,78,80,81],.061,.079);break
+      case 'rebirth':
+        wait(.3)
+        this.noise(.34,.14,390,3400)
+        this.note(525,.4,.08,'sine',0,1260)
+        break
+      case 'blackhole':
+        wait(.32)
+        this.note(340,.34,.15,'triangle',0,38)
+        this.note(80,.27,.17,'sine',.28,418)
+        break
+      case 'rewind':
+        ring([86,81,78,74,71,69,66,62],.055,.11)
+        this.noise(.46,.21,150,3450)
+        this.note(720,.114,.092,'triangle',.45,187)
+        this.note(480,.105,.095,'triangle',.92,167)
+        break
+      case 'milestone':
+        if(value>=3000){wait(.23);ring(value>=10000?[79,83,86]:[78,81],.041,.08)}
         break
       case 'blast':
         wait(.095)
@@ -221,6 +275,7 @@ export class Sound {
         this.noise(.36,.105,5500,1150)
         this.note(410,.12,.05,'sine',0,987)
         break
+      case 'bell':ring([62,74,81],.017,.128);break
       case 'perk': ring([71,74,78,83]); break
       case 'phase':
         if (value==='flight') this.gateStep=0

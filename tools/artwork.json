@@ -425,11 +425,53 @@
     "alpha": false,
     "rgbaSha256": "8852118e2840e91a0266dc7d5c53ea88599f07c1900b3c80eb53507934b3b032"
   },
+  "sky-salvo/assets/blossom.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "3ffb983d9db2e5298826ca4943063acbc79ed01137b674ad23ac9457f20b3ef5"
+  },
+  "sky-salvo/assets/breaker.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "e526e4db330b9b9b1aab3be1ddaee8a6b30a5100a9bcc35cf45727eea4f59f17"
+  },
+  "sky-salvo/assets/bursts.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "9a896c96b20705397ed1345d814898d721a9a1d05d2edf0f11bc601c0dc1f067"
+  },
+  "sky-salvo/assets/caldera.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "719c882fe831048c8f11dbdce086e8946f0c290f6146827e432b4754ca9c20df"
+  },
   "sky-salvo/assets/cliffs.webp": {
     "width": 1774,
     "height": 887,
     "alpha": true,
     "rgbaSha256": "8b86e33d263eb414d0a75b4799d7939f04eadb30a9db328233f1188c001f305e"
+  },
+  "sky-salvo/assets/farskies.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": false,
+    "rgbaSha256": "961ca1c534a576d2cbb2553113cd984854e7af05033ff94b5d407df5e026734d"
+  },
+  "sky-salvo/assets/firebird.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "4cf71183e5cfd71f27abd365475673666b69bc971579aeeab2d34d828a50f0bf"
+  },
+  "sky-salvo/assets/frontiers.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "7ae413d2c10e9227b2d536d373dd1b1dcb598135f8b380dc2d6e68c8cc719806"
   },
   "sky-salvo/assets/honey.webp": {
     "width": 1672,
@@ -449,17 +491,35 @@
     "alpha": true,
     "rgbaSha256": "ac8e67b739bc8bfcd425121735eca99cf001814fefb79407a5f82b078c1ea6ad"
   },
+  "sky-salvo/assets/marvels.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "01bae16f7189768c51f3554cf07b7bde15a2471b6827838f8de92fe88492b809"
+  },
   "sky-salvo/assets/moods.webp": {
     "width": 1254,
     "height": 1254,
     "alpha": true,
     "rgbaSha256": "12d74627783ae5a7b1df5e814d268622cb169474e956a60b9adbbe26546fe8a3"
   },
+  "sky-salvo/assets/orbit.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "7eb15dca1b752f16bfc7c432f87279cb4e108a2721b8069311744842357e3886"
+  },
   "sky-salvo/assets/ramparts.webp": {
     "width": 1774,
     "height": 887,
     "alpha": true,
     "rgbaSha256": "4f8b8b913405bc7352124b9625f266e8add818293a589015f506e275e5acd324"
+  },
+  "sky-salvo/assets/regalia.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "b85ff7afdfe57fe2edbd840b5b8a5395690c34bd4fb49b200b7faa8d4187398b"
   },
   "sky-salvo/assets/relics.webp": {
     "width": 1254,
@@ -496,6 +556,12 @@
     "height": 887,
     "alpha": true,
     "rgbaSha256": "bc2007a295fe0d97e4c9b5bdc660a37ee5554addd83e2996dc3023a87350e62c"
+  },
+  "sky-salvo/assets/tidewhale.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "b6e11489a8b1eb8fee66e6e75e4bea1ec0c777fa76c0d444c53935512c5d7e96"
   },
   "sky-salvo/assets/tundra.webp": {
     "width": 1774,

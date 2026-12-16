@@ -1,7 +1,7 @@
 import { el } from './hud.js'
 import { ammo, gateTypes } from './content.js'
-import { cooldown } from './battle.js'
-import { gateHeight } from './flight.js'
+import { cooldown, splitCount } from './armory.js'
+import { gateHeight } from './aim.js'
 
 const arrows={ArrowUp:['height',1],ArrowDown:['height',-1],ArrowLeft:['reach',-1],ArrowRight:['reach',1]}
 
@@ -33,7 +33,7 @@ export class Controls {
   }
 
   pick(i) {
-    if (!this.enabled) return
+    if (!this.enabled||!this.game.canEquip||i<0) return
     const {team}=this.game
     const cd=cooldown(team,i)
     if (cd>0) {
@@ -41,7 +41,7 @@ export class Controls {
       return
     }
     this.setAim(team.aim.height,team.aim.reach,i)
-    this.hud.tip(i===2 && team.stars===5 ? '星屑风暴已生效，每颗流星弹分裂成 5 颗。' : ammo[i].info)
+    this.hud.tip(i===2 && splitCount(team,i)===5 ? '星屑风暴已生效，每颗流星弹分裂成 5 颗。' : ammo[i].info)
     this.sound.play('change')
   }
 
@@ -69,7 +69,7 @@ export class Controls {
     const {team}=this.game
     this.setAim(gateHeight(this.game,gate,team.aim),team.aim.reach)
     const {guide}=this.game
-    if (!guide.route.includes(gate)) {
+    if (!guide.route.some(g=>g.id===gate.id)) {
       const blocked=guide.body && guide.body.side<0
       this.hud.tip(blocked ? '岩层挡路，试试钻地弹或爆破弹' : '当前射程难以穿过这扇门，请调整射程')
     } else this.hud.tip(gateTypes[gate.type].info)
@@ -144,7 +144,8 @@ export class Controls {
       button.addEventListener('lostpointercapture',()=>{this.repeat=null})
       button.addEventListener('click',e=>{if (e.detail===0) this.nudge(key,by)})
     }
-    for (const [id,task] of [['atlas','map'],['speed','speed'],['pause','pause'],['change-range','change-range']]) {
+    if (import.meta.DEV) el('change-range').addEventListener('click',()=>this.action('change-range'))
+    for (const [id,task] of [['atlas','map'],['speed','speed'],['pause','pause'],['mount','armory'],['pace','pace'],['bonus','bonus']]) {
       el(id).addEventListener('click',()=>this.action(task))
     }
     el('dialog').addEventListener('click',e=>{
@@ -170,15 +171,22 @@ export class Controls {
       this.sound.wake()
       const key=e.key
       const modal=this.dialogs.current
+      if(e.target.tagName==='SELECT')return
       if (key==='Escape' || key==='p' || key==='P') {
         e.preventDefault()
         if (e.repeat) return
         if (!modal) this.action('pause')
-        else if (modal!=='draft' && modal!=='result') this.action('close')
+        else if(modal==='draft')this.action('pause')
+        else if (modal!=='result') this.action('close')
+        return
+      }
+      if(!e.repeat&&(!modal||modal==='draft'||modal==='armory')&&/^[qwer]$/i.test(key)&&this.game.canEquip){
+        const id=this.game.team.hand['qwer'.indexOf(key.toLowerCase())]
+        if(id)this.action('gun',id)
         return
       }
       if (modal) {
-        if (modal==='draft' && /^[123]$/.test(key) && !e.repeat) this.action('pick',Number(key)-1)
+        if (modal==='draft' && /^[1-8]$/.test(key) && !e.repeat) this.action('pick',Number(key)-1)
         return
       }
       if (key===' ') {
@@ -190,7 +198,8 @@ export class Controls {
         this.nudge(stat,step)
       } else if (this.enabled && !e.repeat && /^[ad]$/i.test(key)) {
         this.view.pan(key.toLowerCase()==='a' ? -1 : 1)
-      } else if (/^[1-5]$/.test(key) && !e.repeat) this.pick(Number(key)-1)
+      } else if (/^[1-6]$/.test(key) && !e.repeat) this.pick(key==='6'?this.game.team.rare:Number(key)-1)
+      else if(this.enabled&&!e.repeat&&/^[fF]$/.test(key))this.action('pace')
     })
   }
 }
