@@ -2,6 +2,7 @@ import { MUZZLE, BASE, SEA, clamp } from './content.js'
 import { TAU, dot, oval, star, shape, panel, gradient, paint } from './paint.js'
 import { trajectory } from './aim.js'
 import { drawMount } from './turrets.js'
+import { surges } from './harbor.js'
 
 const outline='#172342'
 
@@ -27,6 +28,26 @@ function pennant(c,side,x,y,t,boss) {
   c.restore()
 }
 
+function familiar(c,art,fx,team,t,kick){
+  const a=surges[team.surge]
+  const glow=[fx.show.violet,fx.show.cyan,fx.show.fire][team.surge]
+  c.save()
+  c.translate(-99,-145+Math.sin(t*4)*6-kick*17)
+  c.drawImage(glow,-144,-144,288,288)
+  const r=61+kick*17
+  dot(c,0,0,r,'#231864a8',a.color,5)
+  dot(c,0,0,r+5,null,'#fffcbb',2)
+  for(let i=0;i<12;i++){
+    const v=i*TAU/12-t
+    const x=Math.cos(v),y=Math.sin(v)
+    star(c,x*r,y*r,i%3===0?14:6,4,'#fffcce',v,.32,a.color,2)
+    const f=(i*.36+t*.78)%1
+    star(c,x*(r+f*44),y*(r+f*44),8*(1-f),4,a.color,t,.31)
+  }
+  c.drawImage(art['mate'+team.surge],-59,-68,118,118)
+  c.restore()
+}
+
 export function drawCrew(c,game,side,art,fx,t) {
   const team=game.players[side]
   const b=game.field.forts[side]
@@ -45,6 +66,20 @@ export function drawCrew(c,game,side,art,fx,t) {
     }
   }
   if (team.hp<=0 && game.phase!=='flight') return
+  if(!side&&team.gear.flag>=0){
+    const x=b.x+b.w*.27,y=b.y+b.h*.52
+    if(b.at(x,y)){
+      c.save()
+      c.translate(x,y)
+      c.rotate(Math.sin(t*3.4)*.045)
+      shape(c,[-38,-7,38,-7,38,91,0,71,-38,91],
+        gradient(c,0,88,'#7931bc','#2a176a'),'#381438',5)
+      shape(c,[-34,-5,34,-5,34,85,0,65,-34,85],null,'#ffce59',4)
+      panel(c,-44,-10,88,9,4,'#ffd95d','#51203a',2)
+      c.drawImage(art['ruler'+team.gear.flag],-31,2,62,62)
+      c.restore()
+    }
+  }
   const path=trajectory(game,side,team.aim)
   const angle=Math.atan2(path.vy,Math.abs(path.vx))
   const active=game.side===side
@@ -65,12 +100,13 @@ export function drawCrew(c,game,side,art,fx,t) {
     oval(c,cx,-3,r,r*.96,g,'#c1ffff',4)
     c.restore()
   }
+  if(active&&team.surge>=0&&(game.phase==='aim'||game.phase==='flight'))familiar(c,art,fx,team,t,kick)
   c.save()
   c.translate(-39-kick*6,-27+Math.sin(t*3+side)*2)
   c.rotate(-kick*.13)
   if (side) c.scale(-1,1)
   c.drawImage(art[game.expression(side)],-46,-48,87,87)
-  if (boss) c.drawImage(art.icon8,-19,-60,40,38)
+  if (boss&&!game.level.ruler) c.drawImage(art.icon8,-19,-60,40,38)
   c.restore()
   if(team.gun===30){
     for(const wing of [-1,1]){
@@ -79,13 +115,13 @@ export function drawCrew(c,game,side,art,fx,t) {
       c.scale(.57,.57)
       c.globalAlpha=.9
       oval(c,0,22,62,16,'#9740f280','#ffef94',4)
-      drawMount(c,team.gun,angle,t,fx.kicks[side],side)
+      drawMount(c,team.gun,angle,t,fx.kicks[side],side,art)
       c.restore()
     }
   }else if(team.gun===4){
     for(let j=0;j<4;j++)oval(c,-10+j*3,31+7*j,42-j*7,10,'#e7faff','#8fcbea',1.5)
   }
-  drawMount(c,team.gun,angle,t,fx.kicks[side],side)
+  drawMount(c,team.gun,angle,t,fx.kicks[side],side,art)
   if (active && game.phase==='aim') {
     const bob=Math.sin(t*4)*3
     shape(c,[-14,-99+bob,0,-84+bob,14,-99+bob,9,-103+bob,0,-96+bob,-9,-103+bob],'#fff049','#6a3611',2.5)

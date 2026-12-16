@@ -1,39 +1,41 @@
 import { ammo, regularCount, rangeCounts, stream } from './content.js'
+import { firepower } from './voyage.js'
+import { mastered } from './mastery.js'
 
 export const mount=id=>id<=24 ? Math.ceil(id/8) : (id-25)%3+1
 export const types=['','单联','双联','三联']
 export const tiers=['常规','金色','彩色']
 export const guns=[null,...[
-  ['白爪重炮','蓄力后集中打出重弹，一击砸开城墙。'],
-  ['猫瞳炮','瞄准线穿过倍率门中央三分之一时，起飞散布减半，过门后仍保持紧束'],
-  ['风铃炮','忽略风力。无风时，弹群分成两束。'],
-  ['云梯炮','炮台抬高 42，越过近处岩壁后落回原射程。'],
-  ['潜潮炮','前半程可以直接穿过第一块岩体。'],
-  ['梳星炮','第一扇倍率门后，所有同胞子弹的散布减半，通过下一扇门后成扇形放开'],
-  ['月牙炮','撞堡首点打出半径 60 的新月印，同炮后续命中印内的弹伤害 ＋20%，印外 −10%'],
-  ['日冕礼炮','把起始弹再压缩一半，单颗伤害再翻倍，过门前只见一道金红彗尾'],
-  ['潮汐鼓炮','标准双联，第二炮沿原路线追进首炮刚打出的洞'],
-  ['双尾燕炮','自动首炮高度 ＋6，次炮 −6。适合上下各有一个缺口'],
-  ['破浪号','首炮开岩半径翻倍、伤害 ×0.7，次炮伤害 ×1.3'],
-  ['双虹炮','首炮射程 −4，次炮 ＋4，分打前墙与后塔'],
-  ['狮子鼓炮','首炮对盾伤害翻倍，次炮若在首炮破盾后命中则伤害 ＋20%'],
-  ['补星炮','首炮错过倍率门，次炮的金门和绿门各增高 36。'],
-  ['追月炮','次炮沿独立路线加速，预览落点时刻尽量追平首炮，两炮可同刻命中'],
-  ['接力灯塔','首炮穿过的最后一扇非折跃门留下灯标，次炮经过同门后穿透下一块岩体'],
-  ['三花齐奏','标准三联，同样的弹量连开三次，逐炮模式可独立改线'],
-  ['三花扇炮','自动高度 −6、原高、＋6，低中高三层覆盖'],
-  ['压轴鲸炮','在三联基础上，各炮伤害再乘 0.5、0.5、2，最后一炮占全轮基础伤害的 2/3'],
-  ['雪崩炮','按三炮总弹量的 1∶2∶3 分配，越打越密，总数不变'],
-  ['猫爪快板','第 1 炮击中上部、第 2 炮击中下部时各得一枚印记，第 3 炮每枚印记伤害 ＋30%'],
-  ['风车炮','首炮全受风，次炮受一半，第三炮不受风。无风时改为前中后落点，射程 −3、0、＋3'],
-  ['合掌炮','前两炮分别向上、向下散开，第三炮沿中线紧束，散布减半'],
-  ['跳跳糖炮','每炮第一次撞地或海面时有一次小跳，反弹高度依次为 40、80、120 单位'],
-  ['天穹王冠','过门后在敌堡头顶生成一顶金冠，补下一整幕 60% 威力的垂直弹雨'],
-  ['镜海双月','第二炮从正面飞来时，海面镜像从敌堡背后夹击'],
-  ['虹桥号','第一炮架桥，第二炮过门后穿岩并增强，第三炮沿彩虹带再加倍'],
-  ['日蚀终钟','主弹落尽后天色转暗，日蚀追加 90% 直击伤害。'],
-  ['时砂回廊','两炮飞完，弹道倒流，第二炮和第一炮依次以 80% 威力重放'],
-  ['九霄猫皇','三次开火各多两台浮空炮台，三声炮响，九束弹幕'],
+  ['白爪重炮','蓄力后只开一炮。瞄准一个缺口，把重弹全打进去。'],
+  ['猫瞳炮','让瞄准线穿过金门或绿门的正中间，弹群就能收紧一半。'],
+  ['风铃炮','有风也能照直打。没风时，弹群会分成上下两束。'],
+  ['云梯炮','炮口抬高，方便越过眼前的岩石，射程不变。'],
+  ['潜潮炮','飞到半路之前，能直接穿过遇到的第一块岩石。'],
+  ['梳星炮','穿过金门或绿门时，弹群只散开平常的一半。适合打窄洞。'],
+  ['月牙炮','第一颗命中弹会画一个圈。接着打进圈里多打 20%，打在圈外少打 10%。'],
+  ['日冕礼炮','只带一半的弹药，每颗威力翻倍。适合瞄准小目标。'],
+  ['潮汐鼓炮','连开两炮。第一炮打出缺口，第二炮沿同一条路飞进去。'],
+  ['双尾燕炮','连开时，第一炮比你瞄的高 6 格，第二炮低 6 格，能同时打上下两条路。'],
+  ['破浪号','第一炮开洞半径翻倍，但少打 30% 伤害。第二炮多打 30% 伤害。'],
+  ['双虹炮','连开时，第一炮射程减 4，第二炮加 4。一炮打前墙，一炮打后塔。'],
+  ['狮子鼓炮','第一炮打盾有双倍威力。如果它打破了盾，第二炮多打 20% 伤害。'],
+  ['补星炮','第一炮错过金门和绿门时，两扇门都会变高，方便第二炮补救。'],
+  ['追月炮','连开时第二炮会加速追上第一炮，让两拨弹几乎同时落下。'],
+  ['接力灯塔','第二炮跟着穿过第一炮最后经过的门，就能穿过下一块岩石。折跃门不算。'],
+  ['三花齐奏','三炮的弹量一样多。切到逐炮模式，还能给每炮单独瞄准。'],
+  ['三花扇炮','连开时先往下打，再打正中，最后往上打。上下两炮各偏 6 格。'],
+  ['压轴鲸炮','前两炮的伤害各减半，第三炮伤害翻倍。把最好的路线留给最后一炮。'],
+  ['雪崩炮','三炮依次打出总弹量的六分之一、三分之一和一半，最后一炮最密。'],
+  ['猫爪快板','第一炮打塔顶，第二炮打墙根。每做到一次，第三炮就多打 30% 伤害。'],
+  ['风车炮','三炮分别受全部、一半和零风力影响。无风连开时，三炮从近打到远。'],
+  ['合掌炮','前两炮一高一低，第三炮直奔瞄准线，弹群收紧一半。'],
+  ['跳跳糖炮','每炮第一次落地或落水都会弹起来，还能继续飞。后开的炮弹得更高。'],
+  ['天穹王冠','穿过金门或绿门时，敌堡头顶会多落下一阵弹雨，每颗有原来 60% 的威力。'],
+  ['镜海双月','第二炮穿过金门或绿门时，多出一拨弹从敌堡背后打过来。'],
+  ['虹桥号','第一炮穿过的金门或绿门会留下彩虹。后两炮走同一扇门就能穿岩，威力分别变成 1.5 倍和 2 倍。'],
+  ['日蚀终钟','弹群打完后再补一击，威力相当于刚才直接打出的伤害的 90%。'],
+  ['时砂回廊','两炮打完，穿过金门或绿门的弹会再飞一次。先重放第二炮，再重放第一炮，威力保留 80%。'],
+  ['九霄猫皇','两座浮空小炮跟你一起开火，每座威力是主炮的一半。三炮能打出九束弹。'],
 ].map(([name,info],i)=>({id:i+1,name,info,mount:mount(i+1),tier:i<24?0:i<27?1:2}))]
 export const cooldown=(p,k)=>Math.max(0,p.ready[k]-p.turns)
 export const coolable=(p,k)=>k<regularCount && ammo[k].cooldown>0 && !(k===1&&p.mods.F07)
@@ -103,7 +105,7 @@ export function supply(game){
   if(cooldown(team,team.aim.ammo)>0||team.aim.ammo>=regularCount)team.aim.ammo=0
 }
 
-export const splitCount=(p,kind)=>kind===9?6:kind===2?(p.mods.G01?5:3):1
+export const splitCount=(p,kind)=>kind===9?6:kind===2?(p.mods.G01?5:3)+Number(mastered(p,2)):1
 export const splitPoint=p=>p.aim.ammo===2 && p.mods.G02 ? .5 : p.aim.ammo===2 && p.mods.G03 ? .8 : 2/3
 
 export function loadout(game,kind=game.team.aim.ammo){
@@ -120,7 +122,7 @@ export function loadout(game,kind=game.team.aim.ammo){
     limit=160
   }
   let attack=1,scatter=1
-  base+=p.supply
+  base+=p.supply+p.gear.stock*2
   if(m.A01)base+=8*m.A01
   if(m.A03&&p.hp>=.75*p.max)base+=12
   if(m.A04&&p.hp<=.5*p.max)base+=18
@@ -149,6 +151,8 @@ export function loadout(game,kind=game.team.aim.ammo){
   let seeds=Math.round(stock*[0,.4,.6,.8][n])
   let unit=ammo[kind].damage*[0,3,1,.5][n]*(computer?.55:1)
   if(p.gun===8){seeds=Math.ceil(seeds/2);unit*=2}
+  unit*=1+p.gear.core*.04
+  if(game.voyage&&!computer)unit*=firepower(game.voyage)
   if(m.A02)unit*=.8
   if(m.A07)unit*=1.55
   if(m.B01)attack+=.2*m.B01
@@ -162,7 +166,9 @@ export function loadout(game,kind=game.team.aim.ammo){
   if(m.L10&&groups===14)attack+=.35
   if(m.L12&&p.chain===2&&!(p.comboKinds&1<<kind))attack+=.25
   const counts=p.gun===20?[Math.floor(seeds/2),seeds,2*seeds-Math.floor(seeds/2)]:Array(n).fill(seeds)
-  return {n,gun:p.gun,kind,counts,attack,unit,scatter,groups,kinds,newGroup,switched,
+  const {flag,flags}=p.gear
+  return {n,gun:p.gun,kind,counts,attack,unit,scatter,groups,kinds,newGroup,switched,flag,flagLevel:flag<0?0:flags[flag],
+    awakened:mastered(p,kind),
     total:seeds*n*(p.gun===30?3:1)}
 }
 
@@ -183,7 +189,7 @@ export function wavePlan(game,aim,load,i,manual){
   if(gun===19)power=i===2?2:.5
   if(gun===23)scatter*=i===2?.5:1.8
 
-  const wind=aim.ammo===4||m.H11||gun===3?0:game.wind*(gun===22?1-i*.5:1)*(m.H07?.75:1)
+  const wind=aim.ammo===4||m.H11||gun===3||game.team.surge===2?0:game.wind*(gun===22?1-i*.5:1)*(m.H07?.75:1)
   return {i,n,gun,count:counts[i],power,wind,scatter:Math.max(.2,scatter),speedup,
     at:n===1?.32:manual?0:i*(n===2?.64:.42),
     height:Math.min(100,Math.max(0,height)),reach:Math.min(100,Math.max(45,reach))}

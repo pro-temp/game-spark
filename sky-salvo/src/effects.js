@@ -1,4 +1,5 @@
 import { Spectacle } from './spectacle.js'
+import { sample } from './fans.js'
 import { SEA, clamp, gateTypes, ammo } from './content.js'
 import { TAU, dot, oval, star, shape, gradient, glowSprite, surface, label } from './paint.js'
 
@@ -110,6 +111,7 @@ export class Effects {
     this.clouds=[]
     this.flashes=[]
     this.texts=[]
+    this.coins=[]
     this.chunks=[]
     this.gates=[]
     this.recoil=[0,0]
@@ -147,11 +149,18 @@ export class Effects {
   message(x,y,text,color,size=28) {
     this.texts.push({x,y,text,color,size,t:0})
   }
+
+  scatterCoins(p,n){
+    for(let i=0;i<n&&this.coins.length<34;i++){
+      this.coins.push({x:p.x,y:p.y,vx:rand(-345,244),vy:rand(-635,-320),
+        spin:rand(11,19),r:rand(11,21),t:0,life:rand(.6,.98)})
+    }
+  }
   flush(){
     if(!this.pending)return
     const {x,y,shield,heavy}=this.pending
     const delta=this.damage-this.shownDamage
-    if(delta>0)this.message(x,y,'−'+delta,shield?'#98ffff':'#fff0a4',heavy?39:28)
+    if(delta>0)this.message(x,y,'−'+this.battle.amount(delta),shield?'#98ffff':'#fff0a4',heavy?39:28)
     this.pending=null
     this.shownDamage=this.damage
   }
@@ -159,6 +168,22 @@ export class Effects {
     const {side}=game
     this.show.event(game,type,p,detail)
     switch(type) {
+      case 'weak':
+        this.message(p.x-88,p.y-147,'弱点击破！','#ffdf55',40)
+        this.burst(p.x,p.y,134,'star')
+        this.bitsAt(p.x,p.y,51,430,['#ffc028','#ffe4a2','#ff718f','#fff'],true)
+        this.slow=.095
+        this.tremor=8
+        break
+      case 'treasure':
+        this.scatterCoins(p,6)
+        break
+      case 'fortune':
+        this.scatterCoins(p,detail?22:8)
+        this.bitsAt(p.x,p.y,detail?46:19,308,['#ffac1e','#fff9cc','#ff6161','#fff'])
+        this.message(p.x+110,p.y+(detail?108:-69),detail?'三响招财！ ×1.5':'招财铃 +12','#ffe25f',detail?38:29)
+        if(detail)this.slow=.085
+        break
       case 'release':
         this.recoil[side]=1
         this.kicks[side][p.shot]=1
@@ -181,7 +206,7 @@ export class Effects {
         this.message(p.x,p.y-65,detail,'#ffc6f1',28)
         break
       case 'bonus':
-        if(detail>=100)this.message(p.x,p.y-115,'追击 '+Math.floor(detail),'#ffc68b',25)
+        if(detail>=100)this.message(p.x,p.y-115,'追击 '+game.amount(Math.floor(detail)),'#ffc68b',25)
         break
       case 'crack':
         this.tremor=7.5
@@ -189,13 +214,16 @@ export class Effects {
         this.bitsAt(p.x,p.y,24,369,['#fff0b5','#efa12c','#642638','#412b3a'],true)
         break
       case 'breaker':
+      case 'pawHit':
+      case 'thunderHit':
       case 'eclipseHit':{
         this.tremor=10
         this.slow=.082
         this.blink[1-side]=1
         this.flush()
         const amount=game.salvo.stats.damage-this.shownDamage
-        if(amount>0)this.message(p.x-18*game.dir,p.y-90,'−'+amount,type==='breaker'?'#85faff':'#ffe164',43)
+        const title=type==='thunderHit'?'雷爪 ':type==='pawHit'?'金爪 ':''
+        if(amount>0)this.message(p.x-18*game.dir,p.y-90,title+'−'+game.amount(amount),type==='breaker'?'#85faff':'#ffe164',43)
         if(type==='breaker'&&detail>0)this.message(p.x-game.dir*182,p.y+33,'回盾 +'+detail,'#cfffff',29)
         this.bitsAt(p.x,p.y,82,470,type==='breaker'?['#e6ffff','#89f5ff','#fffbc1']:['#fff6c7','#ff9639','#e83125'],true)
         this.shownDamage=game.salvo.stats.damage
@@ -215,6 +243,10 @@ export class Effects {
           this.blink[1-side]=1
           this.damage=game.salvo.stats.damage
           this.hits++
+          if(game.port&&!side&&game.salvo.stats.hits>=this.nextCoins){
+            this.scatterCoins(p,first?6:3)
+            this.nextCoins=Math.max(90,Math.ceil(game.salvo.stats.hits*1.55))
+          }
         }
         if (first || this.nextBurst<=0) {
           const heavy=hit&&game.salvo.load.n===1
@@ -270,20 +302,25 @@ export class Effects {
         }
         break
       case 'whale':
+      case 'paw':
+      case 'thunder':
       case 'eclipse':
         this.flush()
         break
       case 'phase':
         if(p!=='flight')this.flush()
         if (p==='flight'&&game.salvo.launched===0) {
+          this.battle=game
           this.gates=game.gates.map(()=>0)
           this.hits=0
           this.damage=0
           this.shownDamage=0
           this.nextDamage=0
+          this.nextCoins=1
         }
         if (p==='collapse') {
           const b=game.field.forts[1-side]
+          if(game.port&&!side)this.scatterCoins({x:b.x+b.w*.5,y:b.y+b.h*.55},18)
           this.tremor=12
           for (let j=0;j<9;j++) {
             const x=b.x+rand(.13,.87)*b.w,y=b.y+rand(.34,.94)*b.h
@@ -312,6 +349,12 @@ export class Effects {
       for(let j=0;j<3;j++)this.kicks[i][j]=decay(this.kicks[i][j],dt*4.8)
       this.blink[i]=decay(this.blink[i],dt*6)
     }
+    let live=0
+    for(const coin of this.coins){
+      coin.t+=dt
+      if(coin.t<coin.life)this.coins[live++]=coin
+    }
+    this.coins.length=live
     for (const list of [this.bits,this.chunks,this.flashes,this.clouds,this.texts]) {
       let j=0
       for (const p of list) {
@@ -361,7 +404,10 @@ export class Effects {
 
   drawShots(c,game,left,right) {
     if (!game.salvo) return
-    const {live,kind,dir,load}=game.salvo
+    const {kind,dir,load,packed}=game.salvo
+    const total=game.salvo.live.length+packed
+    const detail=right-left<1000?610:870
+    const live=game.salvo.hasFans?sample(game.salvo.live,total,detail):game.salvo.live
     const sprites=this.bolts[game.side*ammo.length+kind]
     const m=c.getTransform()
     const spacing=Math.max(.61,Math.min(1,Math.sqrt(175/live.length)))
@@ -374,7 +420,6 @@ export class Effects {
     const heads=[]
     const companions=this.show.beacons.length>0||load.n===1
     // Thin detail at high density only. Every fragment stays in the simulation.
-    const detail=right-left<1000?610:870
     const stride=Math.max(1,live.length/detail)
     for (let j=0;j<live.length;j+=stride) {
       const p=live[Math.floor(j)]
@@ -426,7 +471,7 @@ export class Effects {
     this.show.leaders(c,game,heads)
   }
 
-  drawFront(c) {
+  drawFront(c,motion,left,right) {
     for (const p of this.flashes) {
       const f=p.t/p.life
       const s=p.r*(Math.min(1,.28+f*4))*(1-f*.13)
@@ -455,10 +500,18 @@ export class Effects {
       shape(c,[p.x+v,p.y+w,p.x-w*.57,p.y+v*.57,p.x-v,p.y-w,p.x+w*.57,p.y-v*.57],p.color)
     }
     c.globalAlpha=1
+    if(motion)for(const p of this.coins){
+      const {t,r}=p
+      const x=p.x+p.vx*t,y=p.y+p.vy*t+521*t*t
+      const w=r*(.22+.78*Math.abs(Math.cos(t*p.spin)))
+      c.globalAlpha=Math.min(1,(p.life-t)*5)
+      c.drawImage(this.show.art.coin,x-w,y-r,w*2,r*2)
+      if(w>.94*r)star(c,x+w*.6,y-r*.55,r*.64,4,'#fff7ac',t,.2)
+    }
     for (const p of this.texts) {
       c.globalAlpha=Math.min(1,(.8-p.t)*3.5)
       const size=p.size*(1+.21*Math.sin(Math.min(1,p.t*6)*Math.PI))
-      label(c,p.text,p.x,p.y-p.t*97,size,p.color,'#602436',5)
+      label(c,p.text,p.x,p.y-p.t*97,size,p.color,'#602436',5,left,right)
     }
     c.globalAlpha=1
   }

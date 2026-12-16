@@ -55,16 +55,21 @@ export function star(c,x,y,r,n,color,a=-Math.PI/2,ratio=.48,edge,line) {
   c.closePath()
   paint(c,color,edge,line)
 }
-export function label(c,s,x,y,size,fill='#fff',stroke='#192449',w=5) {
+export function label(c,s,x,y,size,fill='#fff',stroke='#192449',w=5,left,right) {
   c.font='1000 '+size+'px '+font
   c.textAlign='center'
   c.textBaseline='middle'
   c.lineJoin='round'
   c.lineWidth=w
   c.strokeStyle=stroke
-  if (w) c.strokeText(s,x,y)
+  const width=left===undefined?Number.MAX_SAFE_INTEGER:right-left-36
+  if(left!==undefined){
+    const pad=Math.min(width,c.measureText(s).width)/2+18
+    x=Math.max(left+pad,Math.min(right-pad,x))
+  }
+  if (w) c.strokeText(s,x,y,width)
   c.fillStyle=fill
-  c.fillText(s,x,y)
+  c.fillText(s,x,y,width)
 }
 export function glowSprite(rgb) {
   const c=surface(128,128)
@@ -274,7 +279,7 @@ export function makeGate(gate) {
     shape(c,[0,y-7,6,y,0,y+1,-6,y],'#fffff2')
     c.restore()
   }
-  const size=gate.factor>9 ? 42 : gate.factor ? 50 : 37
+  const size=gate.factor>99 ? 33 : gate.factor>9 ? 42 : gate.factor ? 50 : 37
   c.translate(0,3)
   c.scale(.95,1)
   const value=gateLabel(gate)

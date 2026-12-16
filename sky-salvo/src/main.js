@@ -10,6 +10,11 @@ import { Controls } from './controls.js'
 import { Dialogs } from './dialogs.js'
 import { Sound } from './audio.js'
 import { readLog, writeLog, unlocked } from './progress.js'
+import { collect, harvest, upgrade, surges } from './harbor.js'
+import { cargo, conquer, forge, mineStars } from './voyage.js'
+import { equip, navigate } from './pilot.js'
+import { awarded, raise } from './banners.js'
+import { register } from './mastery.js'
 
 async function boot() {
   const art={}
@@ -20,50 +25,127 @@ async function boot() {
     art[key]=image
   }))
   const settings=readLog()
+  const port=settings.port
+  const before=port.docked
+  const catchUp=collect(settings)
+  if(before!==port.docked)writeLog(settings)
   const sound=new Sound(settings)
   await images
   const hud=new Hud(art)
   const view=new View(el('world'),el('sky'),el('chart'),art)
   const dialogs=new Dialogs(art,settings)
-  const controls=new Controls(view,hud,dialogs,sound,action)
+  const controls=new Controls(view,hud,dialogs,sound,action,takeOver)
   themes.forEach((theme,i)=>dialogs.node.style.setProperty('--sky'+i,'url("'+art[theme].src+'")'))
-  let game,lag=0
+  let game,lag=0,wait=0
   function event(type,value,detail) {
     view.event(type,value,detail)
     sound.play(type,value,detail)
+    if(type==='charge')writeLog(settings)
     if(type==='perk'){
       const card=cards[value]
-      const ready=card.ammo<0?'':' · '+ammo[card.ammo].name+'已就绪'
-      hud.tip('已选择 · '+card.name+ready,1.9)
+      const kind=value==='K11'?game.team.fast:card.ammo
+      if(kind>=0){
+        const next=kind===game.team.aim.ammo?'已选好'+ammo[kind].name:'点下方的'+ammo[kind].name+'就能用'
+        hud.tip('拿到「'+card.name+'」！'+next,4.4)
+      }else if(value==='I10')hud.tip('已换成「'+guns[game.team.gun].name+'」',3)
+      else hud.tip('拿到「'+card.name+'」',2.3)
     }
     if (type!=='phase') return
-    hud.sync()
-    if ((value==='settle' || value==='collapse') && !game.computer && game.last.total>settings.best) {
-      settings.best=game.last.total
-      writeLog(settings)
+    if ((value==='settle' || value==='collapse') && !game.computer) {
+      const record=game.last.total>settings.best
+      if(record)settings.best=game.last.total
+      if(game.port){
+        const haul=harvest(port,game.last,game.index)
+        game.last.haul=haul
+        register(port,game.team.report)
+        if(game.last.awakened!==undefined){
+          game.awakening=game.last.awakened
+          sound.play('awaken')
+        }
+        game.loot+=haul.coins
+        if(game.voyage)mineStars(game,game.last)
+        if(haul.coins)sound.play('income')
+      }
+      if(record||game.port)writeLog(settings)
     }
     if (value==='result') {
+      if(game.side)game.cruise=false
+      game.newFlag=game.port&&!game.side&&game.level.boss&&!awarded(settings,game.theme)
+      if(game.voyage){
+        conquer(game)
+        writeLog(settings)
+      }
       if (game.stars) {
-        settings.stars[game.index]=Math.max(settings.stars[game.index],game.stars)
+        const previous=settings.stars[game.index]
+        settings.stars[game.index]=Math.max(previous,game.stars)
+        game.prize=20+game.index*4+Math.max(0,game.stars-previous)*24+(game.level.boss?60:0)
+        port.coins+=game.prize
+        game.loot+=game.prize
+        collect(settings)
         writeLog(settings)
       }
       sound.play(game.side===0 || game.mode==='duel' ? 'win' : 'lose')
     }
-    if (value==='result' || value==='draft') dialogs.open(value,game)
+    hud.sync()
+    if(game.cruise){
+      if(value==='result'){
+        wait=1.25
+        hud.tip('第 '+(game.index+1)+' 岛夺取 · 星砂 +'+game.dust+' · 鱼币 +'+game.loot,1.25)
+      }
+      if(value==='aim')wait=0
+    }else if (value==='result' || value==='draft')dialogs.open(value,game)
   }
-  function start(mode,index) {
+  function start(mode,index,cruise=false) {
     controls.reset()
     dialogs.clear()
+    dialogs.catchUp=0
     lag=0
-    game=new Battle(art,mode,index,event)
+    const sailing=mode==='voyage'
+    if(settings.sailing!==sailing){
+      settings.sailing=sailing
+      writeLog(settings)
+    }
+    game=new Battle(art,mode,index,event,undefined,port,settings.voyage)
+    game.cruise=cruise&&sailing&&!game.level.boss
+    wait=0
+    sound.scene(game)
     view.reset(game)
     hud.reset(game,settings)
     view.draw(settings.motion)
-    if(game.phase==='draft')dialogs.open('draft',game)
+    if(game.phase==='draft'&&!game.cruise)dialogs.open('draft',game)
+  }
+
+  function takeOver(){
+    if(!game.cruise)return
+    game.cruise=false
+    hud.sync()
+    if(['draft','result'].includes(game.phase))dialogs.open(game.phase,game)
+    else hud.tip('已接管航线',1.4)
+  }
+
+  function pilot(dt){
+    if(game.phase==='result'){
+      wait-=dt
+      if(wait<=0)start('voyage',settings.voyage.wave,true)
+      return
+    }
+    if(game.phase==='draft')equip(game)
+    if(!game.actionable)return
+    if(!wait){
+      navigate(game)
+      hud.updateAim()
+      wait=1.12
+    }
+    wait-=dt
+    if(wait<=0)game.fire()
   }
   function action(key,id) {
     controls.reset()
-    sound.play('click')
+    if(key!=='musicVolume'&&key!=='soundVolume'&&!key.startsWith('listen-'))sound.play('click')
+    if(game.cruise&&key!=='speed'){
+      takeOver()
+      if(key==='map'||dialogs.current)return
+    }
     if (import.meta.DEV && (key==='range' || key==='change-range')) {
       start('range',key==='range' ? 0 : (game.index+1)%ranges.length)
       return
@@ -97,6 +179,102 @@ async function boot() {
       }
     }
     switch (key) {
+      case 'musicVolume':
+      case 'soundVolume':
+        settings[key]=id
+        settings[key==='musicVolume'?'music':'sound']=id>0
+        if(key==='soundVolume')dialogs.previewSound()
+        sound.mix()
+        writeLog(settings)
+        break
+      case 'song':
+        settings.song=id
+        settings.music=true
+        if(!settings.musicVolume)settings.musicVolume=56
+        sound.mix()
+        writeLog(settings)
+        dialogs.refresh(key,id)
+        break
+      case 'listen-fire':
+      case 'listen-impact':
+        sound.play(key)
+        break
+      case 'cruise':
+        if(dialogs.current==='draft'){
+          if(!game.voyage||game.level.boss)return
+          dialogs.clear()
+          game.cruise=true
+          game.team.manual=false
+          game.team.surge=-1
+          wait=0
+          hud.sync()
+        }else start('voyage',settings.voyage.wave,true)
+        break
+      case 'expedition':
+      case 'book':
+        dialogs.open(key,game)
+        break
+      case 'entry':
+        dialogs.selectEntry(id)
+        break
+      case 'voyage':
+        start('voyage',settings.voyage.wave)
+        break
+      case 'forge':
+      case 'cargo':
+        if(key==='forge'){
+          if(game.voyage&&!game.canEquip&&game.phase!=='result')return
+          if(!forge(settings.voyage))return
+        }else if(!cargo(game))return
+        writeLog(settings)
+        sound.play('upgrade')
+        if(game.canEquip)game.updateGuide()
+        hud.sync()
+        dialogs.refresh(key)
+        break
+      case 'port':
+        if(!game.port||(!game.canEquip&&game.phase!=='result'))return
+        {
+          const fishing=collect(settings)
+          if(fishing)writeLog(settings)
+          dialogs.catchUp+=fishing
+        }
+        dialogs.open(key,game)
+        break
+      case 'upgrade':
+      case 'captain':
+        if(dialogs.current!=='port')return
+        if(key==='upgrade'){
+          if(!upgrade(port,id))return
+          sound.play('upgrade')
+        }else{
+          if(!surges[id])return
+          port.captain=id
+          if(game.canEquip&&game.team.surge>=0)game.team.surge=id
+          sound.play('change')
+        }
+        writeLog(settings)
+        if(game.canEquip)game.updateGuide()
+        hud.sync()
+        dialogs.refresh(key,id)
+        break
+      case 'raise':
+      case 'improve':
+        if(dialogs.current!=='flags'||!raise(settings,id,key==='improve'))return
+        sound.play(key==='improve'?'upgrade':'perk')
+        writeLog(settings)
+        if(game.canEquip)game.updateGuide()
+        hud.sync()
+        dialogs.refresh(key,id)
+        break
+      case 'surge':
+        if(port.energy<100&&!dialogs.current){action('port');return}
+        if(!game.surge())return
+        hud.sync()
+        if(dialogs.current==='port')dialogs.back()
+        if(dialogs.current)dialogs.draw()
+        else hud.tip(game.team.surge<0?'星潮已收回，能量保留':surges[port.captain].desc)
+        break
       case 'bonus':
         if(!game.openDraft())dialogs.open('inventory',game)
         break
@@ -123,13 +301,18 @@ async function boot() {
         }
         break
       case 'inventory':
+      case 'flags':
+      case 'radio':
       case 'armory':
       case 'pause':
       case 'map':
       case 'help':
         dialogs.open(key,game)
         break
-      case 'close': dialogs.back(); break
+      case 'close':
+        if(dialogs.current==='port')dialogs.catchUp=0
+        dialogs.back()
+        break
       case 'speed':
         settings.speed=settings.speed===1 ? 2 : 1
         writeLog(settings)
@@ -139,6 +322,8 @@ async function boot() {
       case 'sound':
       case 'music':
         settings[key]=!settings[key]
+        if(key==='sound'&&settings.sound&&!settings.soundVolume)settings.soundVolume=70
+        if(key==='music'&&settings.music&&!settings.musicVolume)settings.musicVolume=56
         writeLog(settings)
         sound.mix()
         dialogs.node.querySelector('[data-act="'+key+'"]').setAttribute('aria-pressed',settings[key])
@@ -146,7 +331,7 @@ async function boot() {
       case 'pick':
         if(game.choose(id))dialogs.clear()
         break
-      case 'retry': start(game.mode,game.index); break
+      case 'retry': start(game.mode,game.voyage?settings.voyage.wave:game.index); break
       case 'next':
         if (game.index+1<levels.length) start('story',game.index+1)
         break
@@ -156,7 +341,13 @@ async function boot() {
         break
     }
   }
-  start('story',unlocked(settings))
+  if(settings.sailing)start('voyage',settings.voyage.wave)
+  else start('story',unlocked(settings))
+  if(catchUp){
+    dialogs.catchUp=catchUp
+    if(dialogs.current)dialogs.draw()
+    else hud.tip('渔船返航 · 鱼币 +'+catchUp,4)
+  }
   el('loading').remove()
   view.canvas.addEventListener('contextrestored',()=>view.restore(settings.motion))
   window.addEventListener('resize',()=>{
@@ -166,6 +357,7 @@ async function boot() {
   })
   document.addEventListener('visibilitychange',()=>{
     sound.visibility()
+    if(document.hidden)takeOver()
     if (document.hidden && !dialogs.current && game.phase!=='aim') action('pause')
   })
   let previous=performance.now()
@@ -174,18 +366,23 @@ async function boot() {
     previous=now
     requestAnimationFrame(frame)
     if (document.hidden) return
-    sound.score(game.theme)
     if (dialogs.current) return
+    if(game.cruise)pilot(dt)
+    if(dialogs.current)return
     controls.adjust(dt)
     const slow=settings.motion && settings.speed===1 && game.phase==='flight' && view.fx.slow>0
-    lag+=dt*(game.phase==='aim'?1:slow ? .46 : settings.speed)
+    lag=Math.min(.16,lag+dt*(game.phase==='aim'?1:slow ? .46 : settings.speed))
     // High refresh displays can request several identical frames between
     // simulation ticks, especially during the impact slowdown.
     const changed=lag>=STEP
+    const deadline=performance.now()+9
     while (lag>=STEP && !dialogs.current) {
       game.step(STEP)
       view.step(STEP,settings.motion)
       lag-=STEP
+      // Bound catch-up on very large salvos. Slow the presentation when
+      // needed, never skip collision steps or discard projectiles.
+      if(game.phase==='flight'&&performance.now()>=deadline)break
     }
     hud.frame(dt)
     if (changed) view.draw(settings.motion)

@@ -3,7 +3,7 @@ import { shield } from './rewards.js'
 
 export function score(n){
   return {total:0,hits:0,damage:0,loss:0,shield:0,broken:false,route:[],combo:0,
-    peak:0,rockHits:0,missed:0,gems:0,mined:0,islands:0,parts:Array.from({length:n},()=>({hits:0,damage:0,total:0}))}
+    peak:0,rockHits:0,missed:0,gems:0,mined:0,islands:0,parts:Array.from({length:n},()=>({hits:0,damage:0,total:0,direct:0}))}
 }
 
 // All direct and delayed hits spend the same shield and wall budget. Keep
@@ -16,6 +16,7 @@ export class Impacts{
     this.attacker=game.team
     this.target=game.players[1-game.side]
     this.wall=game.field.forts[1-game.side]
+    this.ruler=game.side===0&&game.level.ruler
     this.mods=game.team.mods
     this.direct=0
     this.primary=0
@@ -99,6 +100,13 @@ export class Impacts{
     const upper=position<.4,lower=position>.75
     const dr2=(p.x-this.first.x)**2+(p.y-this.first.y)**2
     let power=p.power,attack=l.attack+p.amplify
+    if(this.ruler){
+      if(!s.weak&&this.ruler.weak(p,s,l)){
+        s.weak=true
+        game.emit('weak',p)
+      }
+      if(s.weak)power*=1.85
+    }
     if(m.B02&&first)game.emit('bell')
     if(m.B02&&s.hits<=150)attack+=.7
     if(m.B03)attack+=Math.min(5,Math.floor((s.hits-1)/250))*.06
@@ -131,11 +139,16 @@ export class Impacts{
     if(def.J04&&s.hits<=200)power*=.6
     if(def.J05&&upper)power*=.75
     if(def.J06&&s.broken)power*=.82
+    if(l.flag===0&&p.color==='jade')power*=1.15+.05*l.flagLevel
+    if(l.flag===4&&s.gems)power*=1+Math.min(3,s.gems)*(.12+.04*l.flagLevel)
+    if(l.flag===5&&p.combo>=3)power*=1.25+.05*l.flagLevel
     const d=l.unit*attack*power*(1+(m.D05?.85:.6)*p.blaze)
     this.direct+=d
+    part.direct+=d
     if(!p.extra)this.primary+=d
     let protection=p.kind===4?(m.H01?2.6:2):1
     if(m.B06)protection*=1.5
+    if(l.flag===2)protection*=1.3+.1*l.flagLevel
     if(l.gun===13&&!p.shot)protection*=2
     this.take(p,d,protection,true)
     if(!this.hole&&s.loss){

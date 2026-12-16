@@ -196,3 +196,41 @@ Progressive poses LEFT to RIGHT. Upper left frame 1: small bright four-pointed w
 Use case: stylized-concept. 1536 x 1024 wide landscape transparent sprite atlas consisting of EXACTLY FOUR VERY BEAUTIFUL BLUE WATER SPLASHES, 2 columns and 2 rows of separate isolated 2D VFX game animation frames. Each of the four is centered neatly within its own equal cell of 768 x 512 and has a transparent buffer on all sides. Background is completely transparent. Absolutely NO lines, NO beach, NO sea, NO ground, NO text, no characters, no animals at all. Perfect for a luminous magical sky adventure game. Energetic hand-drawn anime keyframes, dynamic aquamarine and cobalt blue waves, thick white sea foam, sculpted turquoise and deep sapphire facets with crisp cel shading, sunlit glinting droplets and delicate spray, magical white sparks. Strong arcs, appealing forms that look beautiful when seen small against the sky. Side view.
 TOP LEFT: short swelling crest of a splash just emerging from a horizontal base with rings of white seafoam spreading to the sides. TOP RIGHT: an enormous tall burst of two curving sheets of water thrown outward to the sides with the center open, high splashing waves and bright white foam. BOTTOM LEFT: large high wild curling blue wave breaking over in foamy spray toward the right, for a big tidal impact. BOTTOM RIGHT: dissipating low splash spreading outwards at both sides with white foam falling and fine droplets. Each distinct effect stands alone and completely fills its given cell without touching any edge or touching one another. Every splash touches a FLAT baseline about 90% down within its cell, like cut out at water level. No checkerboard, no enclosing frames. Real alpha cutout.
 ```
+
+### 喵港搭档与鱼币 · [mates.webp](mates.webp)
+
+透明四格图集。左上为魔法师花猫，右上为戴鲸鱼兜帽的探险猫，左下为雷爪黑猫，右下为鱼币。制作时使用的构图与造型说明如下。
+
+```text
+Square game sprite atlas, transparent background, two by two. Four perfectly isolated sprites with very generous empty gutters at the midlines. Crisp dark navy ink outlines, saturated cel colors and white gleams. Top left, joyful winking calico star magician, tilted purple hat with gold stars, fuchsia scarf and pink star wand. Top right, cheerful aqua gray tiger striped explorer kitten wearing a turquoise whale hood and aviator goggles, waving a paw. Bottom left, determined black tuxedo cat with golden eyes, swept back golden tuft, yellow lightning wings and golden cape. Bottom right, thick brilliant gold coin with an embossed fish at its center, angled slightly to see the grooved rim. No letters, numbers, frames or backdrop.
+```
+
+### 星砂远征航图 · [voyage.webp](voyage.webp)
+
+```text
+Panoramic fantasy adventure sky chart. An ornate cobalt blue and gold sailing airship with a small white pilot cat and a red scarf approaches from the left. On the right, a floating island with a golden and purple cat-ear citadel, bright violet star crystal, teal waterfalls and luminous clouds. Leave open sapphire sky between the subjects. A stream of gold stardust, aurora and tiny crescent moon. Vivid cel shaded anime key art. No text, UI, borders or panels.
+```
+
+### 六海守将 · [rulers.webp](rulers.webp)
+
+```text
+Landscape transparent sprite atlas, three columns and two rows of chibi cat head and shoulder portraits, no backgrounds or text. Vivid cel shading, navy outlines, distinct ears and whiskers, fierce mischievous eyes, facing slightly left. Top row, white admiral with a tricorne hat trimmed gold, red coral and aqua pearls, orange tabby sun priest with a winged gold sun circlet, snowy leopard with a blue ice crown. Lower row, ivory calico with cherry blossoms and a pink kimono collar, charcoal lynx in a volcanic helmet with an orange scarf, indigo cat with a gold crescent moon diadem and galaxy cape.
+```
+
+### 招财铃与招财猫 · [fortune.webp](fortune.webp)
+
+```text
+An original two-by-two landscape atlas of four isolated transparent game sprites. A polished round gold cat bell with a red bow and upward white wings, then the same bell with lowered wings. Below, an ornate winged gold cat bell with a purple star-shaped jewel, and a joyous calico lucky kitten raising a paw from a crimson treasure sack overflowing with coins. Rich red and tangerine gold, dark navy outlines, glossy cel shading.
+```
+
+### 觉醒弹与舰队图鉴 · [evolved.webp](evolved.webp)
+
+```text
+Transparent two-row atlas of six vivid glossy game icons with strong outlines and wide gutters. Top row, sapphire blue magic orb with gold cat paw emblem and comet tail, spiral crystal drill and cluster of pink shooting stars. Bottom row, volcanic bomb with glowing molten cracks, golden lightning bolt with two small white wings, open blue book with a golden paw print.
+```
+
+### 常规主炮徽记 · [第一组](insignia.webp) · [第二组](insignia2.webp)
+
+```text
+Two atlases of twelve emblems each. Four columns by three rows, evenly spaced. Transparent background and generous gutters, distinct silhouettes, hand painted saturated colors, thick navy contours. First sheet, white kitten paw, emerald cat eye, wind chime, ladder in clouds, dolphin, violet star comb, golden crescent, sun, blue festival drum, swallow, curling wave, twin rainbows. Second sheet, festival lion, winged star, rabbit moon, lighthouse, calico kitten, cherry blossom fan, whale, snowflake and snowball, wooden clappers, pinwheel, clapping paws, wrapped candy.
+```

@@ -455,6 +455,12 @@
     "alpha": true,
     "rgbaSha256": "8b86e33d263eb414d0a75b4799d7939f04eadb30a9db328233f1188c001f305e"
   },
+  "sky-salvo/assets/evolved.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "189b86e5c2343d6ee5f4ce56a2ca76b430e69d7742faf7553a4158a2a13356ab"
+  },
   "sky-salvo/assets/farskies.webp": {
     "width": 1536,
     "height": 1024,
@@ -466,6 +472,12 @@
     "height": 1024,
     "alpha": true,
     "rgbaSha256": "4cf71183e5cfd71f27abd365475673666b69bc971579aeeab2d34d828a50f0bf"
+  },
+  "sky-salvo/assets/fortune.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "8a3d78d62c11e837c6849e096d850dcbedca5218be7620c0b771eb5bfe5f5a5b"
   },
   "sky-salvo/assets/frontiers.webp": {
     "width": 1536,
@@ -485,6 +497,18 @@
     "alpha": true,
     "rgbaSha256": "c89e3d97588d39af07769573ea0dd9400d41c83d6e4b57de07514bb38166bfde"
   },
+  "sky-salvo/assets/insignia.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "b190dbf3352e2db179aa976f3e2e93682a6b56c2efd043ddd0e6248b5c7e91ec"
+  },
+  "sky-salvo/assets/insignia2.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "7aeb10d706ea02c38f7d9a8b144970750b9d9c84f9b160f3268c1dc035aff280"
+  },
   "sky-salvo/assets/keeps.webp": {
     "width": 1774,
     "height": 887,
@@ -496,6 +520,12 @@
     "height": 1024,
     "alpha": true,
     "rgbaSha256": "01bae16f7189768c51f3554cf07b7bde15a2471b6827838f8de92fe88492b809"
+  },
+  "sky-salvo/assets/mates.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "84c8881f90dbc697c9da37040c8198804a21f19ccc24960a24d87b7c08071fe3"
   },
   "sky-salvo/assets/moods.webp": {
     "width": 1254,
@@ -533,6 +563,12 @@
     "alpha": true,
     "rgbaSha256": "7bf7fed7a4f64ce9565241860091de2b0fcfe8e52d0f12eda05d6f86a5c8ca0f"
   },
+  "sky-salvo/assets/rulers.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "ddc4587c4e1c1ef83a6f84b945772594d1e2350a8c8698f3946165dc00ff247f"
+  },
   "sky-salvo/assets/skippers.webp": {
     "width": 1774,
     "height": 887,
@@ -568,5 +604,11 @@
     "height": 887,
     "alpha": true,
     "rgbaSha256": "82804d69bab819a2cdfcdeb012bd8128359bb7ba1c4279cb2eb0d6b1fdb0c192"
+  },
+  "sky-salvo/assets/voyage.webp": {
+    "width": 2079,
+    "height": 756,
+    "alpha": false,
+    "rgbaSha256": "6939ed64b90de60a110d59f3451dbdc3c72a3e512762ffa6fca4cc1765d0b234"
   }
 }

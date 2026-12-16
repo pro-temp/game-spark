@@ -1,13 +1,15 @@
 import { MUZZLE, clamp, levels, ranges, duel, ammo, newAim, stream, regularCount, themes } from './content.js'
 import { createArena } from './terrain.js'
 import { Salvo } from './flight.js'
-import { gatesFor, preview, gateHeight } from './aim.js'
+import { gatesFor, preview, gateHeight, treasureBell } from './aim.js'
 import { cooldown, coolable, supply, mount, splitPoint } from './armory.js'
 import { draft,claim,beginTurn,finishTurn,shield } from './rewards.js'
+import { harbor } from './harbor.js'
+import { island, cargo, magnitude } from './voyage.js'
 
 function player(max,initial=0){
   const team={
-    max,hp:max,shield:initial,turns:0,aim:newAim(),ready:ammo.map(()=>0),
+    max,hp:max,shield:initial,turns:0,aim:newAim(),ready:ammo.map(()=>0),gear:harbor(null,0),surge:-1,
     gun:9,hand:[],rare:-1,manual:false,reserved:0,perks:[],mods:{},timers:{},
     stats:{shots:0,damage:0,best:0,hits:0,peak:0},previousOffer:[],used:new Set(),
     prevKind:-1,prevGroup:0,streak:0,lastGate:'',colors:0,comboGroups:0,comboKinds:0,dry:0,
@@ -18,15 +20,21 @@ function player(max,initial=0){
 }
 
 export class Battle{
-  constructor(art,mode,index,emit,seed=Math.floor(Math.random()*4294967296)){
+  constructor(art,mode,index,emit,seed=Math.floor(Math.random()*4294967296),port=null,voyage=null){
     this.mode=mode
     this.index=index
     this.emit=emit
     this.seed=seed
-    this.level=import.meta.DEV&&mode==='range'?ranges[index]:mode==='duel'?duel:levels[index]
-    this.theme=mode==='story'?Math.floor(index/4):index%themes.length
+    this.voyage=mode==='voyage'?voyage:null
+    this.orderDone=this.voyage&&this.voyage.delivered
+    this.level=this.voyage?island(index):import.meta.DEV&&mode==='range'?ranges[index]:mode==='duel'?duel:levels[index]
+    this.theme=this.voyage?this.level.theme:mode==='story'?Math.floor(index/4):index%themes.length
     const {level}=this
     this.players=[player(level.home),player(level.hp,level.boss?Math.round(level.hp*.14):0)]
+    this.port=mode==='story'||this.voyage?port:null
+    if(this.port)this.players[0].gear=this.port
+    this.loot=0
+    this.dust=0
     this.field=createArena(art,level,this.theme)
     this.round=1
     this.salvo=null
@@ -39,11 +47,14 @@ export class Battle{
   }
 
   get team(){return this.players[this.side]}
-  get computer(){return this.side===1&&this.mode==='story'}
+  get computer(){return this.side===1&&(this.mode==='story'||this.mode==='voyage')}
+  get encore(){return this.voyage&&!this.level.boss&&this.round%2===1}
+  amount(n,side=1-this.side){return this.voyage&&side===1?magnitude(n,this.index):String(n)}
   get actionable(){return this.phase==='aim'&&!this.computer}
   get canEquip(){return !this.salvo&&!this.computer&&(this.phase==='aim'||this.phase==='draft')}
 
   expression(side){
+    if(side===1&&this.level.ruler)return 'ruler'+this.theme
     const stats=this.salvo?this.salvo.stats:this.last
     if(stats&&stats.hits>0&&['flight','settle','collapse','result'].includes(this.phase)){
       return (this.side===side?'happy':'dizzy')+side
@@ -53,14 +64,22 @@ export class Battle{
 
   setSide(side){
     this.side=side
+    this.team.surge=-1
+    this.bell=null
     this.dir=side?-1:1
     this.wind=this.level.wind?this.level.wind*(this.round%2?1:-1):0
     this.random=stream(this.seed,this.round,6+side)
     beginTurn(this)
     supply(this)
+    if(this.voyage&&this.level.boss&&this.round===1&&!side)cargo(this,true)
     if(this.computer)this.chooseAim()
     this.updateGuide()
-    if(!this.computer&&!(import.meta.DEV&&this.mode==='range'))this.cards=draft(this)
+    if(this.port&&!side&&!this.quickStart){
+      this.bell=treasureBell(this)
+      if(this.bell)this.updateGuide()
+    }
+    if(!this.computer&&!(import.meta.DEV&&this.mode==='range')&&
+      !(this.voyage&&!this.level.boss&&!this.encore))this.cards=draft(this)
   }
 
   updateGuide(){
@@ -95,8 +114,16 @@ export class Battle{
     this.updateGuide()
   }
 
+  surge(){
+    if(!this.canEquip||!this.port||this.port.energy<100)return false
+    this.team.surge=this.team.surge<0?this.port.captain:-1
+    this.updateGuide()
+    return true
+  }
+
   chooseAim(){
-    const {index,level,team}=this
+    const {level,team}=this
+    const index=this.voyage?level.layout:this.index
     const options=index<2?[0]:index<5?[0,3,1]:[0,1,4,2,3]
     const kind=options[(this.round-1+index)%options.length]
     team.aim.ammo=kind
@@ -170,6 +197,12 @@ export class Battle{
     if(this.salvo)this.salvo.queueShots()
     else{
       this.salvo=new Salvo(this)
+      if(p.surge>=0){
+        this.port.energy=0
+        this.port.surges++
+        if(p.surge===1)shield(p,.12)
+        this.emit('charge',p.surge)
+      }
       if(p.mods.I04&&this.salvo.load.newGroup)shield(p,.05)
       const k=p.aim.ammo
       const cd=(import.meta.DEV&&this.mode==='range')||p.mods.K04||!coolable(p,k)?0:ammo[k].cooldown
@@ -221,6 +254,12 @@ export class Battle{
       this.stars=this.side===0&&this.mode==='story'?
         1+Number(this.round<=this.level.par)+Number(this.players[0].hp>=this.players[0].max/2):0
       this.transition('result')
+      return
+    }
+    if(this.side===0&&this.encore){
+      this.round++
+      this.setSide(0)
+      this.transition('aim')
       return
     }
     if(this.side===1)this.round++

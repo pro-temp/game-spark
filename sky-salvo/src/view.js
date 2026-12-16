@@ -1,5 +1,5 @@
 import { MAX_VIEW, H, SEA, themes, clamp, gateTypes } from './content.js'
-import { PaintedBody, makeGate, drawGate, panel, dot, shape, label } from './paint.js'
+import { PaintedBody, makeGate, drawGate, panel, dot, oval, shape, label } from './paint.js'
 import { gateLabel } from './aim.js'
 import { Effects } from './effects.js'
 import { drawCoasts, drawSky, drawCrew, drawGuide, drawWeather, drawWater, drawCrystals } from './scenery.js'
@@ -122,7 +122,30 @@ export class View {
     for (const b of field.rocks.concat(field.forts)) this.bodies.set(b,new PaintedBody(b))
   }
 
+  drawBell(c,g,selected,motion){
+    const {game,fx,clock:t,art}=this
+    const stats=game.salvo?game.salvo.stats:game.last
+    const hit=stats&&stats.bell&&(game.salvo!==null||game.phase==='settle'||game.phase==='collapse')
+    const count=(game.port.bells+(hit&&game.salvo?1:0))%3
+    const flash=fx.gates[g.id]||0
+    const rare=hit?stats.lucky:count===2
+    c.save()
+    c.translate(g.x,g.y)
+    if(hit&&!flash)c.globalAlpha=.46
+    if(selected||flash||rare)c.drawImage(fx.halo,-101,-88,202,176)
+    if(selected)oval(c,0,0,63,43,null,'#ffffd2',3)
+    c.save()
+    if(motion)c.rotate(Math.sin(6*t)*(.056+flash*.45))
+    const w=rare?148:130
+    const sprite=rare?'bell2':motion&&Math.cos(t*11)<0?'bell1':'bell0'
+    c.drawImage(art[sprite],-w/2,-w*.35,w,w*.65)
+    c.restore()
+    for(let i=0;i<3;i++)dot(c,(i-1)*18,43,6,i<count||hit&&rare?'#ffe74e':'#34305e','#fff8c1',2)
+    c.restore()
+  }
+
   restore(motion) {
+    this.chartGuide=null
     this.gateCache.clear()
     this.fx.prepareSprites()
     this.prepareTerrain()
@@ -207,13 +230,17 @@ export class View {
     if (phase==='aim' || phase==='cpu') drawGuide(c,game,t)
     for (const g of game.gates) {
       if (g.x<left-90 || g.x>right+90) continue
+      if(g.type==='bell'){
+        this.drawBell(c,g,phase==='aim'&&game.guide.route.includes(g),motion)
+        continue
+      }
       const key=g.type+'-'+g.h+'-'+g.value+'-'+g.factor
       if (!this.gateCache.has(key)) this.gateCache.set(key,makeGate(g))
       drawGate(c,g,this.gateCache.get(key),t,fx.gates[g.id] || 0,phase==='aim' && game.guide.route.includes(g))
     }
     fx.drawShots(c,game,left,right)
     fx.show.draw(c,span)
-    fx.drawFront(c)
+    fx.drawFront(c,motion,left,right)
     this.drawMarker(c,left,right)
     this.drawChart(left)
   }
@@ -221,6 +248,10 @@ export class View {
   drawChart(left) {
     const {chart:c,game,span}=this
     const {field,guide,gates,salvo}=game
+    if(game.actionable&&this.chartGuide===guide&&left===this.chartLeft&&span===this.chartSpan)return
+    this.chartGuide=game.actionable?guide:null
+    this.chartLeft=left
+    this.chartSpan=span
     const scale=400/field.width
     const y=v=>2+v*36/SEA
     c.setTransform(2,0,0,2,0,0)
@@ -249,6 +280,29 @@ export class View {
       c.restore()
     }
     panel(c,left*scale+1,1,span*scale-2,40,4,'#c4f4ff24','#ffe68e',2)
-    if (salvo) dot(c,clamp(salvo.front*scale,3,397),5,3,'#fff','#ff951c',2)
+    if(game.actionable){
+      // The chart uses the very same paths as the dotted world-space guide.
+      // Leave a gap at a warp so it never looks like a solid vertical shot.
+      for(let i=guide.paths.length-1;i>=0;i--){
+        const path=guide.paths[i]
+        const color=path.body?path.body.side<0?'#ff9255':'#65ffbb':'#ffd96a'
+        c.beginPath()
+        let last
+        for(const p of path.points){
+          if(!last||Math.abs(last.y-p.y)>86)c.moveTo(p.x*scale,y(p.y))
+          else c.lineTo(p.x*scale,y(p.y))
+          last=p
+        }
+        c.globalAlpha=i?.66:1
+        c.strokeStyle='#07234f'
+        c.lineWidth=i?1.8:2.8
+        c.stroke()
+        c.strokeStyle=i?color:'#fff'
+        c.lineWidth=i?.85:1.4
+        c.stroke()
+        dot(c,clamp(path.x*scale,4,396),clamp(y(path.y),5,37),i?2.1:3.5,color,'#182047',1.1)
+      }
+      c.globalAlpha=1
+    }else if(salvo)dot(c,clamp(salvo.front*scale,3,397),5,3,'#fff','#ff951c',2)
   }
 }

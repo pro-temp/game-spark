@@ -52,8 +52,8 @@ function pool(g){
     E06:gems,E07:gems,E08:gems,E09:gems,E10:floating,E11:floating,
     F11:gems,G12:gems,H01:foe.shield>0,H03:foe.shield>0,H04:foe.shield>0,
     H07:!!g.wind,H08:!!g.wind,H09:!!g.wind,H10:!!g.wind,H11:!!g.wind,H12:Math.abs(g.wind)>=60,
-    J01:canShield,J02:p.hp<p.max,J07:g.mode==='story',
-    J09:p.received>=.25*p.max,J10:p.shield>0,J11:canShield||g.field.forts[g.side].missing>0,
+    J01:canShield,J02:p.hp<p.max,J07:g.mode==='story'||g.mode==='voyage',
+    J09:p.received>=.25*p.max&&(canShield||p.hp<p.max),J10:p.shield>0,J11:canShield||g.field.forts[g.side].missing>0,
     K03:cooling>=2,K07:p.turns>0&&p.prevHits===0,K11:cooling>0,
     L04:length>=3,L05:gems,L07:owned.some(x=>cards[x].ammo===2),L08:owned.some(x=>cards[x].ammo===3),L09:!!g.wind
   }
@@ -173,10 +173,12 @@ export function finishTurn(g,salvo){
   if(m.G06&&kind===2&&s.total>=3000)shortened(2)
   if(m.G12&&kind===3&&s.gems){p.ready[3]=0;p.nextSupply+=6}
   if(m.H03&&kind===4&&s.broken)p.ready[4]=0
+  if(load.awakened&&kind===4&&s.hits>=300)shortened(4)
   if(m.H04&&kind===4)shield(p,Math.min(.10,.02*Math.floor(s.shield/1000)))
   if(m.I09&&load.n>=2&&s.hits>=500)shield(p,.06)
   if(m.I12&&load.newGroup&&load.switched)p.ready[p.prevKind]=0
   if(m.J03)heal(g,.04)
+  if(load.flag===3&&load.switched&&s.hits)shield(p,.04+load.flagLevel*.01)
   if(m.J08)heal(g,Math.min(.05,.08*s.loss/p.max))
   if(m.K02)all(kind)
   if(m.K09&&[2,4].includes(kind))shortened(6-kind)
@@ -203,6 +205,7 @@ export function finishTurn(g,salvo){
   p.prevGroup=load.n
   p.mounts|=1<<load.n
   p.tunnel=kind===1&&s.mined>=300
+  p.bore=p.tunnel&&load.awakened
   foe.received=s.loss
   p.lastGate=salvo.gateFamilies.gold.size>salvo.gateFamilies.jade.size?'gold':
     salvo.gateFamilies.gold.size<salvo.gateFamilies.jade.size?'jade':salvo.firstGate

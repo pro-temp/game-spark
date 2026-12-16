@@ -1,5 +1,5 @@
 import { MUZZLE,PIVOT,BASE,SEA,STEP,clamp,gateTypes } from './content.js'
-import { loadout,wavePlan,mount,splitCount } from './armory.js'
+import { loadout,wavePlan,mount,splitCount,cooldown } from './armory.js'
 import { targetAt } from './terrain.js'
 
 export const multiplier=g=>g.type==='gold'||g.type==='jade'
@@ -14,7 +14,9 @@ export function gatesFor(game){
       const bonus=4*(m.C01||0)+(gold?(m.C03?7:0):(m.C04?9:0))+(m.C12?10:0)+
         (m.L03&&team.colors===3?5:0)+(m.C09&&team.lastGate&&team.lastGate!==g.type?8:0)+
         (m.L09&&team.aim.ammo===4&&wind*dir>0?6:0)
-      g.factor=Math.min(60,g.value+bonus)
+      g.twin=team.surge===0
+      const sun=gold&&team.gear.flag===1?3+team.gear.flags[1]:0
+      g.factor=Math.min(60,g.value+bonus+team.gear.lens+sun)*(g.twin?2:1)
       g.h+=20*(m.C02||0)+(m.C10&&team.lastGate===g.type?28:0)
       if(team.gun===14&&game.salvo&&game.salvo.openDoor)g.h+=36
     }else if(g.type==='echo')g.factor=2
@@ -22,9 +24,37 @@ export function gatesFor(game){
     return g
   })
   const [a,b]=list
+  if(game.bell)list.push(game.bell)
   const overlap=a.h+b.h-2*(Math.abs(a.y-b.y)-2)
   if(overlap>0){a.h-=overlap/2;b.h-=overlap/2}
   return list.sort((a,b)=>dir*(a.x-b.x))
+}
+
+// Place a bell on a real, available center line. Prefer the indicated route,
+// keep the sprite above the cliffs, and never hide another gate behind it.
+export function treasureBell(game){
+  const {field,gates,team,level,round}=game
+  const kind=!cooldown(team,1)?1:0
+  const aim={ammo:kind,reach:clamp(Math.round((level.width-493-game.wind*4)/level.unit),58,99)}
+  const preferred=(game.index+round)%2
+  for(const id of [preferred,1-preferred]){
+    const door=gates.find(g=>g.id===id)
+    aim.height=gateHeight(game,door,aim)
+    const {points}=preview(game,aim)
+    const center=Math.min(door.x-176,level.width*.26)
+    let best=Infinity,position
+    for(const point of points){
+      const {x,y}=point
+      if(x<530||x>=door.x-140||y<165||y>452)continue
+      const cost=Math.abs(x-center)
+      if(cost>=best||gates.some(g=>Math.abs(x-g.x)<144))continue
+      if(field.rocks.some(b=>x>b.x-46&&x<b.x+b.w+46&&y>b.y-44&&y<b.y+b.h+46))continue
+      position={id:gates.length,type:'bell',x:Math.round(x),y:Math.round(y),h:62,factor:0,value:0}
+      best=cost
+    }
+    if(position)return position
+  }
+  return null
 }
 
 export function gateLabel(g){
@@ -42,7 +72,7 @@ export function trajectory(game,side,aim,plan,wing=0){
   const y=PIVOT+(plan.gun===4?-42:0)+wing*58
   return {
     x:side?width-MUZZLE:MUZZLE,y,vx:(side?-1:1)*dist/time,vy:(PIVOT-y-4*height)/time,
-    ax:plan.wind,ay:8*height/(time*time),kind:aim.ammo,drill:aim.ammo===1,blaze:0,
+    ax:plan.wind,ay:8*height/(time*time),kind:aim.ammo,drill:aim.ammo===1||game.players[side].surge===1,blaze:0,
     split:false,next:0,combo:0,depth:0,age:0,shot:plan.i,wing,extra:!!wing,
     seed:0,amplify:0,power:plan.power*(wing?.5:1),color:'',warped:false,
     crossed:0,entering:0,skip:0,pass:0,green:0,tight:1,jumped:false,reborn:false,delayed:0,star:null,
@@ -76,7 +106,10 @@ export function cross(game,p){
     return g
   }
 }
-export const factor=(m,p,g)=>Math.min(60,g.factor+(m.C05&&!p.depth&&Math.abs(p.y-g.y)<=g.h/6?6:0))
+export function factor(m,p,g){
+  if(!m.C05||p.depth||Math.abs(p.y-g.y)>g.h/6)return g.factor
+  return g.twin?Math.min(120,g.factor+12):Math.min(60,g.factor+6)
+}
 export const splits=(g,p)=>!p.split&&(p.kind===2||p.kind===9||p.kind===0&&p.seed&&p.seed%10===0&&g.team.mods.F06)&&(p.x-g.splitX)*g.dir>=0
 export const landed=(width,p)=>p.y>=SEA||p.y>=BASE&&(p.x<381||p.x>width-381)
 export const subdivisions=(p,dt)=>Math.max(1,Math.ceil(Math.max(Math.abs(p.vx),Math.abs(p.vy))*dt/2.8))
@@ -86,7 +119,7 @@ function trace(game,aim,plan,wing,draw,context){
   const p=trajectory(game,side,aim,plan,wing)
   const points=[],route=[]
   let body=null,count=plan.count,additional=0,color='#fff',focused=false
-  let through=team.gun===5||!!team.mods.E12
+  let through=team.gun===5||!!team.mods.E12||team.bore
   let pass=0
   outer:for(let i=0;i<6/STEP;i++){
     const steps=subdivisions(p,STEP)
@@ -120,7 +153,7 @@ function trace(game,aim,plan,wing,draw,context){
       if(b){
         if(b.side<0){
           if(p.drill||pass===b.bit)continue
-          if(through&&(!pass)&&(team.gun!==5||game.dir*(p.x-field.width/2)<0)){
+          if(through&&(!pass)&&(team.bore||team.gun!==5||game.dir*(p.x-field.width/2)<0)){
             pass=b.bit;continue
           }
           if(p.green>0){p.green-=Math.hypot(p.vx,p.vy)*STEP/steps;continue}

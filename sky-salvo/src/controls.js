@@ -1,17 +1,19 @@
 import { el } from './hud.js'
-import { ammo, gateTypes } from './content.js'
-import { cooldown, splitCount } from './armory.js'
+import { ammo } from './content.js'
+import { cooldown } from './armory.js'
 import { gateHeight } from './aim.js'
+import { ammoInfo, gateInfo } from './descriptions.js'
 
 const arrows={ArrowUp:['height',1],ArrowDown:['height',-1],ArrowLeft:['reach',-1],ArrowRight:['reach',1]}
 
 export class Controls {
-  constructor(view,hud,dialogs,sound,action) {
+  constructor(view,hud,dialogs,sound,action,takeOver) {
     this.view=view
     this.hud=hud
     this.dialogs=dialogs
     this.sound=sound
     this.action=action
+    this.takeOver=takeOver
     this.reset()
     this.bindCanvas()
     this.bindKeys()
@@ -26,6 +28,7 @@ export class Controls {
   }
 
   setAim(height,reach,kind) {
+    this.takeOver()
     if (this.enabled && this.game.aim(height,reach,kind)) {
       this.hud.clearHint()
       this.hud.updateAim()
@@ -41,13 +44,18 @@ export class Controls {
       return
     }
     this.setAim(team.aim.height,team.aim.reach,i)
-    this.hud.tip(i===2 && splitCount(team,i)===5 ? '星屑风暴已生效，每颗流星弹分裂成 5 颗。' : ammo[i].info)
+    this.hud.tip(ammoInfo(team,i))
     this.sound.play('change')
   }
 
   fire() {
+    if(!this.dialogs.current&&this.game.phase==='flight'){
+      this.game.salvo.assist()
+      return
+    }
     if (!this.enabled) return
     this.reset()
+    this.takeOver()
     this.game.fire()
   }
 
@@ -72,7 +80,17 @@ export class Controls {
     if (!guide.route.some(g=>g.id===gate.id)) {
       const blocked=guide.body && guide.body.side<0
       this.hud.tip(blocked ? '岩层挡路，试试钻地弹或爆破弹' : '当前射程难以穿过这扇门，请调整射程')
-    } else this.hud.tip(gateTypes[gate.type].info)
+    } else this.hud.tip(gateInfo(this.game,gate),3.8)
+    this.sound.play('click')
+  }
+
+  followGuide(){
+    if(!this.enabled)return
+    this.takeOver()
+    const {view,game}=this
+    const end=game.guide.x,w=view.span
+    const target=Math.max(w*.5,Math.min(game.level.width-w*.5,end))
+    view.scout(Math.abs(target-view.center)<1?game.side?game.level.width:0:end)
     this.sound.play('click')
   }
 
@@ -80,6 +98,7 @@ export class Controls {
     const node=el('world')
     node.addEventListener('pointerdown',e=>{
       if (!this.enabled || this.drag || e.button!==0) return
+      this.takeOver()
       node.setPointerCapture(e.pointerId)
       this.drag={id:e.pointerId,x:e.clientX,y:e.clientY,aim:this.game.team.aim,moved:false}
       node.classList.add('aiming')
@@ -110,6 +129,7 @@ export class Controls {
     const chart=el('chart')
     const scout=e=>{
       if (!this.enabled) return
+      this.takeOver()
       const rect=chart.getBoundingClientRect()
       this.view.scout((e.clientX-rect.left)/rect.width*this.game.level.width)
       this.hud.clearHint()
@@ -123,10 +143,17 @@ export class Controls {
       if (chart.hasPointerCapture(e.pointerId)) scout(e)
     })
     for (const btn of document.querySelectorAll('[data-pan]')) {
-      btn.addEventListener('click',()=>this.view.pan(Number(btn.dataset.pan)))
+      btn.addEventListener('click',()=>{this.takeOver();this.view.pan(Number(btn.dataset.pan))})
     }
     const fire=el('fire')
+    el('forecast').addEventListener('click',()=>this.followGuide())
     fire.addEventListener('click',()=>this.fire())
+    el('assist').addEventListener('pointerdown',e=>{
+      if(e.button===0&&this.game.phase==='flight')this.fire()
+    })
+    el('assist').addEventListener('click',e=>{
+      if(e.detail===0&&this.game.phase==='flight')this.fire()
+    })
     this.hud.buttons.forEach((btn,i)=>btn.addEventListener('click',()=>this.pick(i)))
     for (const {key,input} of this.hud.ranges) {
       input.addEventListener('input',()=>this.nudge(key,input.valueAsNumber-this.game.team.aim[key]))
@@ -145,12 +172,22 @@ export class Controls {
       button.addEventListener('click',e=>{if (e.detail===0) this.nudge(key,by)})
     }
     if (import.meta.DEV) el('change-range').addEventListener('click',()=>this.action('change-range'))
-    for (const [id,task] of [['atlas','map'],['speed','speed'],['pause','pause'],['mount','armory'],['pace','pace'],['bonus','bonus']]) {
+    for (const [id,task] of [['atlas','map'],['speed','speed'],['pause','pause'],['mount','armory'],['pace','pace'],['bonus','bonus'],['buffs','inventory'],['port','port'],['surge','surge']]) {
       el(id).addEventListener('click',()=>this.action(task))
     }
     el('dialog').addEventListener('click',e=>{
       const btn=e.target.closest('button[data-act]')
       if (btn && !btn.disabled) this.action(btn.dataset.act,Number(btn.dataset.n))
+    })
+    el('dialog').addEventListener('input',e=>{
+      const knob=e.target
+      if(!knob.dataset.volume)return
+      knob.style.setProperty('--percent',knob.value+'%')
+      knob.nextElementSibling.textContent=knob.value+'%'
+      this.action(knob.dataset.volume,knob.valueAsNumber)
+    })
+    el('dialog').addEventListener('change',e=>{
+      if(e.target.dataset.volume==='soundVolume')this.sound.play('perk')
     })
     el('shade').addEventListener('click',e=>{
       if (e.target===el('shade') && this.dialogs.node.querySelector('.close')) this.action('close')
@@ -172,6 +209,10 @@ export class Controls {
       const key=e.key
       const modal=this.dialogs.current
       if(e.target.tagName==='SELECT')return
+      if(!e.repeat&&(!modal||modal==='draft')&&this.game.port&&this.game.canEquip){
+        if(key.toLowerCase()==='b'){this.action('port');return}
+        if(key.toLowerCase()==='s'){this.action('surge');return}
+      }
       if (key==='Escape' || key==='p' || key==='P') {
         e.preventDefault()
         if (e.repeat) return
@@ -197,9 +238,11 @@ export class Controls {
         const [stat,step]=arrows[key]
         this.nudge(stat,step)
       } else if (this.enabled && !e.repeat && /^[ad]$/i.test(key)) {
+        this.takeOver()
         this.view.pan(key.toLowerCase()==='a' ? -1 : 1)
       } else if (/^[1-6]$/.test(key) && !e.repeat) this.pick(key==='6'?this.game.team.rare:Number(key)-1)
       else if(this.enabled&&!e.repeat&&/^[fF]$/.test(key))this.action('pace')
+      else if(this.enabled&&!e.repeat&&/^[gG]$/.test(key))this.followGuide()
     })
   }
 }

@@ -1,6 +1,7 @@
 import { build } from 'esbuild'
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
+import { soundtrack } from './soundtrack.mjs'
 
 // Keep the development bundle separate even when both builds run together.
 const dev = process.argv.includes('--dev')
@@ -20,6 +21,17 @@ async function artwork() {
     art[id] = 'data:image/webp;base64,' + data.toString('base64')
   }
   for (const sky of ['azure', 'honey', 'aurora','blossom','caldera','orbit']) await pack(sky, sky, 2048)
+  await pack('voyage','voyage',1456)
+  const crestX=[0,362,722,1078,1448],crestY=[0,366,717,1086]
+  for(let i=0;i<24;i++){
+    const x=i%4,y=Math.floor(i%12/4)
+    await pack('crest'+(i+1),i<12?'insignia':'insignia2',168,
+      [crestX[x],crestY[y],crestX[x+1]-crestX[x],crestY[y+1]-crestY[y]])
+  }
+  for(let i=0;i<4;i++){
+    await pack(i===3?'coin':'mate'+i,'mates',i===3?100:296,[i%2*627,i<2?0:627,627,627])
+    await pack('bell'+i,'fortune',i===3?320:258,[i%2*768,i<2?0:497,768,i<2?497:527])
+  }
   for (let i=0;i<6;i++) {
     await pack('sky'+i,i<3?'skylines':'farskies',508,[i%3*512+2,0,508,1024])
   }
@@ -57,6 +69,8 @@ async function artwork() {
   }
   for (let n=0;n<6;n++) {
     const x=n%3
+    await pack('ruler'+n,'rulers',260,[512*x,n<3?0:498,512,n<3?498:526])
+    await pack('evo'+n,'evolved',228,[512*x,n<3?0:512,512,512])
     await pack('burst'+n,'bursts',298,[512*x,n<3?0:493,512,n<3?493:531])
     await pack('crest'+(25+n),'regalia',384,[edges[x],n<3?0:445,edges[x+1]-edges[x],n<3?445:521])
     await pack('icon'+(9+n),'marvels',236,[splits[x],n<3 ? 0 : 510,splits[x+1]-splits[x],n<3 ? 510 : 514])
@@ -78,6 +92,10 @@ const result = await build({
   plugins: [{
     name: 'embedded-art',
     setup(builder) {
+      builder.onResolve({ filter: /^virtual:audio$/ }, () => ({ path:'audio', namespace:'sounds' }))
+      builder.onLoad({ filter: /.*/, namespace:'sounds' }, async () => ({
+        loader:'json', contents:JSON.stringify(await soundtrack())
+      }))
       builder.onResolve({ filter: /^virtual:art$/ }, () => ({ path: 'atlas', namespace: 'sprites' }))
       builder.onLoad({ filter: /.*/, namespace: 'sprites' }, async () => ({
         loader: 'json', contents: JSON.stringify(await artwork())
@@ -85,7 +103,7 @@ const result = await build({
     }
   }]
 })
-const css = await read('style.css') + (dev ? '\n' + await read('dev.css') : '')
+const css = await read('style.css') + '\n' + await read('harbor.css') + (dev ? '\n' + await read('dev.css') : '')
 const html = (await read('game.html'))
   .replace('/* STYLE */', () => css)
   .replace('/* SCRIPT */', () => result.outputFiles[0].text)

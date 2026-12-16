@@ -263,7 +263,29 @@ export function createArena(art,level,theme) {
     for(const f of forts)if(i*STRIP<f.x+f.w&&(i+1)*STRIP>f.x)y=Math.min(y,f.y)
     return y
   })
-  return { forts, rocks, strips, sky, crystals, width }
+  // Near the ramparts a whole 80-unit strip can be marked solid by one
+  // spire. Cache a finer upper bound for the substeps under that skyline.
+  // Include every cell a repair could restore and both sides of pixel edges.
+  const roof=skyline(rocks.concat(forts),width)
+  return { forts, rocks, strips, sky, roof, crystals, width }
+}
+
+export function skyline(bodies,width,roof=new Float64Array(width)) {
+  roof.fill(SEA)
+  roof.fill(BASE,0,381)
+  roof.fill(BASE,width-381)
+  for(const b of bodies){
+    for(let col=0;col<b.cols;col++){
+      let row=0
+      while(row<b.rows&&!b.cells[col+row*b.cols])row++
+      if(row===b.rows)continue
+      const left=Math.floor(b.x+col*b.dx)-1
+      const right=Math.ceil(b.x+(col+1)*b.dx)
+      const top=b.y+row*b.dy-1
+      for(let x=left;x<=right;x++)if(top<roof[x])roof[x]=top
+    }
+  }
+  return roof
 }
 
 export function targetAt(arena,side,x,y) {

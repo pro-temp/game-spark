@@ -1,9 +1,10 @@
-import { SEA, BASE, MUZZLE } from './content.js'
+import { SEA, BASE, MUZZLE, stream } from './content.js'
 import { advance,cross,factor,gatesFor,landed,multiplier,splits,subdivisions,trajectory } from './aim.js'
 import { loadout,splitCount,wavePlan } from './armory.js'
 import { shield } from './rewards.js'
 import { targetAt, STRIP } from './terrain.js'
 import { Impacts,score } from './impact.js'
+import { Fan, dx, dy } from './fans.js'
 
 const beats=[500,1000,3000,5000,10000,20000,50000,100000]
 
@@ -29,6 +30,9 @@ export class Salvo{
     this.side=game.side
     this.dir=game.dir
     this.load=loadout(game)
+    this.surge=game.team.surge
+    this.beatTarget=.47+.28*stream(game.seed,game.round,12+game.side)()
+    this.tap=0
     const {gun,n,kind}=this.load
     this.kind=kind;this.gun=gun
     this.divides=kind===2||kind===9||kind===0&&this.m.F06
@@ -39,6 +43,8 @@ export class Salvo{
     this.passed=new Set()
     this.impact=new Impacts(game,this.load,this.stats)
     this.live=[]
+    this.packed=0
+    this.batch=null
     this.time=0
     this.queue=[]
     this.fired=0
@@ -61,6 +67,23 @@ export class Salvo{
     this.seen=new Set()
     this.manual=game.team.manual&&!game.computer
     this.queueShots()
+  }
+
+  get cursor(){return this.time/1.9}
+
+  assist(){
+    const {game}=this
+    if(!game.port||this.tap||this.time<.14||this.cursor>1||this.impact.stopped)return
+    const perfect=Math.abs(this.cursor-this.beatTarget)<=.106
+    this.tap=perfect?2:1
+    this.tapTime=this.time
+    if(game.computer){
+      this.guard=shield(game.players[0],perfect?.065:.02)
+    }else{
+      this.load.unit*=perfect?1.25:1.08
+      this.stats.perfect=perfect
+    }
+    game.emit(perfect?'perfect':'assist',this.tap)
   }
 
   queueShots(){
@@ -120,7 +143,7 @@ export class Salvo{
           if(this.gun===3&&!game.wind)p.vy+=j%2?11:-11
           if(m.A08&&serial%5===0)p.amplify+=.7
           if(m.F02&&this.kind===0&&j%2)p.amplify+=.2
-          if(this.gun===5||m.E12&&serial<=4||
+          if(this.team.bore||this.gun===5||m.E12&&serial<=4||
              m.L06&&this.team.prevKind===1&&this.kind===0&&serial<=.3*this.load.counts.reduce((a,b)=>a+b,0))p.pass=1
           advance(p,67/Math.hypot(path.vx,path.vy))
           this.live.push(p)
@@ -134,6 +157,19 @@ export class Salvo{
 
   spread(p,n,star=false,reinforce=false){
     const {game,m}=this
+    const simple=p.kind===9||p.kind===2&&!m.G04&&!m.L07
+    const compact=simple&&(star||n===2&&p.split&&!reinforce&&!m.D03)&&
+      this.stats.total>=3600&&!p.entering&&!this.probeHoles&&this.gun!==14
+    if(compact){
+      const last=this.live[this.live.length-1]
+      if(!this.batch||last!==this.batch||!this.batch.accepts(p,n)){
+        this.batch=new Fan(p,child)
+        this.hasFans=true
+        this.live.push(this.batch)
+        this.added--
+      }
+      this.added+=n
+    }
     const tight=reinforce||this.kind===4
     const firstStar=star&&this.kind===2&&m.L07?{hits:0,mask:0}:null
     const width=tight?15:star?72:p.drill?46:89
@@ -147,28 +183,30 @@ export class Salvo{
     if(m.F10&&this.kind===1&&p.dug)scale*=.5
     scale=Math.max(.2,scale)
     for(let j=0;j<n;j++){
-      const q=child(p)
-      q.glint=(this.stats.total+j)%41===0
       const radial=2*(j+offset)/n-1
+      const glint=(this.stats.total+j)%41===0
+      const v=1+(game.random()-.5)*(tight?.042:star?.083:.125)*scale
+      const fixed=star&&this.kind===9
+      const vx=fixed?p.vx*dx[j]:m.D04&&n===2&&!star?p.vx:p.vx*v
+      const vy=fixed?p.vy+dy[j]:p.vy*v+width*radial*scale
+      if(compact){
+        this.batch.add(p,vx,vy,star?j:p.fragment,glint)
+        continue
+      }
+      const q=child(p)
+      q.glint=glint
+      q.vx=vx;q.vy=vy
       // A fan unfurls from the centre of the gate outwards. Spacing siblings
       // in time avoids one opaque block while preserving the muzzle cadence.
       if(n>3&&!tight&&!star&&this.kind!==8&&!p.extra&&!p.delayed){
         q.delayed=(.168*radial*radial+.075*((offset+j*.618)%1))*(this.load.n===1?.67:1)
       }
-      const v=1+(game.random()-.5)*(tight?.042:star?.083:.125)*scale
-      if(!(m.D04&&n===2&&!star))q.vx*=v
-      q.vy=q.vy*v+width*radial*scale
       if(star){
         q.split=true
         q.fragment=j
         q.star=firstStar
         if(this.kind===0)q.power*=.8
         if(this.kind===2&&m.G04&&j===Math.floor(n/2)){q.vx=p.vx;q.vy=p.vy;q.amplify+=.6}
-        if(this.kind===9){
-          const theta=j*Math.PI/3
-          q.vx=p.vx*(1+.047*Math.cos(theta))
-          q.vy=p.vy+Math.sin(theta)*82
-        }
       }else{
         if(m.D02&&reinforce&&j)q.pass=1
         if(m.D03&&n===2&&j&&!reinforce)q.amplify+=.4
@@ -210,6 +248,12 @@ export class Salvo{
     const first=!this.passed.has(g.id)
     if(first){this.passed.add(g.id);s.route.push(g)}
     if(g.type==='add'&&!first)return false
+    if(g.type==='bell'&&first){
+      s.bell=true
+      s.lucky=game.port.bells%3===2
+      if(s.lucky)this.load.unit*=1.5
+      game.emit('fortune',g,s.lucky)
+    }
     if(g.type==='drill'){p.passGate=true;p.dug=0}
     if(g.type==='petal'&&this.see('petal')){
       shield(t,.06);game.emit('boon',p,'花守 +6%')
@@ -297,6 +341,7 @@ export class Salvo{
       if(!gem.active||(gem.x-x)**2+(gem.y-y)**2>(r+extra)**2)continue
       gem.active=false
       this.stats.gems++
+      if(this.game.port&&!this.side)this.game.emit('treasure',gem)
       if(this.m.L05&&this.see('crystal')){
         const copy=child(p)
         copy.x=gem.x;copy.y=gem.y;copy.extra=true
@@ -328,7 +373,7 @@ export class Salvo{
     s.rockHits++
     if(p.shot===0)s.firstRock=true
     let r=(this.kind===3?(m.G07?130:99):p.drill?(m.F08&&this.kind===1?48:32):19)
-    r*=1+.45*p.blaze
+    r*=(1+.45*p.blaze)*(1+.07*this.team.gear.drill)
     if(m.E01)r*=1+.2*m.E01
     if(m.E02){
       if(!this.firstCliff){this.firstCliff=b;this.digs=0}
@@ -338,10 +383,18 @@ export class Salvo{
     if(m.E10&&b.floating&&(p.x-b.x-b.w/2)**2+(p.y-b.y-b.h*.76)**2<42**2)r*=1.6
     if(m.D06&&p.blaze)r*=1.35
     if(this.gun===11&&!p.shot)r*=2
-    if(this.kind===3){
+    const breach=this.surge===1&&this.see('breaker'+p.shot)
+    if(breach){
+      r=Math.max(148,r)
+      game.emit('breach',p)
+    }
+    if(this.kind===3||breach){
       this.blast(p,p.x,p.y,r)
-      if(m.G08&&this.see('secondBlast'))this.blast(p,p.x+this.dir*80,p.y,70)
-      if(m.G10){
+      if(this.kind===3&&this.load.awakened&&this.see('melt'+p.shot)){
+        for(const d of [108,211])this.blast(p,p.x+this.dir*d,p.y,83)
+      }
+      if(this.kind===3&&m.G08&&this.see('secondBlast'))this.blast(p,p.x+this.dir*80,p.y,70)
+      if(this.kind===3&&m.G10){
         const n=this.detonations.get(b)||0
         if(n<3&&(s.padded||0)<4){
           shield(this.team,.02)
@@ -359,7 +412,7 @@ export class Salvo{
       if(!p.drill)p.green-=r
       return false
     }
-    if(p.pass&&first&&(this.gun!==5||this.m.E12||this.m.F04||this.m.L06||this.dir*(p.x-game.level.width/2)<0)){
+    if(p.pass&&first&&(this.team.bore||this.gun!==5||this.m.E12||this.m.F04||this.m.L06||this.dir*(p.x-game.level.width/2)<0)){
       p.pass--;p.skip|=b.bit
       p.entering|=b.bit
       return false
@@ -412,10 +465,15 @@ export class Salvo{
         return true
       }
     }
+    return this.trace(p,dt,checkSplit)
+  }
+
+  trace(p,dt,checkSplit){
+    const {game}=this,{field}=game
     const steps=subdivisions(p,dt),h=dt/steps
     for(let j=0;j<steps;j++){
       advance(p,h)
-      if(p.next<game.gates.length){
+      if(p.next<game.gates.length&&(p.x-game.gates[p.next].x)*this.dir>=0){
         const door=game.gates[p.next]
         if(this.gun===14&&p.shot&&!this.openDoor&&!this.firstGate&&multiplier(door)&&
           (p.x-door.x)*this.dir>=0){
@@ -431,6 +489,7 @@ export class Salvo{
         return false
       }
       if(p.x<0||p.x>=field.width)return false
+      if(p.y<field.roof[Math.floor(p.x)])continue
       if(landed(field.width,p)){
         if(this.kind===7&&!p.reborn){this.revive(p,null);return true}
         if(this.gun===24&&!p.jumped){
@@ -481,7 +540,15 @@ export class Salvo{
     const p=hit.first
     if(this.ending){
       if(this.time<this.deadline)return
-      if(this.ending==='eclipse'){
+      if(this.ending==='thunder'||this.ending==='paw'){
+        const before=s.damage
+        const chase=this.ending==='paw'?.25:.4+.25*s.combo
+        for(const [shot,part] of s.parts.entries()){
+          if(part.direct)hit.take({...p,shot},part.direct*chase)
+        }
+        s[this.ending]=s.damage-before
+        game.emit(this.ending+'Hit',p,s.damage-before)
+      }else if(this.ending==='eclipse'){
         hit.take(p,hit.primary*.9)
         game.emit('eclipseHit',p)
       }else if(this.ending==='whale'){
@@ -499,6 +566,18 @@ export class Salvo{
       this.ending=''
     }
     if(this.m.I01&&this.load.n===1&&this.see('one'))hit.bonus(p,hit.primary*.15)
+    if(this.load.awakened&&this.kind===0&&s.hits>=500&&!hit.stopped&&this.see('paw')){
+      this.ending='paw'
+      this.deadline=this.time+.29
+      game.emit('paw',p)
+      return
+    }
+    if(this.surge===2&&!hit.stopped&&this.see('thunder')){
+      this.ending='thunder'
+      this.deadline=this.time+.38
+      game.emit('thunder',p)
+      return
+    }
     if(this.gun===28&&this.see('eclipse')){
       this.ending='eclipse'
       this.deadline=this.time+.35
@@ -511,7 +590,7 @@ export class Salvo{
       game.emit('whale',p)
       return
     }
-    if((this.kind===10||this.gun===28)&&this.see('recovery')){
+    if((this.kind===10||this.gun===28||s.thunder||s.paw)&&this.see('recovery')){
       this.ending='recovery';this.deadline=this.time+.28;return
     }
     return 'done'
@@ -519,25 +598,41 @@ export class Salvo{
 
   step(dt){
     this.time+=dt
+    this.batch=null
+    this.added=0
     if(!this.impact.stopped)this.fireSeeds()
     const {live}=this
     const n=live.length
-    let next=0
+    let next=0,packed=0
     for(let i=0;i<n;i++){
       const p=live[i]
+      if(this.hasFans&&p instanceof Fan){
+        const size=p.step(this,dt)
+        if(size){
+          packed+=size-1
+          live[next++]=p
+        }
+        continue
+      }
       if(this.impact.stopped){
         if(!p.delayed){advance(p,dt);live[next++]=p}
-      }else if(this.move(p,dt))live[next++]=p
+      }else if(this.move(p,dt)){
+        if(next!==i)live[next]=p
+        next++
+      }
       if(!p.delayed&&(p.x-this.front)*this.dir>0)this.front=p.x
     }
     // A freshly split child gets its own first simulation step on the next tick.
-    for(let i=n;i<live.length;i++)live[next++]=live[i]
+    if(next===n)next=live.length
+    else for(let i=n;i<live.length;i++)live[next++]=live[i]
     live.length=next
-    if(next>this.stats.peak)this.stats.peak=next
+    this.packed=packed+this.added
+    if(next+this.packed>this.stats.peak)this.stats.peak=next+this.packed
     if(this.impact.stopped){
       if(!this.fade)this.fade=this.time+.15
       if(this.time<this.fade&&next)return
       live.length=0
+      this.packed=0
     }else if(next||this.queue.some(w=>w.index<w.count))return
     return this.complete()
   }

@@ -8,7 +8,8 @@ const colors=['#ff3e7a','#ff8839','#ffe473','#3fffda','#3885ff','#cb83ff']
 const lifetimes={
   release:.23,gate:.42,whale:1.52,breaker:1.05,eclipse:.45,eclipseHit:.87,mirror:1.75,
   lightning:.27,blackhole:.67,crown:1.86,bridge:2.28,rebirth:.8,rewind:1.28,
-  break:.73,crack:.39,frost:.75,star:.7,mark:.94,wing:.74
+  break:.73,crack:.39,frost:.75,star:.7,mark:.94,wing:.74,
+  blossom:.65,breach:.75,thunder:.38,thunderHit:.62,fortune:.8,paw:.29,pawHit:.58
 }
 
 function ring(c,x,y,r,color,width=2,start=0,len=TAU){
@@ -375,6 +376,7 @@ export class Spectacle{
       else return
     }
     if(!(type in lifetimes))return
+    if(type==='fortune'&&!detail)return
     if(type==='lightning'){
       if(this.thunder>0)return
       this.thunder=.125
@@ -389,6 +391,7 @@ export class Spectacle{
       }
     }else if(type==='gate'){
       e.tint=detail.type==='gold'?gold:detail.type==='jade'?'#6cffba':'#b8eeff'
+      if(detail.twin)this.scenes.push({...e,type:'blossom'})
     }else if(type==='eclipse'){
       e.y=264
       e.x-=dir*60
@@ -408,6 +411,8 @@ export class Spectacle{
       if(e.type==='eclipseHit')shade=Math.max(shade,.59*(1-f))
       if(e.type==='whale')shade=Math.max(shade,.27*Math.sin(f*Math.PI))
       if(e.type==='rewind')shade=Math.max(shade,.32*Math.sin(f*Math.PI))
+      if(e.type==='thunder')shade=Math.max(shade,.48*f)
+      if(e.type==='thunderHit')shade=Math.max(shade,.48*(1-f))
     }
     if(shade>0){
       c.save();c.globalAlpha=shade*(motion?1:.55)
@@ -461,6 +466,56 @@ export class Spectacle{
       c.translate(e.x,e.y);c.scale(e.dir,1)
       c.globalAlpha=limit((1-f)*2.6)
       switch(e.type){
+        case 'paw':
+          shine(c,this.fire,-82*(1-f),-301*(1-f*f),127)
+          shine(c,this.art.evo0,-82*(1-f),-301*(1-f*f),98,98)
+          break
+        case 'pawHit':
+          ring(c,0,0,34+139*Math.sqrt(f),gold,11*(1-f))
+          shine(c,this.fire,0,0,182)
+          shine(c,this.art.crest30,0,0,124,111)
+          break
+        case 'fortune':{
+          const r=98*limit(f*4)
+          c.translate(f*325,-44-45*Math.sin(f*Math.PI))
+          shine(c,this.fire,0,0,165)
+          clockwork(c,r,f*TAU,gold,18)
+          shine(c,this.art.bell3,0,0,r*1.42,r)
+          break
+        }
+        case 'blossom':{
+          const r=58+106*Math.sqrt(f)
+          c.globalAlpha=1-f
+          shine(c,this.violet,0,0,168)
+          for(let j=0;j<10;j++){
+            const a=j*TAU/10+f*1.6,x=Math.cos(a)*r,y=Math.sin(a)*r
+            oval(c,x,y,26*(1-f),26*(1-f),colors[j%6]+'75','#fff8eb',2)
+            star(c,x,y,19*(1-f),5,'#fff6c9',a,.46,'#9c49d9',2)
+          }
+          starburst(c,86*limit(f*5),e.t,true)
+          break
+        }
+        case 'breach':
+          spray(c,this,0,57,f,172,108,1,true)
+          shine(c,this.cyan,94*f,0,126)
+          for(let j=0;j<3;j++)oval(c,120*f-j*32,0,20,78-14*j,null,'#daffff',5*(1-f))
+          break
+        case 'thunder':
+          clockwork(c,153-96*f,4*f,gold,24)
+          shine(c,this.fire,0,0,120*f)
+          shine(c,this.art.crest30,0,0,49+f*22)
+          break
+        case 'thunderHit':
+          if(f<.54)storm(c,e.t)
+          for(let j=-1;j<2;j++){
+            const length=258*limit(f*7)
+            const x=j*32
+            shape(c,[x+124,-161,x+89,-83,x+123,-95,x+102-length*.85,-143+length,x+77,-65,x+59,-59],
+              '#fff9b0','#ffae17',4)
+          }
+          ring(c,0,0,42+Math.sqrt(f)*160,gold,9*(1-f))
+          shine(c,this.ivory,0,0,150*(1-f))
+          break
         case 'release':{
           c.rotate(e.angle)
           const sz=e.wing?.53:e.charge===1?1.35:e.charge===2?.99:.86

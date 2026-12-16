@@ -25,7 +25,15 @@
     <div id="right" class="status red"></div>
   </header>
   <div id="wind" hidden><i data-icon="wind"></i><span></span></div>
-  <div id="buffs"></div>
+  <button id="buffs" hidden aria-label="查看本局强化和上一轮战报"></button>
+  <div id="dock" hidden>
+    <button id="port" title="喵港 · 永久升级 (B)"><img alt=""><span>喵港</span><b></b></button>
+    <button id="surge" title="星潮 (S)"><img alt=""><span></span><b></b></button>
+  </div>
+  <div id="payout" hidden></div>
+  <button id="assist" hidden aria-label="指针进入金色区时点按助战，也可按空格">
+    <img alt=""><span></span><div class="track"><i></i><b></b></div><small>指针进金区时点按</small>
+  </button>
   <div id="outfit">
     <button id="mount" class="outfit-btn" aria-label="选择主炮"><img alt=""><span></span><i data-icon="down"></i></button>
     <button id="pace" class="outfit-btn"></button>
@@ -58,7 +66,7 @@
       </div>
     </div>
     <div id="launch">
-      <div id="forecast"></div>
+      <button id="forecast" title="查看预计落点，再点返回炮台 (G)"></button>
       <button id="fire" title="发射 (空格)"><i data-icon="salvo"></i><b>发射</b></button>
     </div>
   </footer>
