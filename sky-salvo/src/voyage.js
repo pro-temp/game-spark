@@ -37,22 +37,22 @@ export function forge(v){
 }
 
 const orders=[
-  {label:'一轮打中 600 发',met:s=>s.hits>=600},
-  {label:'一轮打碎 800 格岩石',met:s=>s.mined>=800},
-  {label:'连穿 2 扇门',met:s=>s.combo>=2},
-  {label:'一轮打出 2,500 发',met:s=>s.total>=2500},
+  {label:'单轮命中 600 发',met:s=>s.hits>=600},
+  {label:'单轮凿碎 800 格岩石',met:s=>s.mined>=800},
+  {label:'单发连穿 2 扇门',met:s=>s.combo>=2},
+  {label:'单轮射出 2,500 发',met:s=>s.total>=2500},
   {label:'击破王堡护盾',met:s=>s.broken}
 ]
 
 // The first qualifying hit opens the weak spot for the rest of this salvo.
 // A later barrel can take advantage of the route the first barrel cut.
 export const rulers=[
-  {name:'白浪提督',hint:'穿过绿门打中王堡',weak:p=>p.color==='jade'},
-  {name:'日冕祭司',hint:'穿过折跃门或岩石再打中王堡',weak:p=>p.warped||p.dug>0},
-  {name:'冰冠雪豹',hint:'用雷光弹打中王堡，或一轮打中 500 发',weak:(p,s)=>p.kind===4||s.hits>=500},
-  {name:'绯樱姬',hint:'穿过花守门或换一种弹药再打中王堡',weak:(p,s,l)=>l.switched||s.route.some(g=>g.type==='petal')},
-  {name:'烬甲将军',hint:'引爆火晶或穿过烈焰门再打中王堡',weak:(p,s)=>p.blaze||s.gems},
-  {name:'弦月女王',hint:'让一颗弹连穿 3 扇门再打中王堡',weak:p=>p.combo>=3}
+  {name:'白浪提督',hint:'穿过绿门命中王堡',weak:p=>p.color==='jade'},
+  {name:'日冕祭司',hint:'穿传送门或钻岩后命中王堡',weak:p=>p.warped||p.dug>0},
+  {name:'冰冠雪豹',hint:'用雷光弹命中，或单轮命中 500 发',weak:(p,s)=>p.kind===4||s.hits>=500},
+  {name:'绯樱姬',hint:'穿花盾门或换弹后命中王堡',weak:(p,s,l)=>l.switched||s.route.some(g=>g.type==='petal')},
+  {name:'熔甲将军',hint:'引爆火晶或穿烈焰门后命中王堡',weak:(p,s)=>p.blaze||s.gems},
+  {name:'弦月女王',hint:'连穿 3 扇门后命中王堡',weak:p=>p.combo>=3}
 ]
 
 export function island(index){

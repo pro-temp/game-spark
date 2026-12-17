@@ -1,0 +1,202 @@
+import { clamp, dist2, TAU } from './harbor.js'
+
+const navy = '#071f36'
+const font = ' "Arial Black", "Microsoft YaHei", sans-serif'
+
+// Each crate reuses one small surface even while its number pulses or the camera zooms.
+const marks = new Map()
+function mark(ctx, value, x, y, size, color = '#fff', slot = value) {
+  let label = marks.get(slot)
+  if (!label) {
+    const surface = document.createElement('canvas')
+    surface.width = 336
+    surface.height = 132
+    const c = surface.getContext('2d')
+    c.font = '1000 96px' + font
+    c.textBaseline = 'middle'
+    c.textAlign = 'center'
+    c.lineJoin = 'round'
+    c.lineWidth = 16
+    c.strokeStyle = navy
+    label = {surface, c}
+    marks.set(slot, label)
+  }
+  const {surface, c} = label
+  if (label.value !== value || label.color !== color) {
+    c.clearRect(0, 0, 336, 132)
+    c.fillStyle = color
+    c.strokeText(value, 168, 69)
+    c.strokeText(value, 168, 66)
+    c.fillText(value, 168, 66)
+    label.value = value
+    label.color = color
+  }
+  const ratio = size / 96
+  ctx.drawImage(surface, x - 168 * ratio, y - 66 * ratio, 336 * ratio, 132 * ratio)
+}
+
+function pointTo(ctx, p, end, t) {
+  const dx = end.x - p.x, dy = end.y - p.y
+  const len = Math.hypot(dx, dy)
+  if (len < 65) return
+  ctx.save()
+  ctx.translate(end.x, end.y)
+  ctx.rotate(Math.atan2(dy, dx))
+  ctx.translate(-Math.min(53, len * 0.295), 0)
+  const move = Math.sin(t * 5) * 4
+  for (let i = 0; i < 2; i++) {
+    ctx.translate(-12, 0)
+    ctx.beginPath()
+    ctx.moveTo(move, -8)
+    ctx.lineTo(move+8, 0)
+    ctx.lineTo(move, 8)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = navy
+    ctx.lineWidth = 8
+    ctx.stroke()
+    ctx.lineWidth = 4
+    ctx.strokeStyle = i ? '#fff4ad' : '#ffce42'
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function hintTarget(g) {
+  const near = (a, b) => dist2(g.player, a) - dist2(g.player, b)
+  switch (g.hint) {
+    case 'gate': return g.gates.filter(t => t.wait === 0).sort(near)[0]
+    case 'cache': return g.caches.filter(t => t.hp > 0).sort(near)[0]
+    case 'build': return g.pads.filter(t => !t.level && t.paid + g.bank >= t.cost).sort(near)[0]
+  }
+}
+
+export class Overlay {
+  constructor(canvas) {
+    this.canvas = canvas
+    this.ctx = canvas.getContext('2d')
+    this.labels = []
+    this.rewards = []
+    this.resize()
+  }
+
+  resize() {
+    const r = Math.min(devicePixelRatio, 2)
+    this.canvas.width = Math.round(innerWidth * r)
+    this.canvas.height = Math.round(innerHeight * r)
+    this.ctx.setTransform(r, 0, 0, r, 0, 0)
+    this.ctx.textBaseline = 'middle'
+    this.ctx.textAlign = 'center'
+    this.rewards.length = 0
+    this.lastPickup = -1
+    this.counter = null
+  }
+
+  score(g, frame, dt) {
+    if (g.time - this.lastPickup > 0.115 && g.events.some(e => e.type === 'collect')) {
+      if (!this.counter) this.counter = document.querySelector('.coin').getBoundingClientRect()
+      const at = frame.project(g.player.x, 1.35, g.player.z)
+      this.rewards.push({from: at, t: 0})
+      this.lastPickup = g.time
+    }
+    const c = this.ctx
+    for (let i = this.rewards.length-1; i >= 0; i--) {
+      const flight = this.rewards[i], rect = this.counter
+      flight.t = Math.min(1, flight.t + dt * 2.47)
+      const t = flight.t, u = 1 - t
+      const x = flight.from.x * u + (rect.x + rect.width / 2) * t
+      const y = flight.from.y * u + (rect.y + rect.height / 2) * t - 158 * t * u
+      const r = 6 + Math.sin(t * Math.PI) * 4
+      c.save()
+      c.translate(x,y)
+      c.scale(0.25 + 0.75 * Math.abs(Math.cos(t * 8)), 1)
+      c.beginPath()
+      c.arc(0, 0, r, 0, TAU)
+      c.fillStyle = '#ffc02a'
+      c.strokeStyle = '#813f12'
+      c.lineWidth = 1.5
+      c.fill()
+      c.stroke()
+      c.beginPath()
+      c.arc(0, 0, r * 0.75, 0, TAU)
+      c.strokeStyle = '#fff488'
+      c.lineWidth = 2
+      c.stroke()
+      c.restore()
+      if (t >= 1) this.rewards.splice(i, 1)
+    }
+  }
+
+  draw(g, view, input, dt, ready, motion) {
+    const c = this.ctx, f = view.frame, p = g.player
+    const u = clamp(f.unit, 29, 63)
+    c.clearRect(0, 0, f.w, f.h)
+    if (view.fx.hit > 0) {
+      const edge = c.createRadialGradient(f.w/2, f.h/2, f.h * 0.13, f.w/2, f.h/2, Math.hypot(f.w, f.h) * 0.5)
+      edge.addColorStop(0, 'transparent')
+      edge.addColorStop(1, 'rgba(243,39,16,' + view.fx.hit + ')')
+      c.fillStyle = edge
+      c.fillRect(0, 0, f.w, f.h)
+    }
+    if (motion && view.fx.glare > 0) {
+      c.fillStyle = 'rgba(255,241,178,' + view.fx.glare * 0.45 + ')'
+      c.fillRect(0, 0, f.w, f.h)
+    }
+    for (const box of g.boxes) {
+      if (box.hp <= 0 || !f.visible(box.x, box.z)) continue
+      const pt = f.project(box.x, 0.33, box.z + 0.92)
+      const first = box === g.crate
+      if (!first && (pt.y < 52 || pt.x < 20 || pt.x > f.w - 20)) continue
+      const size = clamp(f.unit,32,92) * (first ? 0.93 : 0.75)
+      mark(c, Math.ceil(box.hp), pt.x, pt.y, size * (1 + box.flash), box.flash ? '#fff18c' : 'white', box.type)
+
+    }
+    if (ready || g.outcome) return
+    if (motion) this.score(g, f, dt)
+    const target = hintTarget(g)
+    const pos = f.project(p.x, 0, p.z)
+    if (target && g.time > 2.65) {
+      const a = f.project(target.x, g.hint === 'gate' ? 0.848 : 0, target.z)
+      const end = {x: clamp(a.x, 8, f.w - 8), y: clamp(a.y, 75, f.h-32)}
+      if (a.x !== end.x || a.y !== end.y) pointTo(c, pos, end, view.time)
+    }
+    for (const e of g.events) {
+      if (e.type === 'gate' || e.type === 'hurt') {
+        const added = e.type === 'gate'
+        this.labels.push({
+          x: e.x, z: e.z, label: (added ? '+' : '−') + e.value,
+          color: added ? '#63fff6' : '#ff855a', age: 0
+        })
+      }
+    }
+    for (let i = this.labels.length-1; i >= 0; i--) {
+      const l = this.labels[i]
+      l.age += dt
+      if (l.age > 0.81) {
+        this.labels.splice(i,1)
+        continue
+      }
+      const a = f.project(l.x, 2.71 + l.age * 1.7, l.z)
+      c.globalAlpha = clamp((0.81-l.age) * 4, 0, 1)
+      mark(c, l.label, a.x, a.y, u * 0.68, l.color)
+    }
+    c.globalAlpha = 1
+    const stick = input.stick
+    if (stick && stick.moving) {
+      c.globalAlpha = 0.44
+      c.lineWidth = 2
+      c.strokeStyle = '#ffffffa3'
+      c.fillStyle = '#05172754'
+      c.beginPath()
+      c.arc(stick.x, stick.y, stick.radius, 0, TAU)
+      c.fill()
+      c.stroke()
+      c.beginPath()
+      c.arc(stick.mx, stick.my, stick.radius * 0.445, 0, TAU)
+      c.fillStyle = '#f7fafabf'
+      c.fill()
+      c.globalAlpha = 1
+      c.stroke()
+    }
+  }
+}

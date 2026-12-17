@@ -222,7 +222,7 @@ export class Effects {
         this.blink[1-side]=1
         this.flush()
         const amount=game.salvo.stats.damage-this.shownDamage
-        const title=type==='thunderHit'?'雷爪 ':type==='pawHit'?'金爪 ':''
+        const title=type==='thunderHit'?'落雷 ':type==='pawHit'?'金爪 ':''
         if(amount>0)this.message(p.x-18*game.dir,p.y-90,title+'−'+game.amount(amount),type==='breaker'?'#85faff':'#ffe164',43)
         if(type==='breaker'&&detail>0)this.message(p.x-game.dir*182,p.y+33,'回盾 +'+detail,'#cfffff',29)
         this.bitsAt(p.x,p.y,82,470,type==='breaker'?['#e6ffff','#89f5ff','#fffbc1']:['#fff6c7','#ff9639','#e83125'],true)

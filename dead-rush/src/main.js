@@ -573,8 +573,8 @@ $('statueTry').onclick=()=>{
     tryStatue(g,key)
     hud(g,fx)
   }
-  modal('gallery','武器试射场 · 自动瞄准，60 击体验','试用巨像',cards,['返回试射场',fight],[
-    ['清除巨像效果',()=>preview(null)]
+  modal('gallery','武器试射场 · 自动瞄准，60 击体验','试用雕像',cards,['返回试射场',fight],[
+    ['清除雕像效果',()=>preview(null)]
   ])
   cards.onclick=e=>{
     const button=e.target.closest('[data-relic]')

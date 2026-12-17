@@ -407,6 +407,30 @@
     "alpha": false,
     "rgbaSha256": "3e1761de539568c012d87c9d36c1c3542260af8aa53add3fc730c6ffe4273065"
   },
+  "rust-bay/assets/dock.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "2892728d30bc071f426c976ddbc8f9537f2a83f9cbe8d9f1e0910592e4b54c22"
+  },
+  "rust-bay/assets/rescue.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "fe7d742f3cc7b74af25d5751d838953eb5992f773a0eb9c7ace76a31e530f598"
+  },
+  "rust-bay/assets/storm.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "f6e2d3e533cf8e0410bde5fcdbd2b8b978cfd99d87a45fef2c1edf555f5992c9"
+  },
+  "rust-bay/assets/yard.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "dd269b9b291ff6db291cee9f8298439e45a87b043b95ff60f023570f9b71c88e"
+  },
   "sky-salvo/assets/aurora.webp": {
     "width": 1672,
     "height": 941,

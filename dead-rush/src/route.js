@@ -11,9 +11,9 @@ export const sectors = [
 ]
 
 export const supports = [
-  {id:'charge',name:'先发制人',cost:2,icon:'bolt',desc:'开局技能充满'},
-  {id:'escort',name:'空中支援',cost:4,icon:'drone',desc:'开局自带 1 架僚机'},
-  {id:'armor',name:'重装护送',cost:6,icon:'shield',desc:'每波额外获得 1 层护盾'}
+  {id:'charge',name:'满能开局',cost:2,icon:'bolt',desc:'开局大招能量直接满格'},
+  {id:'escort',name:'初始僚机',cost:4,icon:'drone',desc:'开局自带 1 架僚机'},
+  {id:'armor',name:'每波护盾',cost:6,icon:'shield',desc:'每波额外获得 1 层护盾'}
 ]
 
 // Leave stretches free of deliveries so the player can work on the statues.

@@ -9,7 +9,7 @@ export const difficulties={
     rule:'尸潮先锋冲锋，首领生命 +30%'},
   hell:{name:'地狱',color:'#ff658f',score:'hellHigh',reward:'fox',requires:'hard',
     hp:1.75,boss:1.65,damage:1.45,speed:1.2,interval:.8,raiders:2,
-    rule:'双先锋夹击，地火追击原站位'},
+    rule:'双先锋夹击，地火追踪当前站位'},
 }
 export const victoryMedal=1<<4
 export const isDifficulty=id=>typeof id==='string'&&Object.hasOwn(difficulties,id)

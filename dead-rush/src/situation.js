@@ -31,25 +31,25 @@ function status(f){
     case 'elements':return ['雷','冰','火'][s.turn%3]+' '+Math.min(s.count,6-(s.coil||0))+'/'+(6-(s.coil||0))
     case 'hunt':return s.mark?'标记必暴':'搜索重甲'
     case 'dash':return f.until('dash')?'加速中':Math.floor(s.count)+' / 5 米'
-    case 'cut':return s.start&&f.until('slash')?'换道连斩':'命中两道'
-    case 'surge':return s.orbs?'储能 ×'+s.orbs:'施放 ×'+s.casts
-    case 'sentry':return '哨机 ×'+(s.posts.length+Number(f.until('wing'))+2*f.awake.tier)
-    case 'seeker':return s.double?'弹头 ×4':'弹头 ×2'
+    case 'cut':return s.start&&f.until('slash')?'换路连斩':'命中两路'
+    case 'surge':return s.orbs?'能量球 ×'+s.orbs:'大招 ×'+s.casts
+    case 'sentry':return '哨塔 ×'+(s.posts.length+Number(f.until('wing'))+2*f.awake.tier)
+    case 'seeker':return s.double?'导弹 ×4':'导弹 ×2'
     case 'charge':return s.stored?'已蓄满':Math.floor(100*s.heat/(f.seal?1.35:1.6))+'%'
     case 'rail':return '穿透 '+s.count%5+'/5'
     case 'volley':return f.formed?'双翼':'轮射'
-    case 'prism':return s.stored?'换道释放':'折射 '+s.charges+'/6'
+    case 'prism':return s.stored?'换路释放':'折射 '+s.charges+'/6'
     case 'traps':return '莲雷 ×'+s.mines.length
-    case 'ice':return s.frozen?'冰封中':'索敌'
-    case 'fuse':return s.fuse?'待引爆':'寻找目标'
+    case 'ice':return s.frozen?'冰冻中':'索敌'
+    case 'fuse':return s.fuse?'已贴弹':'寻敌'
     case 'burn':return '传火 ×'+(f.stats.transfers||0)
-    case 'well':return s.well?'收拢':'凝聚'
+    case 'well':return s.well?'吸怪中':'充能中'
     case 'hangar':return f.g.skillLeft?'驻守中':s.supportUntil>f.now?'返航':'开大部署'
     case 'fireline':return '引信 ×'+s.mines.length
-    case 'rampart':return f.until('primed')?'移步筑墙':'冰墙待命'
-    case 'circuit':return f.until('fence')?'电网冷却':s.start&&s.start.until>f.now?'射向另侧':'点亮桥索'
+    case 'rampart':return f.until('primed')?'换路建墙':'冰墙就绪'
+    case 'circuit':return f.until('fence')?'电网冷却':s.start&&s.start.until>f.now?'打另一侧':'点亮雕像'
     case 'rhythm':return '连拍 ×'+s.combo
-    case 'lotus':return '收花 ×'+s.count
+    case 'lotus':return '血莲 ×'+s.count
   }
 }
 function blessing(d){
@@ -65,7 +65,7 @@ function trial(g){
   }
   if(p.type==='flow')return f.plan.name+'流 · '+(f.full?labName[2]:f.formed&&f.plan.branches.length?f.plan.branches[f.path][0]:f.formed?labName[1]:labName[0])+'　'+status(f)
   if(p.type==='enemy'&&p.index<6)return '试射 · '+chapters[p.arena].units[p.index].name
-  if(p.type==='god')return (g.divine.stage===3?g.divine.god.move:'神·'+g.divine.god.name)+'　'+blessing(g.divine)
+  if(p.type==='god')return (g.divine.stage===3?g.divine.god.move:'古神·'+g.divine.god.name)+'　'+blessing(g.divine)
   return g.finishing?'首领击破':'已完成挑战 · 可重新召唤'
 }
 function scoreBoard(g){
@@ -135,7 +135,7 @@ export function instrumentsTick(g){
   track.hidden=d.id<0
   if(d.id>=0){
     track.style.setProperty('--ink',d.god.ink)
-    const name=d.stage===3?d.god.move:'神·'+d.god.name
+    const name=d.stage===3?d.god.move:'古神·'+d.god.name
     set(track.firstElementChild.firstElementChild,name)
     set(track.firstElementChild.lastElementChild,blessing(d))
     track.lastElementChild.firstElementChild.style.transform='scaleX('+(d.hits/d.total).toFixed(5)+')'
@@ -155,12 +155,12 @@ export function currentOrder(g){
   const q=g.route,k=lane(g.hero.x),clock=g.waveTime
   const danger=g.danger[0]
   if(danger&&danger.description)return danger.description+' · 离开红区'
-  if(q.power[k])return ['绞盘拦截','车道排水','冷却破甲','星钉定身'][q.index]+'　'+q.power[k].toFixed(1)+'s'
+  if(q.power[k])return ['绞盘拦怪','排水退潮','冷却破甲','星钉定身'][q.index]+'　'+q.power[k].toFixed(1)+'s'
   const n=q.nodes[0]
   if(n&&n.kind==='field'&&n.age<2.6){
-    return ['射击绞盘 · 拦住这道的敌人','打开发光水泵 · 逼出水下敌人','打破冷却罐 · 削去装甲','击中星钉 · 固定同道敌人'][q.index]
+    return ['射亮绞盘 · 拦住这一路的敌人','射亮排水泵 · 逼出水下敌人','打碎冷却罐 · 降温脆化铁甲','射亮星钉 · 定住同路敌人'][q.index]
   }
-  if(g.gates.s&&g.gates.row[k].cut>0)return '闸臂封锁 · 命中黄色闸臂'
+  if(g.gates.s&&g.gates.row[k].cut>0)return '倍率门被夹断 · 射黄色闸臂解封'
   if(clock<3&&g.wave>1&&!g.boss)return q.desc[0]
   return ''
 }

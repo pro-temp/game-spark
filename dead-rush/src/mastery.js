@@ -33,13 +33,13 @@ function divineProgress(g,key){
   const d=g.divine,c=d.prayer
   if(key!==d.id||!c)return ''
   switch(key){
-    case 0:return c.lanes&&c.lanes!==7?'本轮还差'+missing(c.lanes)+'道':''
-    case 1:return g.boss&&g.boss.magma?tally('熔河命中',g.boss.magma-1,3):''
+    case 0:return c.lanes&&c.lanes!==7?'本轮还差'+missing(c.lanes)+'路':''
+    case 1:return g.boss&&g.boss.magma?tally('熔岩灼烧',g.boss.magma-1,3):''
     case 2:return d.frozen?frozenHits(g,d):''
     case 3:{
       const [a,b]=c.kills
       if(c.changed&&Math.min(a,b)>=3)return ''
-      return sides(a,b,3)+(c.changed?' · 已换道':' · 待换道')
+      return sides(a,b,3)+(c.changed?' · 已换路':' · 待换路')
     }
     case 4:return c.shattered?'本轮护盾已受损':tally('无损反震',c.tides.length,4)
     case 5:return g.boss&&c.deadline>g.time?'巨剑已命中 · 还剩 '+seconds(c.deadline-g.time):''
@@ -50,7 +50,7 @@ function divineProgress(g,key){
 function bridge(f,s){
   const [a,b]=f.stats.best||[0,0]
   if(a&&b&&a+b>=10)return ''
-  if(s.start&&s.start.until>f.now)return '再击中'+(s.start.k===0?'右':'左')+'侧外环'
+  if(s.start&&s.start.until>f.now)return '再击中'+(s.start.k===0?'右':'左')+'侧雕像光环'
   if(!a&&!b)return ''
   if(!a||!b)return (a?'左':'右')+'端最佳 '+Math.max(a,b)+' · 待从'+(a?'右':'左')+'端拦敌'
   return tally('两端最佳合计',a+b,10)
@@ -73,58 +73,58 @@ export function masteryProgress(g,key){
       if(s.orbs&&g.charge<100)return '再命中 '+(5-s.count%5)+' 轮吸收能量球'
       return g.activeSkill?'首次大招进行中':''
     case 'sentry':
-      if(s.middleTouch)return '本波中路已有敌人触身'
-      if(s.count>=3&&s.statue)return '已破像 · 守住中路到波末'
-      return '中路击杀 '+ratio(s.count,3)+(s.statue?' · 已破像':' · 待破像')
-    case 'rail':return tally('本波贯穿四敌',s.combo,3)
+      if(s.middleTouch)return '本波中路已有敌人撞到你'
+      if(s.count>=3&&s.statue)return '已破雕像 · 守住中路到波末'
+      return '中路击杀 '+ratio(s.count,3)+(s.statue?' · 已破雕像':' · 待破雕像')
+    case 'rail':return tally('本波一穿四',s.combo,3)
     case 'volley':
       return Math.min(s.wingKills[0],s.wingKills[2])>=5?'双翼已达标 · 合击精英':
         sides(s.wingKills[0],s.wingKills[2],5)
     case 'ice':return s.check>g.time?'再坚持 '+seconds(s.check-g.time)+'不受伤':''
     case 'fuse':
       if(!s.fuse||s.fuse.hp<=0)return ''
-      if(f.path===1)return s.fuse.s>8?'在目标进入 8 米前引爆':'近爆不会触发小爆炸'
-      return '已标记 · 留意相邻敌人'
+      if(f.path===1)return s.fuse.s>8?'在目标近身前引爆':'近身强爆不会触发连锁小爆'
+      return '已贴弹 · 留意相邻敌人'
     case 'hunt':
       if(!g.boss)return ''
-      return tally('限时消耗标记',s.boss===g.boss?s.count:0,4)
+      return tally('限时触发必暴',s.boss===g.boss?s.count:0,4)
     case 'dash':
       if(s.turn>=2&&s.combo===3)return ''
-      return '闪避 '+ratio(s.turn,2)+' · '+['先过左道','再过中道','再过右道','已过三道'][s.combo]
-    case 'rage':return s.recovered?'已恢复 · 待再次打出回旋刃':s.low?'已跌破 40 · 恢复到 60 生命':''
-    case 'well':return tally('本波聚齐四敌',s.count,3)
+      return '闪避 '+ratio(s.turn,2)+' · '+['先过左路','再过中路','再过右路','已过三路'][s.combo]
+    case 'rage':return s.recovered?'已回血 · 再触发一次回旋锯刃':s.low?'已跌破 40 · 回血到 60 生命':''
+    case 'well':return tally('本波聚满四敌',s.count,3)
     case 'ward':return s.mask===1?'格挡环刃已命中 · 待闪避':s.mask===2?'闪避环刃已命中 · 待格挡':''
     case 'pulse':
-      if(s.touched)return '本波已有敌人触身'
+      if(s.touched)return '本波已有敌人撞到你'
       return s.combo>=5?'碰撞已达标 · 守到波末':tally('本波碰撞',s.combo,5)
     case 'charge':
-      if(s.holding&&s.evaded&&f.until('hold'))return '已闪避 · 停稳继续蓄力'
-      return tally('闪避后恢复蓄力',s.count,2)
+      if(s.holding&&s.evaded&&f.until('hold'))return '已闪避 · 停稳续上蓄力'
+      return tally('闪避后续蓄',s.count,2)
     case 'seeker':
-      if(s.fastTouch)return '本波已有快敌触身'
+      if(s.fastTouch)return '本波已有快怪撞到你'
       return Math.min(s.wings[0],s.wings[2])>=3?'拦截已达标 · 守到波末':sides(s.wings[0],s.wings[2],3)
     case 'burn':return tally('本局传火',f.stats.transfers||0,5)
-    case 'cut':return s.prev>g.time-4?seconds(s.prev+4-g.time)+'内再斩'+missing(s.mask)+'道':''
+    case 'cut':return s.prev>g.time-4?seconds(s.prev+4-g.time)+'内再斩'+missing(s.mask)+'路':''
     case 'traps':
-      if(s.mask===7)return s.chained?'':'三道已命中 · 待连续开花'
-      return s.mask?'还差'+missing(s.mask)+'道'+(s.chained?' · 已连续开花':''):''
+      if(s.mask===7)return s.chained?'':'三路已命中 · 待连续炸雷'
+      return s.mask?'还差'+missing(s.mask)+'路'+(s.chained?' · 已连续炸雷':''):''
     case 'prism':return s.mask&&s.mask!==7?'还差'+missing(s.mask)+'门':''
     case 'fireline':
       if(!f.weapon)return '先装备'+f.plan.gear
       if(s.mines.length!==2)return tally('已埋雷',s.mines.length,2)
-      return '双雷就绪 · 换到'+missing(s.mines.reduce((mask,m)=>mask|1<<lane(m.x),0))+'道'
-    case 'hangar':return g.activeSkill?s.departed?'已离开机库 · 等待返航':'先离开机库所在道':''
+      return '双雷就绪 · 换到'+missing(s.mines.reduce((mask,m)=>mask|1<<lane(m.x),0))+'路'
+    case 'hangar':return g.activeSkill?s.departed?'已离开机库 · 等待返航':'先离开机库所在路':''
     case 'circuit':return bridge(f,s)
     case 'rampart':
       if(s.raised&&s.dodged&&s.count>=5)return ''
       return '碎墙击杀 '+ratio(s.count,5)+(s.raised?s.dodged?' · 已闪避':' · 待闪避':' · 待近敌触发')
     case 'rhythm':
       if(s.ticksHit>=6&&s.moves>=2)return ''
-      return '连中 '+ratio(s.ticksHit||0,6)+' 拍 · 换道 '+ratio(s.moves,2)
+      return '连中 '+ratio(s.ticksHit||0,6)+' 拍 · 换路 '+ratio(s.moves,2)
     case 'lotus':{
       const a=s.picks
       if(a.length===3&&a[0]!==a[2])return ''
-      return a.length<2?tally('主动接花',a.length,3):'下一朵接'+(a[a.length-2]<0?'右':'左')+'侧门缝'
+      return a.length<2?tally('主动接莲',a.length,3):'下一朵接'+(a[a.length-2]<0?'右':'左')+'侧门缝'
     }
     default:return ''
   }

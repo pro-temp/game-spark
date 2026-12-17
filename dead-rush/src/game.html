@@ -54,7 +54,7 @@
     <div class="record"><i data-icon="trophy"></i>最高分 <b id="high">0</b><span id="bestWave"></span></div>
   </section>
   <aside id="tools">
-    <button id="book" title="查看敌情、神像、流派和专精挑战"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 6 8 4H2v15h6l4 2 4-2h6V4h-6ZM12 6v15M5 8h4m6 0h4M5 12h4m6 0h4"/></svg>战役图鉴</button>
+    <button id="book" title="查看敌情、古神像、流派和专精挑战"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 6 8 4H2v15h6l4 2 4-2h6V4h-6ZM12 6v15M5 8h4m6 0h4M5 12h4m6 0h4"/></svg>战役图鉴</button>
     <button id="logbook" title="行动档案与出战支援"><i data-icon="trophy"></i>行动档案 <b id="medalCount"></b></button>
     <button id="help" title="玩法说明" aria-label="玩法说明" data-icon="help"></button>
     <button id="sound" title="关闭声音" aria-label="关闭声音" data-icon="sound"></button>
@@ -87,7 +87,7 @@
     <div id="contract" hidden></div>
     <div id="combo" hidden><b></b> 连杀<div class="meter"><div></div></div></div>
     <div id="power" aria-label="当前火力"></div>
-    <button id="fury" aria-label="狂暴爆发" title="狂暴爆发 (空格键)"><i data-icon="bolt"></i><span id="energy"></span><small>空格</small></button>
+    <button id="fury" aria-label="狂暴扫射" title="狂暴扫射 (空格键)"><i data-icon="bolt"></i><span id="energy"></span><small>空格</small></button>
     <em id="starChart" hidden><i></i><i></i><i></i><strong></strong></em>
     <div id="hint"></div>
     <div id="banner" hidden><strong></strong><small></small></div>
@@ -102,8 +102,8 @@
       <button id="boost"><i data-icon="bolt"></i><strong id="boostText"></strong></button>
     </div>
     <div class="rangeTry">
-      <button id="lab" title="自选敌人、神像或流派"><i data-icon="aim"></i>自选试射</button>
-      <button id="statueTry"><i data-icon="crown"></i><span>试用巨像</span></button>
+      <button id="lab" title="自选敌人、古神像或流派"><i data-icon="aim"></i>自选试射</button>
+      <button id="statueTry"><i data-icon="crown"></i><span>试用雕像</span></button>
     </div>
     <aside id="rangeLog" hidden>
       <div id="trialText"></div>
@@ -117,7 +117,7 @@
     <div id="measureBoard" hidden>
       <div><strong id="measureTime"></strong><span id="measureHit"></span></div>
       <div id="measureLevels"><span>基础<b></b></span><span>成型<b></b></span><span>满配<b></b></span></div>
-      <small>同专武 · 全道 ×2 · 切档重测　换人重置</small>
+      <small>同专武 · 全路 ×2 · 切档重测　换人重置</small>
     </div>
     <div id="racks" hidden></div>
     <div class="rangeBottom">
@@ -155,7 +155,7 @@
     <dialog id="pivotPreview" aria-labelledby="pivotTitle">
       <div class="missionKicker">第 8 波　/　章末战利品</div>
       <h2 id="pivotTitle">更换流派</h2>
-      <p id="pivotTerms">转流会放弃这次稀有牌，清空原核心的计数、召唤物和临时效果。普通牌、装备、巨像进度与印记、神像进度与阶段奖励均保留。</p>
+      <p id="pivotTerms">转流会放弃本次稀有牌，清空旧核心的计数、召唤物与临时效果；普通牌、装备、雕像进度与印记、古神像进度与增伤全部保留。</p>
       <div id="pivotComparison" tabindex="0" aria-label="流派转移前后对比"></div>
       <div class="pivotActions">
         <button id="cancelPivot" autofocus>返回选牌</button>

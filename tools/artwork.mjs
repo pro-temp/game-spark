@@ -4,8 +4,8 @@ import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { isArtwork, manifest, raster, readBlobs, root, sizeError } from './asset-policy.mjs'
 
-// Both games pin the same sharp version in their lockfiles.
-const game = ['dead-rush', 'sky-salvo'].find(id => existsSync(join(root, id, 'node_modules/sharp')))
+// The games pin the same sharp version in their lockfiles.
+const game = ['dead-rush', 'sky-salvo', 'rust-bay'].find(id => existsSync(join(root, id, 'node_modules/sharp')))
 if (!game) throw new Error('图片校验需要 sharp。请先运行 npm --prefix dead-rush ci。')
 const sharp = createRequire(join(root, game, 'package.json'))('sharp')
 const lock = join(root, manifest)

@@ -98,7 +98,7 @@ export class Dialogs {
     return `<div class="foundry">
       <div>${this.image(13)}<span>星砂 <b>${v.dust}</b><small>引擎 Lv.${v.rank} · ×${v.rank<42?Number((1.25**v.rank).toFixed(2)):magnitude(1,v.rank)}</small></span></div>
       <button class="secondary" data-act="forge" ${max||locked||v.dust<forgeCost?'disabled':''}>
-        ${max?'已达本岛上限':'火力 ×1.25'}<small>${max?'过岛后解锁':'锻造 · '+forgeCost+' 砂'}</small>
+        ${max?'已达本岛上限':'火力 ×1.25'}<small>${max?'过岛后解锁':'升级 · '+forgeCost+' 砂'}</small>
       </button>
       ${active?`<button class="secondary" data-act="cargo" ${full||v.dust<crateCost?'disabled':''}>
         ${full?'已配齐':'补齐稀有装备'}<small>${full?'本轮限定':'补给 · '+crateCost+' 砂'}</small>
@@ -122,7 +122,7 @@ export class Dialogs {
             `<strong>通关战役 ${(i+1)*4} 或远征 ${(i+1)*5} 岛</strong>`}
         </div>`
       }).join('')}</div>
-      <div class="flag-wallet"><img src="${art.coin.src}" alt="鱼币">${h.coins}　单人模式一次只能升一面旗</div>
+      <div class="flag-wallet"><img src="${art.coin.src}" alt="鱼币">${h.coins}　单人模式同时只能装备 1 面王旗</div>
       <div class="summary"><div><b>${h.turns}</b>齐射轮数</div><div><b>${h.surges}</b>星潮爆发</div>
         <div><b>${h.chain}</b>最高连穿</div><div><b>${h.perfect}</b>完美助攻</div></div>
       <div class="actions">${button('close','返回','check','primary')}</div>${warning(log)}`
@@ -159,9 +159,9 @@ export class Dialogs {
       <img src="${this.picture(i)}" alt="${a.name}">${i<evolutions.length?`<small>${book[i]>=needed?'★':book[i]+'/'+needed}</small>`:''}</button>`
     return close()+heading('舰队图鉴')+`
       <div class="entry-detail" aria-live="polite">${this.entry()}</div>
-      <div class="book-heading">弹药 ${book.slice(0,ammo.length).filter(Boolean).length} / ${ammo.length}<small>每种常规弹用满 ${needed} 轮，永久觉醒</small></div>
+      <div class="book-heading">弹药 ${book.slice(0,ammo.length).filter(Boolean).length} / ${ammo.length}<small>常规弹用满 ${needed} 轮即可永久觉醒</small></div>
       <div class="tiles shells">${ammo.map(tile).join('')}</div>
-      <div class="book-heading">主炮 ${book.slice(ammo.length).filter(Boolean).length} / ${guns.length-1}<small>单人打中敌堡或打碎岩石才算，每轮记一次</small></div>
+      <div class="book-heading">主炮 ${book.slice(ammo.length).filter(Boolean).length} / ${guns.length-1}<small>单人模式下命中敌堡或岩石即计 1 轮</small></div>
       <div class="tiles guns">${guns.slice(1).map(a=>tile(a,gunIndex(a.id))).join('')}</div>
       <div class="actions">${button('close','返回','check','primary')}</div>`
   }
@@ -191,9 +191,9 @@ export class Dialogs {
           <b>${id+1} · ${l.name}</b></div>`
       }).join('')}</div>
       ${this.foundry()}
-      <p class="level-tip">普通岛上你能连打两轮。每逢第 5 岛，王堡每轮都会还击，开局送一门稀有炮和一种稀有弹。</p>
-      <p class="level-tip">打碎岩石或打中敌堡就赚星砂，完成委托再赚 16 颗。每前进一岛，敌堡的血量倍率就提高 25%。升级引擎只在远征生效。</p>
-      ${!stage.boss?'<p class="map-note">巡航会帮你选装备、瞄准和开火，不花钱也不用星潮。点海图就能接手。</p>':''}
+      <p class="level-tip">普通岛可先连攻 2 轮再挨敌方反击；每第 5 岛为王堡，敌方每轮反击，但开局免费补齐稀有炮和稀有弹。</p>
+      <p class="level-tip">破岩或命中敌堡均可赚星砂，完成委托额外 +16 砂。每前进 1 岛，敌堡血量提高 25%；升级引擎仅在远征生效。</p>
+      ${!stage.boss?'<p class="map-note">自动巡航会代为配装、瞄准并开火，不花鱼币/星砂/星潮；随时点顶部海图接管。</p>':''}
       <div class="actions">${!stage.boss?button('cruise','巡航到王堡','fast'):''}${button('voyage','出航 · '+stage.name,'play','primary')}</div>
       <p class="map-note">出航会结束当前对局，失败可从本岛重试 · 已完成 ${v.orders} 次委托</p>${warning(this.log)}`
   }
@@ -208,7 +208,7 @@ export class Dialogs {
     return close()+`<div class="dock-head">${heading('白爪喵港')}
       <div class="balance">${coin}${h.coins}</div>
       <button class="secondary flag-tab" data-act="flags">${h.flag<0?icon('star'):'<img src="'+art['ruler'+h.flag].src+'" alt="">'}${h.flag<0?'王旗':flags[h.flag].name}</button></div>
-      <div class="dock-caption">${this.catchUp?'返航 +'+this.catchUp+' 鱼币 · ':''}${rate?'渔船每 3 分钟带回 '+rate+' 鱼币，最多累积 4 小时':'打赢战役第一关就能派出渔船，离线也能捕鱼'}</div>
+      <div class="dock-caption">${this.catchUp?'返航 +'+this.catchUp+' 鱼币 · ':''}${rate?'渔船每 3 分钟带回 '+rate+' 鱼币（最多存 4 小时）':'通关战役第 1 关即可派出离线捕鱼船'}</div>
       ${g.voyage?this.foundry():''}
       <div class="shipyard">${facilities.map((f,i)=>{
         const n=h[f.key],cost=price(f,n),max=n===f.max
@@ -218,12 +218,12 @@ export class Dialogs {
           <strong>${max?'满级':coin+cost}</strong></button>`
       }).join('')}</div>
       <div class="dock-mid"><button data-act="book"><img src="${art.evo5.src}" alt="">图鉴 ${h.book.filter(Boolean).length}/${h.book.length} ›</button>
-        <div class="dock-caption">上方显示升级后的效果。招财铃已响 ${h.bells%3}/3 次，第三响伤害加 50%。</div></div>
-      <div class="crew-heading"><b>星潮搭档</b><div><i style="width:${h.energy}%"></i></div>${h.energy} / 100</div>
+        <div class="dock-caption">设施显示升级后的累计加成 · 招财铃已响 ${h.bells%3}/3 次（第 3 响伤害 +50%）</div></div>
+      <div class="crew-heading"><b>星潮大招</b><div><i style="width:${h.energy}%"></i></div>${h.energy} / 100</div>
       <div class="crew">${surges.map((a,i)=>`<button data-act="captain" data-n="${i}" aria-pressed="${i===h.captain}" style="--tint:${a.color}">
         <img src="${art['mate'+i].src}" alt=""><b>${a.name}</b><span>${a.desc}</span></button>`).join('')}</div>
-      <div class="dock-caption">穿门、打中敌堡或打碎岩石都能攒能量。攒满 100 点就能点燃星潮，开火时扣除，整轮有效。</div>
-      <div class="actions">${canArm?button('surge',armed?'撤回星潮':'点燃 · '+current.name,'star','primary'):''}
+      <div class="dock-caption">穿门、命中敌堡或破岩均可充能；满 100 点即可激活星潮，开火时消耗、整轮有效。</div>
+      <div class="actions">${canArm?button('surge',armed?'取消激活':'激活 · '+current.name,'star','primary'):''}
       ${button('close','返回','check',canArm?'secondary':'primary')}</div>${warning(log)}`
   }
 
@@ -247,7 +247,7 @@ export class Dialogs {
     const a=ammo[g.team.aim.ammo]
     const fire=loadout(g)
     return close()+heading('选择主炮')+this.mounts()+
-      `<p class="level-tip">${a.name} · ${fire.counts.join(' ＋ ')} 发${fire.gun===30?'，两座副炮各打一份':''}。不管开几炮，都只算用了一次弹药。<br>${ammoInfo(g.team,fire.kind)}</p>
+      `<p class="level-tip">${a.name} · ${fire.counts.join(' ＋ ')} 发${fire.gun===30?'（两座副炮各同步打一份）':''}，同轮无论连开几炮只算 1 次冷却。<br>${ammoInfo(g.team,fire.kind)}</p>
       <div class="actions">${button('close','瞄准','check','primary')}</div>`
   }
 
@@ -262,11 +262,11 @@ export class Dialogs {
       <button class="secondary" data-act="pause">${icon('pause')}暂停</button></div>
       ${g.voyage?`<div class="order"><b>★ ${g.orderDone?'委托已完成':g.level.order.label+' · +16 砂'}</b>
         ${g.level.boss?'':'<button data-act="cruise" title="自动选装、瞄准和开火，不消耗星潮和货币">巡航到王堡 »</button>'}
-        <button data-act="port">引擎 Lv.${g.voyage.rank}　星砂 ${g.voyage.dust}　${g.voyage.dust>=forgeCost&&g.voyage.rank<g.voyage.wave+4?'可锻造':'补给'} ›</button></div>`:''}
+        <button data-act="port">引擎 Lv.${g.voyage.rank}　星砂 ${g.voyage.dust}　${g.voyage.dust>=forgeCost&&g.voyage.rank<g.voyage.wave+4?'可升级':'补给'} ›</button></div>`:''}
       ${this.mounts()}
-      <div class="draft-section"><b>选 1 张强化</b><span>${g.level.ruler?'弱点 · '+g.level.ruler.hint+'，接下来伤害 ×1.85':(g.wind?'风力 '+Math.abs(g.wind)+(g.wind>0?' →':' ←'):'无风')+'　'+g.gates.filter(x=>x.factor).map(x=>'×'+x.factor).join('　')}</span>
-        ${g.port&&g.port.energy===100?`<button data-act="surge" class="ignite" aria-pressed="${hand.surge>=0}"><img src="${this.art['mate'+g.port.captain].src}" alt="">${hand.surge>=0?'已点燃':'星潮就绪'}</button>`:''}
-        <button class="secondary" data-act="redraw" ${hand.redrawn||!hand.redrawCount?'disabled':''}>${icon('redo')}${hand.redrawn?'已换新':'换 '+hand.redrawCount+' 张'}</button>
+      <div class="draft-section"><b>选 1 张强化</b><span>${g.level.ruler?'弱点 · '+g.level.ruler.hint+'（触发后伤害 ×1.85）':(g.wind?'风力 '+Math.abs(g.wind)+(g.wind>0?' →':' ←'):'无风')+'　'+g.gates.filter(x=>x.factor).map(x=>'×'+x.factor).join('　')}</span>
+        ${g.port&&g.port.energy===100?`<button data-act="surge" class="ignite" aria-pressed="${hand.surge>=0}"><img src="${this.art['mate'+g.port.captain].src}" alt="">${hand.surge>=0?'已激活':'星潮就绪'}</button>`:''}
+        <button class="secondary" data-act="redraw" ${hand.redrawn||!hand.redrawCount?'disabled':''}>${icon('redo')}${hand.redrawn?'已换牌':'换 '+hand.redrawCount+' 张'}</button>
       </div>
       <div class="choices">${g.cards.map((id,j)=>{
         const p=cards[id],color=['blue','red','gold','violet','teal','blue','violet','teal','gold','teal','blue','prism'][id.charCodeAt(0)-65]
@@ -284,15 +284,15 @@ export class Dialogs {
     const last=actor.report
     const record=last?`<div class="report"><b>第 ${last.round} 轮 · ${guns[last.gun].name} × ${ammo[last.ammo].name}</b>
       ${last.stats.parts.map((part,i)=>part.total?`<span>第 ${i+1} 炮　${part.total} 发　${part.hits} 命中　${this.game.amount(part.damage,1)} 伤害</span>`:'').join('')}
-      <span>打掉 ${this.game.amount(last.stats.shield,1)} 点护盾、${this.game.amount(last.stats.loss,1)} 点血，打碎 ${last.stats.mined} 格岩石</span></div>`:''
-    return close()+heading('本局强化')+record+`<div class="manual">${actor.supply?'<p class="level-tip">这轮额外多装 '+actor.supply+' 发</p>':''}
-      ${actor.bore?'<p class="level-tip">晶锥钻地 · 这轮每颗弹都能穿过第一块岩石</p>':''}
+      <span>破盾 ${this.game.amount(last.stats.shield,1)} · 伤血 ${this.game.amount(last.stats.loss,1)} · 破岩 ${last.stats.mined} 格</span></div>`:''
+    return close()+heading('本局强化')+record+`<div class="manual">${actor.supply?'<p class="level-tip">本轮额外弹量 +'+actor.supply+' 发</p>':''}
+      ${actor.bore?'<p class="level-tip">透岩钻头 · 本轮所有炮弹可穿透第 1 块岩石</p>':''}
       ${active.map(id=>{
         const p=cards[id]
         const term=duration(p,actor)
         return `<div>${this.image(p.icon)}<p><b>${p.name} · ${term}</b><br>${activeEffect(this.game,p,actor)}</p></div>`
-      }).join('')||'<p class="level-tip">还没有持续生效的强化</p>'}
-      </div>${active.some(id=>capped.includes(id))?'<p class="map-note">'+active.filter(id=>capped.includes(id)).map(id=>'「'+cards[id].name+'」').join('、')+'的追加伤害合计每轮最多相当于敌堡满血的 8%。</p>':''}
+      }).join('')||'<p class="level-tip">暂无持续生效的强化</p>'}
+      </div>${active.some(id=>capped.includes(id))?'<p class="map-note">'+active.filter(id=>capped.includes(id)).map(id=>'「'+cards[id].name+'」').join('、')+'的追加伤害合计每轮上限为敌堡满血的 8%。</p>':''}
       <div class="actions">${button('close','返回','check','primary')}</div>`
   }
 
@@ -303,8 +303,8 @@ export class Dialogs {
     return close()+heading('已暂停')+`
       <div class="kicker">${caption(g)} · 第 ${g.round} 轮</div>
       <p class="level-tip">${g.level.hint}</p>
-      ${g.level.ruler?`<p class="objectives">${g.level.ruler.name} · ${g.level.ruler.hint}。从命中那一刻起，这轮炮弹的伤害变为 1.85 倍。</p>`:''}
-      ${g.mode==='story' ? '<p class="objectives">三星目标　'+g.level.par+' 轮内取胜，至少剩一半血</p>' : ''}
+      ${g.level.ruler?`<p class="objectives">王堡弱点 · ${g.level.ruler.name}：${g.level.ruler.hint}，触发后本轮后续伤害 ×1.85。</p>`:''}
+      ${g.mode==='story' ? '<p class="objectives">三星条件：'+g.level.par+' 轮内获胜，且己方剩余血量 ≥50%</p>' : ''}
       ${buffs}
       ${g.port?`<div class="dock-mid">${g.canEquip?this.berth():''}<button data-act="book"><img src="${this.art.evo5.src}" alt="">舰队图鉴 ›</button></div>`:''}
       <div class="switches">
@@ -345,42 +345,40 @@ export class Dialogs {
     const note=text=>'<p class="level-tip">'+text+'</p>'
     const list=(items,render)=>'<div class="manual">'+items.map(render).join('')+'</div>'
     const weapons=list(ammo,(a,i)=>`
-      <div>${this.image(a.icon)}<p><b>${a.name}</b>　${ammoTier(i)?tiers[ammoTier(i)]+' · 只能用一轮':a.cooldown?'用过后等 '+a.cooldown+' 轮':'每轮都能用'}<br>${a.info}</p></div>`)
+      <div>${this.image(a.icon)}<p><b>${a.name}</b>　${ammoTier(i)?tiers[ammoTier(i)]+' · 仅用 1 轮':a.cooldown?'冷却 '+a.cooldown+' 轮':'无冷却'}<br>${a.info}</p></div>`)
     const gates=list(Object.values(gateTypes),g=>`<div><b style="color:${g.color};flex:none">${g.label}</b><p>${g.info}</p></div>`)
-    return close()+heading('船长手册')+`
+    return close()+heading('玩法指南')+`
       <div class="manual first-steps">
-        <div>${this.image(0)}<p><b>1　选炮和强化</b><br>每轮选一张强化。不喜欢这手牌，可以免费换一次。第一关直接开火，会自动送你护盾。</p></div>
-        <div>${this.image(8)}<p><b>2　点门，再调射程</b><br>点金门或绿门来瞄准。点「发射」上方的数字看落点，绿点能打到敌堡，橙点会撞岩石，黄点会打空。</p></div>
-        <div>${this.image(4)}<p><b>3　开火，打掉敌堡的血条</b><br>弹飞出去后，看准指针点金色区域，能让接下来的弹打得更疼。敌人开火时也可以点，给自己加盾。</p></div>
+        <div>${this.image(0)}<p><b>1　挑主炮与强化</b><br>每轮选 1 张强化卡，不满意可免费换 1 次牌。第 1 关直接发射会自动赠送护盾。</p></div>
+        <div>${this.image(8)}<p><b>2　点门瞄准，再调射程</b><br>点击金门或绿门可快速对准高度；点「发射」上方预估条看落点（绿=命中、橙=撞岩、黄=打空）。</p></div>
+        <div>${this.image(4)}<p><b>3　开火与时机助攻</b><br>炮弹升空后，指针划入金色区时点按可增伤；敌方开火时点按可为己方加护盾。</p></div>
       </div>
       <div class="topics">
-      ${page('怎么选弹药？',note('遇到挡路的岩石，先用钻地弹或爆破弹开个洞，下轮换连珠弹或流星弹。选到某种弹药的强化，那种弹药马上就能用。')+weapons)}
-      ${page('各种门和水晶有什么用？',note('沿着同一条路线穿过好几扇门，就能把效果连起来。橙色的火晶能连着炸，打碎浮岛底部的蓝晶能让整座岛掉下来。')+gates)}
-      ${page('多装 8 发，为什么能多打 10 发？',
-        note('每种弹药都有一个弹仓。炮型决定每炮从弹仓里取多少发，四舍五入。通常最多能装 100 发。')+
-        note('以连珠弹为例，原本有 50 发。双联炮每炮取 60%，两炮就是 30 + 30 发。弹仓加 8 发后，每炮变成 35 发，两炮就多打了 10 发。')+
-        note('单联每炮取 40%，每颗有 3 倍威力。三联每炮取 80%，每颗威力减半。个别炮有自己的规则，点炮名就能看。')+
-        note('切换到「逐炮」，就能给每一炮单独瞄准。一轮里无论打几炮，冷却只算一次。发射按钮上方的数字是沿瞄准线估出的弹量，实际命中还要看炮弹散得多开、岩石有没有被打穿。'))}
-      ${page('强化能用多久？护盾怎么算？',
-        note('「本局」到这场战斗结束为止。「1/2 层」表示还能再拿一次，拿两次就有两份效果。写着「只在这轮」的牌，下轮会失效。')+
-        note('护盾先替城堡挡伤害。加盾和回血的百分比都按满血算。满血 10,000 点，获得 6% 护盾就是 600 点。护盾最多加到满血的 35%。')+
-        note('点「强化」能看已经拿到的牌和上轮战报。战役获胜得一星，按时打赢、自己至少剩一半血各加一星。'))}
-      ${page('怎么用助攻和星潮？',
-        note('单人模式下，每边开火后都能点一次。己方点中金区，后面的炮弹伤害提高 25%，再送 8 鱼币和 6 点能量。敌方点中金区，自己加 6.5% 护盾。错过金区也有奖励。')+
-        note('每轮都能赚鱼币，去喵港升级设施、挑选搭档。能量满 100 点时，点搭档就能点燃星潮。开火前还能撤回。每种常规弹打中敌堡或打碎岩石满 5 轮就会永久觉醒。')+
-        note('双人对决双方都从零开始，喵港的加成不会带进去。'))}
-      ${page('星砂远征和巡航怎么玩？',
-        note('点海图进入远征。普通岛上，你能连续进攻两轮再挨一次反击。每组 5 座岛，第 4 座是宝礁，第 5 座是王堡。打中王堡的弱点，接下来的炮弹会更强。')+
-        note('100 颗星砂能把引擎升一级，让远征里的炮弹伤害提高 25%。最多比已攻下的岛屿数高 4 级。花 65 颗能补齐这轮缺的稀有炮和稀有弹，每类六件机会均等。')+
-        note('巡航帮你一直打到王堡前，途中不会花鱼币、星砂或星潮。点海图随时接手。失败后保留已赚的奖励，从当前岛再试。'))}
-      ${page('稀有装备怎么获得？',
-        note('每次发牌，第四个炮位有 7.5% 的机会出现稀有炮，第六个弹药位有 9% 的机会出现稀有弹。两者分开抽，可能同时出现，只能用一轮。')+
-        note('每门金色炮出现的机会是 2%，每种金色弹是 2.5%。彩色炮或弹每件都是 0.5%。远征王堡第一轮会直接补齐这两格。'))}
-      ${page('头像上的数字代表什么？',
-        note('那是城堡等级，由城堡满血时的血量决定。掉血和加盾都不会改变等级。')+
+      ${page('弹药怎么搭配？',note('岩石挡路时，先用钻地弹或爆破弹开道，下轮换连珠弹/流星弹吃满倍率。拿到某弹药专属强化会立即解除其冷却。')+weapons)}
+      ${page('功能门与水晶效果',note('一发炮弹可连续穿过多个门叠加效果。橙色火晶可连锁引爆；击碎浮岛底部蓝晶可令整座浮岛坠落。')+gates)}
+      ${page('弹量与炮型换算',
+        note('每种弹药有基础弹仓（常规上限 100 发），再按炮型比例装填到每炮（四舍五入）：')+
+        note('单联：每炮取 40% 弹仓，单发威力 ×3。<br>双联：每炮取 60% 弹仓，单发威力 ×1（如 50 发变 30+30；弹仓 +8 后变 35+35，共多 10 发）。<br>三联：每炮取 80% 弹仓，单发威力 ×0.5。')+
+        note('切至「逐炮」可为每炮单独调路线；同轮无论连开几炮只算 1 次冷却。预估数字按主弹道估算，实际命中取决于散布与破岩进度。'))}
+      ${page('强化时长与护盾规则',
+        note('「本局有效」持续至本关结束；「1/2 层」最多叠加 2 次；「仅限本轮」下轮自动失效。')+
+        note('护盾优先抵挡伤害，加盾和回血百分比均按满血计算（护盾上限为满血 35%）。点「强化」可查已拿卡牌与上轮战报。')+
+        note('战役三星条件：获胜、达到目标轮数、剩余生命 ≥50%。'))}
+      ${page('助攻、喵港与星潮',
+        note('单人每轮飞行可点 1 次助战条：己方命中金区伤害 +25%、鱼币 +8、能量 +6；敌方回合命中金区获 6.5% 护盾（错过金区也有保底奖励）。')+
+        note('赚鱼币可在喵港永久升级设施、切换星潮大招。能量满 100 可激活星潮（开火前可随时取消）。常规弹累计有效使用 5 轮即永久觉醒。')+
+        note('双人对决采用公平开局，不带入任何喵港加成。'))}
+      ${page('星砂远征与自动巡航',
+        note('在海图进入无尽远征：普通岛可连攻 2 轮再挨反击；每 5 岛一组，第 4 岛是宝礁、第 5 岛是王堡。命中王堡弱点可令本轮后续伤害 ×1.85。')+
+        note('100 星砂升 1 级远征引擎（伤害 ×1.25，最多领先已破岛数 4 级）；65 星砂补齐本轮空缺的稀有炮与稀有弹。')+
+        note('自动巡航会一路代打至王堡前，不消耗货币和星潮，随时点海图接管。战败保留全部星砂和鱼币，可在本岛重试。'))}
+      ${page('稀有装备抽取概率',
+        note('每轮发牌独立判定：第 4 炮位有 7.5% 概率出稀有炮（金色各 2%，彩色各 0.5%），第 6 弹位有 9% 概率出稀有弹（金色各 2.5%，彩色各 0.5%），均仅限本轮使用。远征王堡首轮必定补齐。'))}
+      ${page('城堡等级说明',
+        note('头像角标数字为城堡等级，仅由满血上限决定，掉血或加盾不会降级。')+
         '<div class="forts">'+ranks.map((min,i)=>`<div><img src="${this.art['fort'+i+'-1'].src}" alt="${i+1} 级城堡"><b>${min ? min+'+' : '初始'}</b></div>`).join('')+'</div>')}
-      ${page('键盘快捷键',
-        note('Q / W / E / R 选炮　1–8 选强化　1–6 选弹药<br>方向键瞄准　A / D 看战场　G 看落点<br>F 切换逐炮　空格发射、助攻或格挡<br>B 喵港　S 点燃或撤回星潮　Esc 暂停或返回'))}
+      ${page('快捷键一览',
+        note('Q / W / E / R 选炮　1–8 选强化　1–6 选弹药<br>方向键调瞄准　A / D 移视角　G 看落点<br>F 切换逐炮/连开　空格 发射 / 助攻 / 格挡<br>B 打开喵港　S 激活/取消星潮　Esc 暂停/返回'))}
       </div>
       <div class="actions">${button('close','知道了','check','primary')}</div>`
   }

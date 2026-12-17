@@ -152,7 +152,7 @@ export function summon(g) {
     const p=g.exercise
     if(p.type==='god'){
       g.divine.summon(g,p.index,144,true)
-      g.fx.banner('神·'+gods[p.index].name,'试射 · 144 击')
+      g.fx.banner('古神·'+gods[p.index].name,'试射 · 144 击')
     }else{
       const serial=p.type==='final'?8+p.index:g.lab*2+(p.type==='enemy'&&p.index===6?0:1)
       g.route.nodes.length=g.route.zones.length=0
@@ -183,8 +183,8 @@ export function gallery() {
   }).join('')
   cards=document.createElement('div')
   cards.className='relicGallery'
-  cards.innerHTML='<h2>高位巨像　·　24 秒</h2><div class="divine">'+group(true)+'</div>'+
-    '<h2>普通巨像　·　20 秒或储备道具</h2><div>'+group(false)+'</div>'
+  cards.innerHTML='<h2>黄金雕像　·　24 秒</h2><div class="divine">'+group(true)+'</div>'+
+    '<h2>普通雕像　·　20 秒或储备道具</h2><div>'+group(false)+'</div>'
   for(const button of cards.querySelectorAll('[data-relic]')) {
     const key=button.dataset.relic
     const [sheet]=plates[cores[key].art||key]

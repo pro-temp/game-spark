@@ -380,7 +380,7 @@ export function hud(g,fx) {
   if(g.mode==='range') {
     const k=g.cores.trial
     const info=!k?'':g.cores[k]?rewardStatus(g.cores,k):g.cores.slots[0]?'试射中':''
-    set($('statueTry').lastElementChild,info?cores[k].name+' · '+info:'试用巨像')
+    set($('statueTry').lastElementChild,info?cores[k].name+' · '+info:'试用雕像')
     $('statueTry').style.color=info?cores[k].color:''
   }
   const prizes=coreKeys.filter(k=>g.cores[k]).map(k=>
@@ -425,45 +425,45 @@ export function hud(g,fx) {
   const order=currentOrder(g)
   if(g.mode==='story'&&g.wave===18&&g.finishing)tip='终战信物 · '+rivals[g.run.finalist].clue
   else if(g.danger.some(a=>a.inferno))tip='地狱追焰 · 离开脚下红区'
-  else if(b&&b.loaded)tip='反击已就绪 · 命中首领追加 5%'
-  else if(b&&b.encounter&&b.open>0)tip='破绽 · 伤害 +35%　'+b.open.toFixed(1)+'s'
+  else if(b&&b.loaded)tip='反击已就绪 · 下发命中削去首领 5% 血'
+  else if(b&&b.encounter&&b.open>0)tip='破绽！伤害 +35%　'+b.open.toFixed(1)+'s'
   else if(b&&b.cue&&b.windup>0)tip=b.cue
-  else if (g.danger.length && !g.dodges && g.wave<=3) tip='离开红区 · 最后半秒闪出可反击'
-  else if (canDive(g)) tip=touch?'再点技能俯冲 · 俯冲时无敌':'再按空格俯冲 · 俯冲时无敌'
-  else if (canBurn(g)) tip=(touch?'再点技能':'再按空格')+'燃魂 · 已燃 '+g.fox.spent+' / 9'
-  else if(b&&b.reactor)tip=b.nextRecoil>g.time?'反击冷却　'+(b.nextRecoil-g.time).toFixed(1)+'s':'弱点或精准闪避 · 反击 5%'
-  else if(art.wake>0&&!b&&!g.finishing&&!g.danger.length)tip=art.art.trigger+'　·　加速蓄势'
+  else if (g.danger.length && !g.dodges && g.wave<=3) tip='快离开红区！最后 0.5 秒闪出可触发精准闪避反击'
+  else if (canDive(g)) tip=touch?'再点大招立即俯冲（无敌）':'再按空格立即俯冲（无敌）'
+  else if (canBurn(g)) tip=(touch?'再点大招':'再按空格')+'燃魂追击 · 已燃 '+g.fox.spent+' / 9'
+  else if(b&&b.reactor)tip=b.nextRecoil>g.time?'天井反击冷却　'+(b.nextRecoil-g.time).toFixed(1)+'s':'破弱点或精准闪避 · 触发 5% 削血反击'
+  else if(art.wake>0&&!b&&!g.finishing&&!g.danger.length)tip='充能加速：'+art.art.trigger
   else if(order)tip=order
-  else if (road.hunt && g.targets.some(m=>m.marked)) tip='瞄准金色标记 · 击破追猎者'
-  else if (g.gates.s>0 && g.wave===1 && g.waveTime<7.7) tip='弹丸穿门分裂 · 打满黄条解锁红门'
-  else if (g.gauntlet && !b && !g.finishing) tip='命中悬浮武器换装 · 首领登场开始计时'
-  else if (g.wave===1 && g.waveTime<4) tip=touch?'左右拖动 · 打碎补给桶':'<kbd>A</kbd><kbd>D</kbd> 左右移动 · 打碎补给桶'
-  else if (g.targets.some(m=>m.mount)) tip=g.armory.lock?'武器已锁定 · 点左下角武器名解除':'瞄准悬浮武器 · 打满次数换装'
+  else if (road.hunt && g.targets.some(m=>m.marked)) tip='集火金色标记 · 消灭追猎者'
+  else if (g.gates.s>0 && g.wave===1 && g.waveTime<7.7) tip='穿倍率门增加弹量 · 打满黄条解锁三倍门'
+  else if (g.gauntlet && !b && !g.finishing) tip='打爆悬浮武器换枪 · 首领入场开始计时'
+  else if (g.wave===1 && g.waveTime<4) tip=touch?'左右拖动移动 · 优先打爆补给桶':'<kbd>A</kbd><kbd>D</kbd> 左右移动 · 优先打爆补给桶'
+  else if (g.targets.some(m=>m.mount)) tip=g.armory.lock?'武器已锁定 · 点左下角武器名解锁':'集火悬浮武器 · 打满次数自动换枪'
   else if (g.cores.slots.some(m=>m && m.flash>0)) {
     const m=g.cores.slots.find(m=>m && m.flash>0)
     tip=(g.flow.title(m.type)||cores[m.type].name)+' · '+cores[m.type].brief
   }
-  else if (g.wave===1 && !g.cores.collected && g.waveTime<8) tip='点两侧巨像 · 命中进度跨波保留'
-  else if (g.wave===1 && !g.finishing && level>=100 && !active && g.time<22) tip=touch?'点右下角图标释放技能':'按空格释放角色技能'
+  else if (g.wave===1 && !g.cores.collected && g.waveTime<8) tip='点两侧雕像可顺手击破（命中进度跨波保留）'
+  else if (g.wave===1 && !g.finishing && level>=100 && !active && g.time<22) tip=touch?'点右下角释放角色大招':'按空格释放角色大招'
   hint.hidden=!tip
   if(tip && hint.innerHTML!==tip) hint.innerHTML=tip
   $('tint').className=h.flash>.15?'hurt':active?g.operator:''
 }
 export function instruction() {
   return [
-    ['move','驻守防线','按 A / D、左右键，或按住画面拖动。点巨像、桶、门和亮起的机关可直接换道，士兵自动射击。'],
-    ['skull','四章突围','每章守 6 波，第 3 波精英、第 6 波章末首领。四章后升入零点天井，随机挑战 6 位终极首领之一。'],
-    ['arc','流派与分支','开局选核心。第 2、7、13、19 波拿普通强化，任意两张配套即可成型。第 8 波能以稀有牌换一次转流。图鉴可反查全部双卡组合。'],
-    ['thunder','流派技','成型时解锁专属招式，满配后改变攻击形态。射程内有敌人时自动蓄势，专武让招式伤害提高 12%，印记让自然蓄势提速 15%。图鉴可切换三档试射。'],
-    ['crown','巨像和印记','击破巨像，立即拿到增益和本局印记。未打完的次数跨波保留，每章第 1、4 波补空位。三张配套、对应印记和专武集齐即满配。'],
-    ['split','弹道门与神像','弹丸穿门后分裂。加法门每轮补一次，乘法门逐发倍增。黄条打满，三倍门生效。神像罕见，三道穿越封印的弹丸全都计数，破一层就有增伤。'],
-    ['aim','补给与专武','打碎一桶即可拿取，其他桶随之撤走。悬浮武器打满后自动装备。点左下武器名或按 L 可锁定，拿到专武时自动锁定。'],
-    ['crown','突围难度','通关普通开放困难，通关困难开放地狱。三档终战胜利依次解锁星澜、刻昼、绯璃。困难出现橙标先锋，地狱双先锋夹击，还有追踪站位的地火。'],
-    ['bolt','角色技能','空格或右下角按钮开大。第 3、6、9 波解锁高阶角色。试射场按 1–9 换人，按 Q / E 换装，点自选试射可挑战独立首领。'],
-    ['aim','悬赏与支援','每章第 4 波选择战术支援，第 5 波可接悬赏。击破全部金标敌人得勋章、换牌、20 生命和 1 万分。最后一次永久选牌后，换牌转为 30 能量。'],
-    ['rapid','精准闪避','命中前最后 0.48 秒从红区撤出，获得 15 能量和 2.5 秒反击，射速提高 35%。击中首领发光部位可制造破绽。'],
-    ['bolt','天井反击','终战进行到 75 秒，天井进入过载。击破弱点、诱导铁拳对撞或精准闪避，下一发命中首领的弹丸额外削去其 5% 最大生命，冷却 5 秒。'],
-    ['skull','保存与无尽','突围和无尽每波结束自动保存。刷新后点「继续游戏」，从本波整备重来。终战胜利可带整套构筑进入第 25 波。直达无尽从零开局，分开计分。首领连战在第 6 波后开放。']
+    ['move','基础操作','按 A / D、方向键或拖动画面左右移动，角色会自动开火。直接点击雕像、补给桶、倍率门或发光机关即可快速切路。'],
+    ['skull','四章突围与终战','每章 6 波（第 3 波精英、第 6 波章末首领），守完 24 波进入零点天井，随机迎战 6 位终极首领之一。'],
+    ['arc','流派构筑','第 1 波选核心；第 2、7、13、19 波选普通强化，凑齐 2 张配套即可成型。第 8 波可放弃稀有牌转流（图鉴支持双卡反查）。'],
+    ['thunder','流派大招','流派成型后自动解锁，满配后全面进化。视野内有怪即自动充能放招；专武让流派大招伤害 +12%，雕像印记让自然充能提速 15%。'],
+    ['crown','路边雕像与印记','打破两侧雕像立即获强力增益与永久印记（未打完次数跨波保留，每章第 1、4 波补新像）。3 张配套 + 专武 + 对应印记即满配。'],
+    ['split','倍率门与古神像','子弹穿门后增殖（红门需先打满黄条解锁三倍）。每章第 2 波偶遇罕见「古神像」，三路子弹共享破封计数，每破一层都有全局增伤。'],
+    ['aim','补给桶与换枪','同排补给桶打爆一个即生效，其余撤走。悬浮武器打满次数自动换装；点左下武器名或按 L 锁定，拿到专武时自动锁定。'],
+    ['crown','突围难度','通关普通解锁困难，通关困难解锁地狱；三档通关依次解锁星澜、刻昼、绯璃。困难出现冲锋先锋，地狱双先锋夹击并带追踪地火。'],
+    ['bolt','角色大招与试射','按空格或点右下图标开大；第 3、6、9 波解锁高阶角色。试射场按 1–9 换人、Q/E 换枪，点「自选试射」可单练任意首领与流派。'],
+    ['aim','悬赏与战区支援','每章第 4 波选战区支援，第 5 波可接悬赏：全歼 3 名金标追猎者赢勋章、换牌、20 生命与 1 万分。末次选牌后多余换牌自动转 30 能量。'],
+    ['rapid','精准闪避与破绽','红区落地前 0.5 秒闪出即触发精准闪避，获 15 能量和 2.5 秒 +35% 射速反击；击碎首领发光弱点可打出 +35% 易伤破绽。'],
+    ['bolt','天井过载反击','终战打满 75 秒开启过载：破弱点、引铁拳对撞或精准闪避后，下一发命中首领额外削去其 5% 最大生命（冷却 5 秒）。'],
+    ['skull','自动存档与无尽','突围和无尽每波结束自动保存，刷新后点「继续游戏」续打。通关可带整套装备续战第 25 波；直达无尽从零开打、分开计分。']
   ].map(([key,label,desc])=>'<div class="helpRow"><i>'+icon(key)+'</i><div><strong>'+label+'</strong><br>'+desc+'</div></div>').join('')
 }
 function goal(g,p,key){
@@ -475,20 +475,20 @@ function goal(g,p,key){
 }
 function loadout(g){
   const f=g.flow,p=f.plan,d=g.divine
-  const god=d.id>=0?'<p style="color:'+d.god.ink+'">神·'+d.god.name+'　'+format(d.hits)+' / '+format(d.total)+
-    '　'+(d.stage===3?d.god.move+' ×'+d.remaining:'封印 '+d.stage+'/3')+'<br>'+goal(g,d.god,d.id)+'</p>':''
+  const god=d.id>=0?'<p style="color:'+d.god.ink+'">古神·'+d.god.name+'　'+format(d.hits)+' / '+format(d.total)+
+    '　'+(d.stage===3?d.god.move+' ×'+d.remaining:'破封 '+d.stage+'/3')+'<br>'+goal(g,d.god,d.id)+'</p>':''
   if(!p)return god
   const branch=f.formed&&p.branches[f.path]
   const label=f.full?'满配':branch?branch[0]:f.formed?'成型':'配套 '+buildStage(g)+'/3'
   const status='<div class="ability"><strong>'+p.name+'流 · '+p.core+'　'+label+'</strong><br>'+p.intro+
-    (f.formed&&p.formed?'<br>'+p.formed:'')+(branch?'<br>'+branch[0]+'　'+branch[1]:'')+
+    (f.formed&&p.formed?'<br>'+p.formed:'')+(branch?'<br>'+branch[0]+'：'+branch[1]:'')+
     '<br>'+(f.weapon?'◆ ':'◇ ')+p.gear+'　'+(f.seal?'◆ ':'◇ ')+p.monument+
-    (f.weapon?'<br>专武　'+p.bonus:'')+(f.seal?'<br>印记　'+p.token:'')+(f.full?'<br>满配　'+p.final:'')+'<br>'+goal(g,p,f.id)+'</div>'
+    (f.weapon?'<br>专武：'+p.bonus:'')+(f.seal?'<br>印记：'+p.token:'')+(f.full?'<br>满配：'+p.final:'')+'<br>'+goal(g,p,f.id)+'</div>'
   const a=f.awake,r=a.record,skill=a.art
   const ability='<div class="artDetail" style="--ink:'+skill.ink+'"><strong>'+skill.name+' · '+
     (f.full?'满配进化':f.formed?'已成型':'配套 2 张解锁')+'</strong><p>'+skill.formed+(f.full?' '+skill.full:'')+'</p>'+
-    (f.formed?'<small>蓄势加速　'+skill.trigger+'</small>':'')+
-    (r.casts?'<div>发动 '+r.casts+' 次　最高单次 '+format(r.peak)+' 伤害<br>流派技累计 '+format(r.damage)+' 伤害　击破 '+format(r.kills)+' 敌</div>':'')+'</div>'
+    (f.formed?'<small>充能加速：'+skill.trigger+'</small>':'')+
+    (r.casts?'<div>发动 '+r.casts+' 次　单次最高 '+format(r.peak)+' 伤害<br>流派大招累计 '+format(r.damage)+' 伤害　击杀 '+format(r.kills)+' 敌</div>':'')+'</div>'
   return ability+status+god
 }
 export function inventory(g) {
@@ -506,7 +506,7 @@ export function inventory(g) {
     if(!m && !g.cores[k]) return ''
     const progress=m?(m.max-m.hp)+' / '+m.max+' 击':rewardStatus(g.cores,k)
     const meta=cores[k]
-    const time=(meta.high?'高位 · ':'')+(m && !meta.art?seconds(k)+' 秒 · ':'')
+    const time=(meta.high?'黄金雕像 · ':'')+(m && !meta.art?seconds(k)+' 秒 · ':'')
     return '<p><b style="color:'+meta.color+'">'+(g.flow.title(k)||meta.name)+'　'+progress+'</b><br>'+time+meta.description+'</p>'
   }).join('')
   const flow=loadout(g)
@@ -536,7 +536,7 @@ function nextPlan(g,prefs){
 }
 function lastStrike(g){
   const {move,trial}=g.downfall
-  if(!trial)return '<p class="lastStrike"><b>场地伤害 · '+move+'</b><br>红区出现时，移动到没有标记的车道。</p>'
+  if(!trial)return '<p class="lastStrike"><b>场地伤害 · '+move+'</b><br>红区出现时，及时移到没有红标的一路。</p>'
   const {arena,index,phase}=trial,final=arena===4
   const unit=final?rivals[index]:chapters[arena].units[index]
   const tip=final?unit.phases[phase][1]:index===7?chapters[arena].phases[phase][2]:unit.tip
@@ -562,7 +562,7 @@ export function result(g,best,prefs) {
     '　最高单次 '+format(art.peak)+' 伤害</small>':''
   const honours=g.run.completed.map(key=>typeof key==='number'?gods[key].title:schools[key].title)
   const summary='<div class="runSummary">'+badge+'<div><strong>'+title+'</strong><span>'+heroes[g.operator].name+
-    '　'+f.plan.name+'流 · '+(f.full?'满配':f.formed?'成型':f.plan.core)+(g.divine.stage===3?'　神·'+g.divine.god.name:'')+
+    '　'+f.plan.name+'流 · '+(f.full?'满配':f.formed?'成型':f.plan.core)+(g.divine.stage===3?'　古神·'+g.divine.god.name:'')+
     '</span>'+power+(honours.length?'<small>本局专精 · '+honours.join('、')+'</small>':'')+'</div></div>'
-  return summary+'<div class="stats">'+stats.map(([n,name])=>'<div><b>'+format(n)+'</b>'+name+'</div>').join('')+'</div><p>击破巨像 '+g.cores.collected+' 座　·　悬赏 '+g.completed+' 次　·　精准闪避 '+g.dodges+' 次<br>'+(best?'刷新最高分！　':'')+'坚持了 '+Math.floor(g.runTime/60)+' 分 '+Math.floor(g.runTime%60)+' 秒</p>'+suggestion
+  return summary+'<div class="stats">'+stats.map(([n,name])=>'<div><b>'+format(n)+'</b>'+name+'</div>').join('')+'</div><p>打破雕像 '+g.cores.collected+' 座　·　悬赏 '+g.completed+' 次　·　精准闪避 '+g.dodges+' 次<br>'+(best?'刷新最高分！　':'')+'坚持了 '+Math.floor(g.runTime/60)+' 分 '+Math.floor(g.runTime%60)+' 秒</p>'+suggestion
 }

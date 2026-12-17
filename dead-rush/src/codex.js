@@ -10,7 +10,7 @@ import { icon } from './icons.js'
 import { sceneArt, enemyArt, deityArt, flowArt, flowInk, pad } from './ui-art.js'
 
 const tabs=[
-  ['enemy','敌情','aim'],['final','终战','skull'],['god','神像','crown'],
+  ['enemy','敌情','aim'],['final','终战','skull'],['god','古神','crown'],
   ['flow','流派','thunder'],['pair','双卡','swap'],['quest','专精','trophy']
 ]
 const familyGroups=[...families,['隐藏路线',...Object.keys(schools).filter(k=>!schools[k].branches.length)]]
@@ -55,7 +55,7 @@ function enemyGuide(final){
     if(elite)info+=title(chapter.elite[0],chapter.elite.slice(1).join(''))
     if(boss)info+=phases(chapter.phases)+title('破招要领',chapter.beat)+title('登场',chapter.boss.join(''))
     if(!elite&&!boss)info+='<div class="unitStats"><span>相对生命 <b>×'+unit.hp+'</b></span>'+
-      '<span>推进 24 米 <b>约 '+unit.seconds+' 秒</b></span></div>'
+      '<span>冲到防线 <b>约 '+unit.seconds+' 秒</b></span></div>'
     info+=title('场地信号',chapter.cue)+title('利用地形',chapter.relief)
   }
   const subtitle=final?unit.title:'第 '+(a*6+unit.from)+' 波首次登场'
@@ -84,15 +84,15 @@ function godGuide(){
   const roster=gods.map((v,i)=>unitButton(i,v.name,deityArt(i),i===index,prefs.sightings.includes(v.id))).join('')
   const quotas=sealQuotas.map((n,j)=>'<div>第 '+(j+1)+' 章<b>'+number(n)+'</b></div>').join('')
   return {
-    arena:4,ink:entry.ink,art:deityArt(index),serial:'G / '+pad(index+1),group:'神像档案',
-    kind:'神力',heading:entry.name,subtitle:entry.legend,roster,filters:'',
-    stamp:mark(seen,broken?'已击破':'已遇见','未遇见'),
-    indexTitle:'六尊神像 '+progress(countDone(gods.map(g=>g.id),prefs.sightings),6),
-    read:title(entry.move,entry.action)+title('连携效果',entry.follow)+title('对首领',entry.boss)+title('战术',entry.tactic)+
-      '<section class="infoBlock"><h3>击破封印</h3><p>前四章的第 2 波各有 1.5% 的出现机会，一局至多一尊。跨章保留进度，按出现章节计算所需命中数。</p>'+
-      '<div class="godQuotas">'+quotas+'</div><p>每打满三分之一，所有伤害加成依次升至 10%、25%、50%。击破可释放三次神力，冷却 10 秒。突围时最后一次留给终战。</p></section>'+
+    arena:4,ink:entry.ink,art:deityArt(index),serial:'G / '+pad(index+1),group:'古神档案',
+    kind:'古神像',heading:entry.name,subtitle:entry.legend,roster,filters:'',
+    stamp:mark(seen,broken?'已破封':'已遇见','未遇见'),
+    indexTitle:'六尊古神像 '+progress(countDone(gods.map(g=>g.id),prefs.sightings),6),
+    read:title(entry.move,entry.action)+title('后续效果',entry.follow)+title('对首领',entry.boss)+title('用法提示',entry.tactic)+
+      '<section class="infoBlock"><h3>打破封印</h3><p>前四章第 2 波各有 1.5% 概率遇见（每局最多 1 尊）。三路火力共享计数且跨章保留，所需命中次数随出现章节递减：</p>'+
+      '<div class="godQuotas">'+quotas+'</div><p>每打满 1/3 封印，全局伤害加成依次升至 10%、25%、50%。完全破封后可释放 3 次神力（冷却 10 秒，突围模式最后 1 次留给终战）。</p></section>'+
       questSummary(entry,index),
-    controls:(broken?action('replay','retry','崩毁回放'):'')+trial('试用神力')
+    controls:(broken?action('replay','retry','破封回放'):'')+trial('试用神力')
   }
 }
 
@@ -141,14 +141,14 @@ function flowGuide(){
   return {
     arena:family%4,ink:flowInk(id),art:flowArt(id),serial:'S / '+p.id,group,kind:secret?'隐藏流派':'主流派',heading:p.name+'流',
     subtitle:p.hook,roster,filters,stamp,indexTitle:group+' '+progress(countDone(row.slice(1),prefs.completed),row.length-1),
-    read:title('成型技 · '+move.name,move.formed)+title('满配进化',move.full)+
-      title('蓄势加速',move.trigger+'。首招就绪，之后只要射程内有敌人就会蓄势，蓄满自动发动。'+
-        '基础蓄势时间 '+move.cycle+' 秒，印记提速 15%，满配再提速 35%。专武让流派技增伤 12%。')+
+    read:title('流派大招 · '+move.name,move.formed)+title('满配进化',move.full)+
+      title('充能加速',move.trigger+'。首招就绪后，视野内有怪即自动充能、满格自动放招。'+
+        '基础周期 '+move.cycle+' 秒，雕像印记提速 15%，满配再提速 35%；专武让流派大招增伤 12%。')+
       title('核心 · '+p.core,p.intro)+'<div class="comboNames">'+keyList+'</div>'+
-      branchEntry(id,path)+title('成型',p.formed)+
+      branchEntry(id,path)+title('成型效果',p.formed)+
       title('专武 · '+p.gear,gun.note+'。'+p.bonus)+
-      title('巨像 · '+p.monument,stone.description)+title('印记',p.token+from)+
-      title('满配',p.final)+'<p class="intelFine">持有三张配套、装备专武并击破对应巨像即可满配。换走专武会暂停专武联动与满配，印记保留至本局结束。</p>'+
+      title('雕像 · '+p.monument,stone.description)+title('雕像印记',p.token+from)+
+      title('满配特效',p.final)+'<p class="intelFine">集齐 3 张配套、装备专武并打破对应雕像即满配；换走专武会暂停专武联动与满配，印记保留至本局结束。</p>'+
       questSummary(p,id),
     controls:'<div class="labLevels" role="group" aria-label="试射强度">'+['基础','成型','满配'].map((v,i)=>button('level',i+1,v,state.level===i+1)).join('')+'</div>'+trial('试用流派')
   }
@@ -205,7 +205,7 @@ function questScreen(){
     if(group==='done'&&!earned||group==='open'&&earned)return ''
     return '<button data-quest="'+i+'" style="--tile:'+(deity?p.ink:flowInk(key))+'">'+
       '<span class="goalPortrait">'+(deity?deityArt(key):flowArt(key))+'</span><span class="goalWords">'+
-      '<small>'+(deity?'神像 · '+p.name:!p.branches.length?'隐藏 · '+p.name+'流':p.name+'流')+'</small>'+
+      '<small>'+(deity?'古神 · '+p.name:!p.branches.length?'隐藏 · '+p.name+'流':p.name+'流')+'</small>'+
       '<strong>'+p.title+'</strong><span>'+p.quest+'</span></span><i class="'+(earned?'questDone':'')+'" aria-label="'+(earned?'已完成':'未完成')+'">'+icon(earned?'trophy':'chevron')+'</i></button>'
   }
   return '<section class="questDesk"><div class="questHead"><h2>专精挑战 '+progress(done,keys.length)+'</h2>'+

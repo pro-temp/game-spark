@@ -1,5 +1,4 @@
 import { supplyRandom } from './random.js'
-import { skillReach } from './combat-range.js'
 
 export const perks = {
   split:  { title: '散射 +2', color: '#10dcff', max: 4, icon: 'split' },
@@ -8,8 +7,8 @@ export const perks = {
   pierce: { title: '穿透 +1', color: '#64f5ab', max: 3, icon: 'pierce' },
   drone:  { title: '僚机 +1', color: '#bd94ff', max: 2, icon: 'drone' },
   blast:  { title: '爆裂弹', color: '#ff6dbb', max: 3, icon: 'blast' },
-  heal:   { title: '修复 +30', color: '#52ff92', icon: 'heal' },
-  oil:    { title: '引爆', color: '#ff5141', icon: 'blast' },
+  heal:   { title: '回血 +30', color: '#52ff92', icon: 'heal' },
+  oil:    { title: '炸药桶', color: '#ff5141', icon: 'blast' },
   amp:    { title: '强攻 6秒', color: '#ff973b', icon: 'power' },
   haste:  { title: '极速 6秒', color: '#ffe238', icon: 'rapid' },
   battery:{ title: '充能 +50', color: '#ffdc43', icon: 'bolt' },
@@ -18,32 +17,32 @@ export const perks = {
 
 // The first draft and the boss draft always contain three different build paths.
 export const cards = {
-  arc:   ['高压电弧','arc','#64e9ff','子弹命中时放电，跳向附近 3 个敌人。每跳造成 125% 威力伤害。'],
-  wing:  ['蜂群领航','drone','#c4a2ff','僚机 +1。僚机继承爆裂和穿透，数量已满则修复 20 点生命。'],
-  rail:  ['相位弹道','pierce','#65ffba','穿透 +1。每次穿透后子弹增伤 40%，最高达到基础威力的 6 倍。'],
-  flame: ['烈焰弹芯','blast','#ff935b','获得爆裂弹。爆炸范围扩大 50%，溅射伤害翻倍。'],
-  fan:   ['扇形弹幕','split','#62dcff','散射 +2。最外侧的两路子弹造成双倍伤害。'],
-  burst: ['超频引擎','bolt','#ffda3d','立刻充满技能能量。技能延长 2 秒，充能速度提高 30%。'],
-  frost: ['极寒印记','frost','#81eaff','子弹使普通敌人减速 45%。再次命中减速目标时伤害翻倍。'],
-  beam:  ['轨道光束','beam','#64f2ff','每 15 次齐射发射一道光束，纵向贯穿当前路线，造成 12 倍威力伤害。'],
-  crit:  ['致命一击','aim','#ff8a66','暴击率从 12% 提高至 30%，暴击伤害从 2 倍提高至 3 倍。'],
-  rage:  ['破釜沉舟','power','#ff695a','所有弹道威力提高 55%，但受到的伤害也提高 25%。'],
-  leech: ['生命汲取','heal','#5dffae','立即修复 35 点生命。每消灭 35 只僵尸再修复 3 点。'],
-  clock: ['疾速节拍','rapid','#ffe84e','射速提高 30%。每次击碎补给桶，获得 1 秒无敌护盾。'],
-  stack: ['极限增幅','power','#ffda3d','本局基础威力提高 14%，可以反复叠加。'],
-  aid:   ['紧急支援','heal','#5dffae','立刻修复 50 点生命，并获得 5 秒护盾。'],
-  fuel:  ['满载出击','bolt','#62dcff','立刻充满技能能量，并获得 8,000 分奖励。'],
+  arc:   ['高压电弧','arc','#64e9ff','子弹命中放出电弧，弹射附近 3 名敌人，每跳造成 125% 伤害。'],
+  wing:  ['僚机支援','drone','#c4a2ff','僚机 +1，且继承爆裂与穿透效果（数量已满则回 20 生命）。'],
+  rail:  ['穿透增压','pierce','#65ffba','穿透 +1；子弹每穿透 1 名敌人伤害 +40%（最高为基础伤害的 6 倍）。'],
+  flame: ['爆裂弹头','blast','#ff935b','获得爆裂弹，爆炸范围 +50%，溅射伤害翻倍。'],
+  fan:   ['宽幅散射','split','#62dcff','散射 +2；最外侧两路子弹造成双倍伤害。'],
+  burst: ['超频蓄能','bolt','#ffda3d','立即充满大招能量；大招时长 +2 秒，充能速度 +30%。'],
+  frost: ['寒冰弹头','frost','#81eaff','子弹使普通敌人减速 45%，命中已减速目标时伤害翻倍。'],
+  beam:  ['轨道激光','beam','#64f2ff','每开火 15 次发射一道贯穿激光，对当前路造成 12 倍伤害。'],
+  crit:  ['致命暴击','aim','#ff8a66','暴击率由 12% 升至 30%，暴击伤害由 2 倍升至 3 倍。'],
+  rage:  ['狂暴火力','power','#ff695a','所有子弹伤害 +55%，但自身受到的伤害 +25%。'],
+  leech: ['杀敌回血','heal','#5dffae','立即回复 35 生命；此后每击杀 35 只僵尸回复 3 生命。'],
+  clock: ['极速装填','rapid','#ffe84e','射速 +30%；每次打碎补给桶获得 1 秒无敌护盾。'],
+  stack: ['永久增伤','power','#ffda3d','本局基础伤害 +14%，可无限叠加。'],
+  aid:   ['急救护盾','heal','#5dffae','立即回复 50 生命，并获得 5 秒无敌护盾。'],
+  fuel:  ['满能补给','bolt','#62dcff','立即充满大招能量，并奖励 8,000 分。'],
   // Rare rewards for defeating a boss.
-  echo:  ['回声齐射','split','#ffda3d','每 4 次齐射追加一轮金色弹幕，无视目标数量，一路穿透。'],
-  nova:  ['连环爆破','blast','#ffda3d','每消灭 8 个敌人触发一次大爆炸，波及附近的敌人，能连续引爆。'],
-  titan: ['猎王核心','aim','#ffda3d','对首领和重甲敌人造成双倍伤害。击倒首领回复 35 点生命。'],
-  aegis: ['不灭护盾','shield','#ffda3d','每波抵挡两次伤害，每次抵挡后获得 2 秒无敌和 30 点技能能量。'],
+  echo:  ['金色连射','split','#ffda3d','每开火 4 次追加一轮金色弹幕，无视目标数量一路穿透。'],
+  nova:  ['连锁殉爆','blast','#ffda3d','每击杀 8 名敌人触发大爆炸，波及周围且可连锁引爆。'],
+  titan: ['首领克星','aim','#ffda3d','对首领和重甲敌人伤害翻倍；击倒首领回复 35 生命。'],
+  aegis: ['双层神盾','shield','#ffda3d','每波抵挡 2 次伤害，每次触发得 2 秒无敌和 30 点大招能量。'],
 }
 export const links = [
-  {keys:['arc','frost'],name:'霜电网络',effect:'电弧将减速传给沿途敌人'},
-  {keys:['wing','beam'],name:'卫星阵列',effect:'僚机同步发射半威力光束'},
-  {keys:['rail','fan'],name:'裂甲弹幕',effect:'最外两路穿透次数再加 2'},
-  {keys:['flame','burst'],name:'余烬风暴',effect:`技能结束时引爆前方 ${skillReach} 米`}
+  {keys:['arc','frost'],name:'冰电传导',effect:'电弧命中时顺带传染减速效果'},
+  {keys:['wing','beam'],name:'卫星激光',effect:'僚机同步发射半威力轨道激光'},
+  {keys:['rail','fan'],name:'重甲散射',effect:'最外侧两路子弹穿透次数额外 +2'},
+  {keys:['flame','burst'],name:'大招爆破',effect:'角色大招结束时引爆前方全场'}
 ]
 export const opening = ['arc','wing','rail','flame','fan','burst','frost','beam']
 export const rare = ['echo','nova','titan','aegis']

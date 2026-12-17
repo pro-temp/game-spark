@@ -7,7 +7,8 @@ export function lobbyFiles() {
   const files = new Set(['index.html'])
   for (const [, link] of read('index.html').matchAll(/\s(?:href|src)="([^"]+)"/g)) {
     if (link.startsWith('#') || link.startsWith('https://')) continue
-    files.add(link)
+    // A playable demo can start on the same page via a fragment.
+    files.add(link.split('#')[0])
   }
   for (const [, image] of read('lobby/style.css').matchAll(/url\(([^)]+)\)/g)) {
     files.add('lobby/' + image)

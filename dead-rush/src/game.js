@@ -642,7 +642,7 @@ export class Game {
       h.flash=0
       this.fx.ring(h.x,0,6,0x60ffbd,.65)
       this.fx.sound('ascend')
-      this.fx.banner('再生舱启动','生命回满 · 无敌 3 秒','#60ffbd')
+      this.fx.banner('复活核心触发','生命回满 · 无敌 3 秒','#60ffbd')
       return
     }
     this.fx.hurt(amount)
@@ -714,7 +714,7 @@ export class Game {
         this.charge=100
         this.fx.sound('ready')
         this.fx.ring(this.hero.x,0,4,0xee96ff)
-        this.fx.banner('聚能电池','技能已重新充满','#ee96ff')
+        this.fx.banner('充能电池','大招已重新充满','#ee96ff')
       }
       if (this.operator==='frost') {
         this.fx.shatter(this.hero.x)
@@ -760,7 +760,7 @@ export class Game {
       const delta = Math.min(30,100-this.hero.hp)
       if (delta) {
         this.hero.hp += delta
-        title = '修复 +'+delta
+        title = '回血 +'+delta
       } else {
         this.hero.immune = Math.max(this.hero.immune,3)
         title='护盾 3 秒'

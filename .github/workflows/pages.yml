@@ -26,12 +26,14 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - name: 构建两款单文件游戏
+      - name: 构建单文件游戏
         run: |
           npm --prefix dead-rush ci --no-audit --no-fund
           npm --prefix dead-rush run build
           npm --prefix sky-salvo ci --no-audit --no-fund
           npm --prefix sky-salvo run build
+          npm --prefix rust-bay ci --no-audit --no-fund
+          npm --prefix rust-bay run build
       - name: 收集网页文件并输出 SHA-256
         run: node tools/pages.mjs --out "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

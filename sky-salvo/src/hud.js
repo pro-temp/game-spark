@@ -81,7 +81,7 @@ export class Hud {
   }
 
   teach() {
-    el('tip').innerHTML=this.instruct ? icon('hand')+'点发射，让炮弹穿过 ×20 金门。飞出去后再点助攻。' : ''
+    el('tip').innerHTML=this.instruct ? icon('hand')+'点「发射」让炮弹穿过 ×20 金门；飞出后再点助战条增伤。' : ''
   }
 
   tip(message,duration=2.8) {
@@ -145,8 +145,8 @@ export class Hud {
       burst.setAttribute('aria-pressed',armed)
       burst.style.setProperty('--charge',h.energy+'%')
       burst.classList.toggle('full',h.energy===100)
-      text(burst.children[1],armed?skill.short+'已点燃':h.energy===100?skill.short:'星潮')
-      text(burst.lastElementChild,armed?'撤回':h.energy===100?'点燃':h.energy+'%')
+      text(burst.children[1],armed?skill.short+'已激活':h.energy===100?skill.short:'星潮')
+      text(burst.lastElementChild,armed?'取消':h.energy===100?'激活':h.energy+'%')
       burst.title=skill.name+' · '+skill.desc+' (S)'
     }
     const red=g.side===1
@@ -333,7 +333,7 @@ export class Hud {
         }
       }
       const progress=stats.parts.map((part,i)=>part.hits?'✓ ':i<launched?'● ':'○ ').join('')
-      const stage=ending==='whale'?'潮鲸归涌':ending==='eclipse'?'日蚀终钟':ending==='thunder'?'雷爪追击':ending==='paw'?'金爪追击':stats.weak?'弱点击破 · 威力 ×1.85':g.salvo.rewound?'时砂 · 回溯':
+      const stage=ending==='whale'?'巨鲸补刀':ending==='eclipse'?'日蚀终结':ending==='thunder'?'落雷追击':ending==='paw'?'金爪追击':stats.weak?'弱点击破 · 威力 ×1.85':g.salvo.rewound?'时光重演':
         (launched?progress:'蓄力')+'  '+guns[load.gun].name+' · '+(load.awakened?evolutions[load.kind].name:ammo[load.kind].name)
       text(el('salvo-stage'),g.salvo.surge>=0&&!ending?surges[g.salvo.surge].name+' · '+stage:stage)
       const feedback=el('feedback')

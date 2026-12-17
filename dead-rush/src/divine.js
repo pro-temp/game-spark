@@ -59,14 +59,14 @@ export class Divinity {
     g.fx.ring(0,sealDepth,6.2,m.color,.63)
     if(this.stage<3){
       g.fx.sound('stoneCrack',this.stage===1?.94:1.22)
-      g.fx.banner('神·'+m.name,'封印 '+this.stage+' / 3　全伤害 +'+[0,10,25][this.stage]+'%',m.ink)
+      g.fx.banner('古神·'+m.name,'封印 '+this.stage+' / 3　全伤害 +'+[0,10,25][this.stage]+'%',m.ink)
       return
     }
     this.fracture=0
     if(this.id===4)g.hero.hp=100
     this.remaining=3;this.cool=.74
     g.fx.sound('seal'+this.id)
-    g.fx.banner('神·'+m.name,'全伤害 +50%　'+m.move,m.ink)
+    g.fx.banner('古神·'+m.name,'全伤害 +50%　'+m.move,m.ink)
     sight(g,'broken/'+m.id)
   }
   canCast(g){

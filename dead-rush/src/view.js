@@ -191,7 +191,7 @@ export class View {
       c.lineWidth=u
       c.fillRect(x-26*u,y-19*u,52*u,17*u)
       c.strokeRect(x-26*u,y-19*u,52*u,17*u)
-      this.text('高 位',x,y-10*u,13*u,'#ffdf84',true)
+      this.text('黄 金',x,y-10*u,13*u,'#ffdf84',true)
     }
     c.fillStyle=meta.high?'#25180efa':'#060f18ed'
     c.strokeStyle=meta.high?'#ffd978':meta.color

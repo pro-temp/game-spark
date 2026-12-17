@@ -185,7 +185,7 @@ function activate(g,n) {
     const before=r.zones.length
     r.zones=r.zones.filter(z=>lane(z.x)!==k||(z.kind!=='melt'&&z.kind!=='trough'))
     if(before!==r.zones.length&&g.run&&g.run.support===1){
-      fieldCharge(g,n.x,15,'余热利用')
+      fieldCharge(g,n.x,15,'熄火充能')
     }
     g.danger=g.danger.filter(a=>!a.melt||lane(a.x)!==k)
   }

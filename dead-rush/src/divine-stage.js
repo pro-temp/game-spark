@@ -161,11 +161,11 @@ export function divineTitle(v,g){
     c.rotate(-Math.PI/4);c.translate(-x-side*106*u,-y)
   }
   c.shadowColor=m.ink;c.shadowBlur=16*u
-  v.text('神 · '+m.name,x,y,31*u,'#fff5d4',true)
+  v.text('古神 · '+m.name,x,y,31*u,'#fff5d4',true)
   c.shadowBlur=0
   v.text(m.legend,x,y+32*u,17*u,m.ink,true)
   const replay=g.exercise&&g.exercise.replay
-  const hint=replay?'崩毁回放  ·  轻触返回':(d.trial?'试射':'三道共鸣')+'  '+d.total.toLocaleString('en-US')+' 击　/　轻触跳过'
+  const hint=replay?'破封回放  ·  轻触返回':(d.trial?'试射':'三路共鸣')+'  '+d.total.toLocaleString('en-US')+' 击　/　轻触跳过'
   v.text(hint,x,h*.961,13*u,'#eee6d1',true)
   c.restore()
 }

@@ -45,10 +45,10 @@ async function boot() {
       const card=cards[value]
       const kind=value==='K11'?game.team.fast:card.ammo
       if(kind>=0){
-        const next=kind===game.team.aim.ammo?'已选好'+ammo[kind].name:'点下方的'+ammo[kind].name+'就能用'
-        hud.tip('拿到「'+card.name+'」！'+next,4.4)
-      }else if(value==='I10')hud.tip('已换成「'+guns[game.team.gun].name+'」',3)
-      else hud.tip('拿到「'+card.name+'」',2.3)
+        const next=kind===game.team.aim.ammo?'已选中'+ammo[kind].name:'点下方'+ammo[kind].name+'即可使用'
+        hud.tip('获得「'+card.name+'」· '+next,4.4)
+      }else if(value==='I10')hud.tip('已换装「'+guns[game.team.gun].name+'」',3)
+      else hud.tip('获得「'+card.name+'」',2.3)
     }
     if (type!=='phase') return
     if ((value==='settle' || value==='collapse') && !game.computer) {
@@ -273,7 +273,7 @@ async function boot() {
         hud.sync()
         if(dialogs.current==='port')dialogs.back()
         if(dialogs.current)dialogs.draw()
-        else hud.tip(game.team.surge<0?'星潮已收回，能量保留':surges[port.captain].desc)
+        else hud.tip(game.team.surge<0?'已取消星潮，能量保留':surges[port.captain].desc)
         break
       case 'bonus':
         if(!game.openDraft())dialogs.open('inventory',game)

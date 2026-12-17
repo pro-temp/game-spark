@@ -123,7 +123,7 @@ function perform(g,b) {
       b.aim=a;warn(3.38,a,2.04,16,1.9,'charge')
       break
     case 'pylon':
-      tell(['绷索','偏航','桥塔倒伏'][s],'射击卷筒 · 转移到松开的车道',5.25)
+      tell(['绷紧钢索','交替砸压','桥塔倒伏'][s],'射亮卷筒 · 闪去松开的一路',5.25)
       b.aim=a
       weak(a,'卷筒',1.6)
       warn(1.6,a)
@@ -140,7 +140,7 @@ function perform(g,b) {
       warn(3,null,1.82,15,1.5,'second')
       break
     case 'newt':
-      tell(['听位','倒灌','断声'][s],'抽水泵退潮 · 打击露出的侧鳃',5.4)
+      tell(['声呐听位','潮水倒灌','连环扑击'][s],'射亮排水泵退潮 · 集火侧鳃',5.4)
       if(!s){
         b.dive=1.54;warn(1.5,x);weak(x,'排水泵',1.43)
       }else {
@@ -151,12 +151,12 @@ function perform(g,b) {
       }
       break
     case 'gantry':
-      tell('移动吊斗','打断滑轮 · 或冷却落点',5.47)
+      tell('高空倒料','射断滑轮 · 或打冷却罐',5.47)
       b.aim=x;weak(a,'滑轮',1.72);weak(x===a?0:x,'冷却罐',1.46,1,.81)
       warn(2.36,x,2.19,18)
       break
     case 'centipede':
-      tell(['传热','盘炉','熔断'][s],'击碎白热节 · 躲避热浪',5.45)
+      tell(['热量传导','盘炉扫场','首尾齐热'][s],'打碎白热节 · 避开热浪',5.45)
       weak(a,'白热节',1.44,.92,.38);b.aim=a
       if(s===0)warn(2.2,x,2.43)
       else {
@@ -165,13 +165,13 @@ function perform(g,b) {
       }
       break
     case 'lens':
-      tell('镜筒聚焦','瞄准只有一圈实线的镜片',5.15)
+      tell('真假镜片','只打单圈实线的真镜片',5.15)
       b.aim=alt?0:a
-      for(const p of centers)weak(p,p===b.aim?'真焦点':'虚焦',1.85,.86)
+      for(const p of centers)weak(p,p===b.aim?'真镜片':'假镜片',1.85,.86)
       warn(1.83,x,2.04,17)
       break
     case 'queen':
-      tell(['定位','逆行','月蚀'][s],'追随星环缺口 · 击破星面',5.8)
+      tell(['星环缺口','双环逆转','月蚀坠落'][s],'跟住星环缺口 · 轰击月面',5.8)
       b.aim=a
       weak(a,'星面',2.2)
       pair(1.93,a)
@@ -179,14 +179,14 @@ function perform(g,b) {
       if(s===2){weak(-a,'月面',1.71,.91,2.53);pair(4.97,-a,3.49)}
       break
     case 'whale':
-      tell(['破浪','逆流','张口'][s],'白沫先起 · 退潮时换边',5.84)
+      tell(['巨浪拍岸','退潮回流','张口鲸吸'][s],'白沫先淹 · 退潮及时换边',5.84)
       pair(1.6,a);b.aim=a
       if(s>0)warn(2.9,a,2.05,hit,1.62,'return')
       if(s>0||b.reactor)weak(-a,'盐结',1.65,.91,1.16)
       if(s===2){weak(0,'下颌',1.62,.96,2.88);warn(4.54,0,2.65,hit,2.93,'pull')}
       break
     case 'conductor':
-      tell(['报站','跳站','终点'][s],'实心灯出车 · 看清数字顺序',5.68)
+      tell(['按序发车','越站虚晃','终点急停'][s],'实心灯来真车 · 按 1/2 序号躲',5.68)
       b.aim=a
       warn(1.52,a,2.04,hit,0,'1')
       if(s!==1||!alt)warn(2.95,-a,2.04,hit,1.55,'2')
@@ -195,14 +195,14 @@ function perform(g,b) {
       if(s===2)warn(4.26,0,2.08,hit,2.98,'train')
       break
     case 'smelter':
-      tell(['试压','对撞','合模'][s],'让后拳砸在同一块压板上',5.94)
+      tell(['铁拳试压','双拳对撞','两侧合模'][s],'引第二拳砸在第一拳压板上',5.94)
       b.plate=x
       if(s<2)warn(1.6,x,2.04,hit,0,'plate')
       if(s===1)warn(3.78,null,1.9,hit,2.41,'anvil')
       if(s===2){pair(1.63,0);warn(3.14,0,2.06,hit,1.65,'slam')}
       break
     case 'weaver':
-      tell(['织巢','倒悬','收网'][s],'粗线有刺 · 射断发白的绳结',5.16)
+      tell(['高空织网','倒悬滑行','收紧罗网'][s],'躲带刺粗丝 · 射断发白绳结',5.16)
       b.aim=a
       warn(1.53,a)
       zone(g,-a,9,1.72,1.51,'silk',0xff86d8)
@@ -211,7 +211,7 @@ function perform(g,b) {
       if(s===2){weak(-a,'绳结',1.62,.84,.92);warn(3.07,-a,2.04,hit,1.55,'web');warn(4.51,0,2.04,hit,3.09,'web')}
       break
     case 'choir':
-      tell(['起音','合唱','休止'][s],'压住领唱 · 站在最低气柱旁',5.57)
+      tell(['领唱起音','双侧追唱','休止长音'][s],'先压领唱 · 站最低气柱旁',5.57)
       b.aim=a
       weak(a,'领唱',2.61)
       warn(1.67,a,2.05,hit,0,'1')
@@ -219,7 +219,7 @@ function perform(g,b) {
       if(s===2){pair(4.54,0,3.11);weak(0,'共鸣腔',1.88,.96,3.12)}
       break
     case 'wolves':
-      tell(['双影','追月','日蚀'][s],'灼痕会被追击 · 双环重合时破防',5.7)
+      tell(['日狼留痕','月狼追痕','双狼交叉'][s],'月狼沿灼痕返扑 · 双环重合破防',5.7)
       b.aim=a
       warn(1.44,a,2.04,hit,0,'sun')
       zone(g,a,9,1.84,2.92,'scorch',0xff442d)
@@ -247,7 +247,7 @@ function cancel(g,b,predicate=()=>true) {
   g.danger=g.danger.filter(v=>v.owner!==b||!predicate(v))
 }
 function broken(g,b,n) {
-  if(n.name==='虚焦'){
+  if(n.name==='假镜片'){
     if(b.open||b.misread)return
     b.misread=true
     cancel(g,b)
@@ -308,7 +308,7 @@ export function advanceEncounter(g,b,dt){
   b.open=Math.max(0,b.open-dt)
   if(b.last&&!b.reactor&&g.time-b.entered>=overdriveAt){
     b.reactor=true
-    g.fx.banner('天井过载','击破弱点或精准闪避 · 下一击追加 5%','#ffda73')
+    g.fx.banner('天井过载','击破弱点或精准闪避 · 下击削去首领 5% 血','#ffda73')
     g.fx.sound('ascend',.74)
   }
   b.windup=Math.max(0,b.windup-dt)

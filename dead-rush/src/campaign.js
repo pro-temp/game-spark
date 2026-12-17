@@ -9,7 +9,7 @@ export const supplyWaves=[2,7,13,19]
 export const branchPairs=[[0,1],[0,2],[1,2]]
 export const ordinaryCards=Object.keys(cards).filter(key=>!rare.includes(key)&&!['stack','fuel','aid'].includes(key))
 export { draw }
-export const arenaNames=['断潮大桥','沉城地铁','赤炉铸造厂','极夜天文台','零点天井']
+export const arenaNames=['断潮大桥','沉城地铁','赤炉钢厂','极夜天文台','零点天井']
 export const medalNames=['断潮守卫','沉城猎手','赤炉先锋','极夜观星','天井破晓','无尽远征']
 export const chapterWaves=6
 

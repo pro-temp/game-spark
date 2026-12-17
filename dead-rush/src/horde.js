@@ -11,7 +11,7 @@ const mates=(m,n)=>m!==n&&m.type===n.type&&n.hp>0&&
 function beacon(g,m){
   m.stage=2;m.action=0
   g.fx.sparks(m.x,2.04,m.s,amber,9,3)
-  if(g.run&&g.run.support===1)fieldCharge(g,m.x,10,'漂流补给')
+  if(g.run&&g.run.support===1)fieldCharge(g,m.x,10,'击落补能')
   if(!g.route.beacon){
     g.route.beacon=true
     g.pod('battery',m.x,Math.min(18,m.s),Math.max(4,g.power*3))
@@ -27,7 +27,7 @@ function releaseGate(g,m) {
   if(g.run&&g.run.support===1&&g.hero.hp<100){
     const hp=Math.min(4,100-g.hero.hp)
     g.hero.hp+=hp
-    fieldBonus(g,m.x,'检票回收 +'+Math.ceil(hp))
+    fieldBonus(g,m.x,'拆钳回血 +'+Math.ceil(hp))
   }
 }
 function dropGroup(g,m){

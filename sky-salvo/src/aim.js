@@ -59,7 +59,7 @@ export function treasureBell(game){
 
 export function gateLabel(g){
   if(g.type==='add')return '+'+g.value
-  if(g.type==='warp')return g.value>g.y?'跃↓':'跃↑'
+  if(g.type==='warp')return g.value>g.y?'传↓':'传↑'
   return g.factor?'×'+g.factor:gateTypes[g.type].label
 }
 

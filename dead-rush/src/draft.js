@@ -18,12 +18,12 @@ const labels={
   advance:'战区简报',encounter:'迎战强敌',final:'终战简报',resupply:'远征补给'
 }
 const forge=[
-  ['rapid','快装','−12%','专武特效间隔缩短 12%，适合依靠连续触发的打法。'],
-  ['power','重铸','+18%','专武特效伤害提高 18%，让每次爆发更有力。']
+  ['rapid','快装','−12%','专武特效冷却缩短 12%，适合高频触发打法。'],
+  ['power','重铸','+18%','专武特效伤害提升 18%，让每次爆发更痛。']
 ]
 const aid=[
-  ['heal','急救','+25','终战首次低于 35 生命时，立即恢复 25 生命。'],
-  ['aim','聚焦','+20%','终战首次打出破绽后，额外增伤 20%，持续 5 秒。']
+  ['heal','急救','+25','终战首次生命跌破 35 时，立即回复 25 生命。'],
+  ['aim','聚焦','+20%','终战首次打出首领破绽后，额外增伤 20%，持续 5 秒。']
 ]
 const tones=['#95eeff','#ffc064']
 const mutations=['涌潮提前 3 秒','补给停留缩短 1 秒','悬赏分数翻倍']
@@ -97,7 +97,7 @@ function option(g,key,i) {
   }
   const [image,title,subtitle,desc]=(run.kind==='forge'?forge:aid)[i]
   return {image,title,subtitle,desc,color:tones[i],
-    label:run.kind==='forge'?'铸造厂改造':'终战储备',bottom:run.kind==='forge'?'换装后保留至本局结束':'抵达零点天井后生效'}
+    label:run.kind==='forge'?'钢厂改造':'终战支援',bottom:run.kind==='forge'?'换枪后依然保留至本局结束':'抵达零点天井终战生效'}
 }
 
 function choice(g,key,i){
@@ -115,7 +115,7 @@ function briefing(g){
   const chapter=chapters[arena]
   const idx=final?finalist:leg===3?6:leg===6?7:leg===5?5:0
   const unit=final?rivals[idx]:chapter.units[idx]
-  const label=final?'终极首领':leg===6?'章末首领':leg===3?'精英':leg===5?'重点目标':'战区行动'
+  const label=final?'终极首领':leg===6?'章末首领':leg===3?'精英战':leg===5?'重点敌人':'战区简报'
   const title=kind==='advance'?chapter.name:unit.name
   const cue=final?unit.title:kind==='advance'?chapter.sub:unit.move
   const tip=final?unit.fair:kind==='advance'?chapter.relief:leg===3?chapter.elite[1]:leg===6?chapter.beat:unit.tip
@@ -180,8 +180,8 @@ function pathInfo(g,prefs) {
     track.onclick=null
     track.textContent='3 选 1　/　第 8 波有机会更换核心'
   }
-  if(final)return '战前整备可恢复 30 生命，技能能量至少恢复至 50。准备好后进入终战。'
-  if(g.wave===6)return '下波可选第二张普通牌，第 8 波领取首领战利品。'
+  if(final)return '战前自动回复 30 生命、大招能量补至至少 50，整备完毕即可开打！'
+  if(g.wave===6)return '下一波可选第 2 张普通强化，第 8 波领取首领战利品。'
   if(endless && leg===2)return '守住防线，下一波迎战精英。'
   if(endless && leg===6)return '击败章末首领后，可在下一章开始时结算。'
   return reward
@@ -245,21 +245,21 @@ function showBuild(g){
   const owned=[...g.build].filter(k=>!p.combo.includes(k))
   const card=k=>detail(name(k),g.build.has(k)?'已持有':'待获取',cards[k][3],g.build.has(k))
   const move=arts[id]
-  let parts=detail('流派技 · '+move.name,formed?'已激活':'需要两张配套',move.formed+' 蓄势加速 · '+move.trigger+'。',formed)
-  parts+=detail('满配进化',full?'已激活':'待激活',move.full+' 自然蓄势再提速 35%。',full)
-  parts+=detail('成型',formed?'已激活':'需要两张配套',p.formed,formed)
+  let parts=detail('流派大招 · '+move.name,formed?'已激活':'需 2 张配套解锁',move.formed+' 充能加速：'+move.trigger+'。',formed)
+  parts+=detail('满配进化',full?'已激活':'待激活',move.full+' 自然充能再提速 35%。',full)
+  parts+=detail('流派成型',formed?'已激活':'需 2 张配套解锁',p.formed,formed)
   if(branch)parts+=detail('分支 · '+branch[0],'已激活',branch[1],true)
-  parts+=detail('满配',full?'已激活':'待激活',required+p.final,full)
-  const gunNote=(gun.name===p.gear?'':'原型为'+gun.name+'。')+gun.note+'。'
-  const stoneNote=(stone.name===p.monument?'':'原型为'+stone.name+'。')+stone.description
-  parts+=detail('专武 · '+p.gear,current,gunNote+p.bonus+' 流派技伤害额外提高 12%。',weapon)
-  if(forgeType)parts+=detail('武器位 · '+forgeType[1],'换装保留',forgeType[3],true)
-  parts+=detail('巨像 · '+p.monument,stoneState,stoneNote,seal)
-  parts+=detail('专属印记',seal?'本局永久':'需击破对应巨像',p.token+' 流派技自然蓄势速度提高 15%。',seal)
+  parts+=detail('满配特效',full?'已激活':'待激活',required+p.final,full)
+  const gunNote=(gun.name===p.gear?'':'原型为「'+gun.name+'」。')+gun.note+'。'
+  const stoneNote=(stone.name===p.monument?'':'原型为「'+stone.name+'」。')+stone.description
+  parts+=detail('专武 · '+p.gear,current,gunNote+p.bonus+' 流派大招伤害额外 +12%。',weapon)
+  if(forgeType)parts+=detail('武器改造 · '+forgeType[1],'换枪保留',forgeType[3],true)
+  parts+=detail('雕像 · '+p.monument,stoneState,stoneNote,seal)
+  parts+=detail('雕像印记',seal?'本局永久':'击破对应雕像获得',p.token+' 流派大招自然充能提速 15%。',seal)
   if(stamps.length)parts+=detail('已获印记',stamps.length+' 枚',
-    stamps.map(k=>k===p.relic?p.monument:cores[k].name).join('、')+'。仅当前流派对应的印记生效。',true)
-  if(divine.id>=0)parts+=detail('神像 · '+divine.god.name,'全伤害 +'+Math.round((divine.boost-1)*100)+'%',
-    divine.stage===3?'已击破。剩余神力 '+count(divine.remaining)+' 次。':'封印进度 '+count(divine.hits)+' / '+count(divine.total)+'，跨章保留。',divine.stage>0)
+    stamps.map(k=>k===p.relic?p.monument:cores[k].name).join('、')+'（仅当前流派对应的印记生效）。',true)
+  if(divine.id>=0)parts+=detail('古神像 · '+divine.god.name,'全伤害 +'+Math.round((divine.boost-1)*100)+'%',
+    divine.stage===3?'已破封，剩余神力 '+count(divine.remaining)+' 次。':'破封进度 '+count(divine.hits)+' / '+count(divine.total)+'（跨章保留）。',divine.stage>0)
   if(run.aid){
     const supply=aid[run.aid==='aid'?0:1]
     parts+=detail('终战 · '+supply[1],'已准备',supply[3],true)
@@ -268,7 +268,7 @@ function showBuild(g){
     const [title,desc]=chapters[run.arena].support[run.support].split(/\s*\/\s*/)
     parts+=detail('支援 · '+title,'本章有效',desc,true)
   }
-  if(g.endlessPower)parts+=detail('极限增幅',count(g.endlessPower)+' 层','本局基础威力提高 '+14*g.endlessPower+'%。',true)
+  if(g.endlessPower)parts+=detail('永久增伤',count(g.endlessPower)+' 层','本局基础伤害 +'+14*g.endlessPower+'%。',true)
   const list=p.combo.map(card).join('')+owned.map(card).join('')+
     dual.map(link=>detail('联动 · '+link.name,'已激活',link.keys.map(name).join(' + ')+'。'+link.effect+'。',true)).join('')
   const summary='<div class="buildHero">'+flowArt(id)+'<div><strong>'+p.core+'</strong><p>'+p.intro+'</p></div></div>'
@@ -332,14 +332,14 @@ function actions(g,reward){
   }
   pivotOffer(g)
   const tips={
-    core:'两张配套激活分支，三张加专武和巨像印记可满配。',
-    normal:lastSupply(g)?'最后一次选牌。剩余的每次换牌机会将转为 30 技能能量。':
-      rolling?'本波已换牌，三张均来自未持有的新牌。':g.canRedraw?
-      '换牌后取消配套加权，每波限换一次。':'已用完换牌次数，可通过悬赏补充。',
-    rare:g.run.alternate?'本局仅此一次转流机会，选稀有牌即保留核心。':'现有两张配套已激活本系分支。请选择一张稀有牌。',
-    branch:'保留全部普通牌。三条分支只能同时启用一条。',
-    bounty:g.route.hunt?'已接取悬赏。再次点击可取消。':'悬赏可选，直接开始防守也能继续推进。',
-    resupply:'本章异变持续 6 波。下章将更换战区与异变规则。'
+    core:'集齐 2 张配套成型并解锁流派大招，3 张配套 + 专武 + 雕像印记达成满配。',
+    normal:lastSupply(g)?'最后一次普通选牌：多余的换牌次数自动转为 30 点大招能量。':
+      rolling?'本波已换牌，三张全为未持有的新牌。':g.canRedraw?
+      '每波可换 1 次牌（换牌后取消配套权重加成）。':'已用完换牌次数，可通过悬赏补充。',
+    rare:g.run.alternate?'本局仅此一次转流机会；直接选稀有牌则保留原核心。':'本系流派已成型，挑选一张强力首领稀有牌。',
+    branch:'保留所有已拿普通牌；三条分支任选一条启用。',
+    bounty:g.route.hunt?'已接取悬赏（再点一次可取消）。':'悬赏自选，不接也能正常开打。',
+    resupply:'本章异变规则持续 6 波，下章将轮换战区与新异变。'
   }
   el('draftHint').textContent=tips[kind]||reward
 }
