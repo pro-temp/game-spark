@@ -1,15 +1,15 @@
-import { objectives, sectors } from './harbor.js'
+import { errors } from './copy.js'
+import { objectives } from './harbor.js'
 
 const key = 'rust-bay.log.v1'
 export function unlocked(log) {
-  const next = log.medals.findIndex(mask => !(mask & 1))
-  return next < 0 ? sectors.length - 1 : next
+  return log.medals.length
 }
 
 export function load() {
   const log = {
     sound: true, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, index: 0,
-    medals: sectors.map(() => 0), times: sectors.map(() => 0), writable: true
+    medals: [], times: [], writable: true
   }
   try {
     const raw = localStorage.getItem(key)
@@ -18,10 +18,10 @@ export function load() {
     if (!data || typeof data !== 'object') return log
     for (const k of ['sound', 'motion']) if (typeof data[k] === 'boolean') log[k] = data[k]
     if (Array.isArray(data.medals)) {
-      for (let i = 0; i < sectors.length; i++) {
+      for (let i = 0; i < data.medals.length; i++) {
         const m = data.medals[i]
         if (!Number.isInteger(m) || m < 1 || m > 7 || !(m & 1)) break
-        log.medals[i] = m
+        log.medals.push(m)
         if (Array.isArray(data.times) && Number.isFinite(data.times[i]) && data.times[i] > 0) {
           log.times[i] = data.times[i]
         }
@@ -30,7 +30,7 @@ export function load() {
     if (Number.isInteger(data.index) && data.index >= 0 && data.index <= unlocked(log)) log.index = data.index
   } catch (error) {
     log.writable = error instanceof SyntaxError
-    console.warn('无法读取锈湾防线记录', error)
+    console.warn(errors.load, error)
   }
   return log
 }
@@ -42,15 +42,16 @@ export function save(log) {
     localStorage.setItem(key, JSON.stringify({sound, motion, index, medals, times}))
   } catch (error) {
     log.writable = false
-    console.warn('无法保存锈湾防线记录', error)
+    console.warn(errors.save, error)
   }
 }
 
 export function record(g, log) {
   const i = g.index
   const mask = objectives(g).reduce((bits, met, n) => met ? bits | (1 << n) : bits, 0)
-  log.medals[i] |= mask
+  if(i===log.medals.length)log.medals.push(mask)
+  else log.medals[i] |= mask
   if (!log.times[i] || g.time < log.times[i]) log.times[i] = g.time
-  log.index = Math.min(i + 1, sectors.length - 1)
+  log.index = i+1
   save(log)
 }

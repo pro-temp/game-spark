@@ -1,5 +1,6 @@
 import { Color, Group, TorusGeometry } from 'three'
 import { Shapes } from './shapes.js'
+import { regalia } from './regalia.js'
 import { paint } from './surface.js'
 import { clamp, TAU } from './harbor.js'
 
@@ -197,6 +198,8 @@ export class Giant {
     scene.add(this.root)
     const skin = paint('giant')
     this.skin = skin
+    this.armor = paint()
+    this.variants = new Map()
     this.belt = limb(skin,this.root,belt(),0,0,0)
     this.body = limb(skin,this.belt,trunk(),0,0,0)
     this.head = limb(skin,this.body,skull(),0,0.793,0.173)
@@ -230,7 +233,9 @@ export class Giant {
 
   select(index,hue) {
     this.accent = new Color(hue)
-    this.tone = new Color([0xfff5ee,0xffc39c,0xa2b9e1][index])
+    this.tone = new Color([0xfff5ee,0xffc39c,0xa2b9e1,0x9cdaff,0xffe8b3,0xbfe8a1,0xbf7966,0xc8bbfb,0xfabf8d,0x94e4eb,0xffd097,0xccbbff][index])
+    if (!this.variants.has(index)) this.variants.set(index,regalia(this,index,this.armor))
+    for (const [key,pieces] of this.variants) for (const piece of pieces) piece.visible=key===index
   }
 
   draw(g,time,shade,finish) {
@@ -241,7 +246,7 @@ export class Giant {
     const leap = b.phase === 'leap', wind = b.phase === 'aim' ? ease(progress) : 0
     const recovery = b.phase === 'recover' ? 1-ease((progress-0.18)*1.47) : 0
     const storm = b.phase === 'storm' ? ease(progress*2.5) : 0
-    const run = b.phase === 'hunt' || b.phase === 'arrive'
+    const run = b.phase === 'hunt'
     const swing = run ? Math.sin(b.stride) : 0
     const crouch = wind*0.34 + recovery*0.428 + (leap ? 0.23*Math.sin(Math.PI*progress) : 0)
     const crash = leap ? ease((progress-0.53)/0.47) : 0
@@ -280,6 +285,7 @@ export class Giant {
     }
     this.skin.color.copy(this.tone).lerp(white,b.flash*6).multiplyScalar(1.22)
     this.skin.emissive.copy(this.accent).multiplyScalar(0.037*armsUp+b.flash*0.78)
+    this.armor.emissive.copy(this.accent).multiplyScalar(0.176*armsUp+b.flash)
     shade(b.x,b.z,2.86+b.y*0.196)
   }
 }

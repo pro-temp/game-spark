@@ -1,4 +1,4 @@
-import { BACK, FRONT, HALF_WIDTH, BREACH, CREW_LIMIT, clamp } from './harbor.js'
+import { BACK, FRONT, HALF_WIDTH, BREACH, clamp } from './harbor.js'
 
 const moveKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']
 
@@ -18,6 +18,11 @@ export class Controls {
       if (e.code === 'Enter' && session.ready()) {
         e.preventDefault()
         session.command('start')
+      }
+      if (/^Digit[1-6]$/.test(e.code) && session.playing() && !e.repeat) {
+        const gun=session.game().armory[Number(e.code.slice(5))-1]
+        if(gun)session.command('gun-'+gun)
+        return
       }
       if (!moveKeys.includes(e.code)) return
       e.preventDefault()
@@ -39,7 +44,9 @@ export class Controls {
       if (!session.playing()) return
       session.take()
       canvas.setPointerCapture(e.pointerId)
-      this.clear()
+      // Upgrading is an action, not a new destination. Preserve the active
+      // ground order and any held keys until the player actually steers.
+      if(!destination.tower)this.clear()
       this.stick = {
         id: e.pointerId, x: e.clientX, y: e.clientY, radius: clamp(innerWidth * 0.118, 36, 58),
         mx: e.clientX, my: e.clientY, moving: false, destination
@@ -51,6 +58,7 @@ export class Controls {
       let dx = e.clientX - stick.x, dy = e.clientY - stick.y
       const len = Math.hypot(dx, dy)
       if (len < 4 && !stick.moving) return
+      if(!stick.moving)this.goal=null
       stick.moving = true
       if (len > stick.radius) {
         dx *= stick.radius / len
@@ -65,7 +73,10 @@ export class Controls {
     const release = e => {
       const s = this.stick
       if (!s || s.id !== e.pointerId) return
-      if (!s.moving && e.type === 'pointerup') this.goal = s.destination
+      if (!s.moving && e.type === 'pointerup') {
+        if (s.destination.tower) session.command('promote-'+s.destination.tower)
+        else this.goal = s.destination
+      }
       this.stick = null
       this.keyboard()
     }
@@ -75,12 +86,19 @@ export class Controls {
 
   destination(x, y, g) {
     const f = this.frame
+    for (const [i,pad] of g.pads.entries()) {
+      if(!pad.level)continue
+      const gun=pad.turret, at=f.project(gun.x,1.37,gun.z)
+      const price=f.project(pad.x,0.11,pad.z)
+      if (Math.hypot(x-at.x,y-at.y)<Math.max(23,f.unit*1.26) ||
+        (Math.abs(x-price.x)<Math.max(34,f.unit) && Math.abs(y-price.y)<Math.max(16,0.46*f.unit)))return {tower:i+1}
+    }
     // Test the projected parallelogram of each upright gate. Their bounding boxes
     // overlap on a phone, so an axis-aligned hit can select the preceding row.
     let selected = null, depth = Infinity
     for (const gate of g.gates) {
-      if (gate.wait > 0 || g.crew.length === CREW_LIMIT) continue
-      const d = f.project(gate.x,0.845,gate.z)
+      if (gate.taken) continue
+      const d = f.project(gate.x,0.75,gate.z+0.075)
       const u = (x-d.x)/(f.unit*f.cos)
       const v = (y-d.y-u*f.sin*f.slope*f.unit)/(f.unit*f.up)
       if (Math.abs(u) > 1.16 || Math.abs(v) > 0.916) continue
@@ -89,7 +107,7 @@ export class Controls {
         selected = gate
       }
     }
-    if (selected) return {x:selected.x,z:selected.z}
+    if (selected) return {x:selected.x,z:clamp(selected.z,0.86,BACK)}
     const p = f.ground(x,y)
     for (const tile of g.pads) {
       if (!tile.level && Math.max(Math.abs(tile.x-p.x),Math.abs(tile.z-p.z)) < 1.09) {

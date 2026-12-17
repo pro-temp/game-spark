@@ -291,3 +291,188 @@ h2 { font-size: 34px; line-height: 1.18; margin-top: 6px; font-weight: 1000; tra
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
 }
+
+/* Field commands */
+#bookBtn {
+  height:46px; padding:0 15px; gap:8px; background:var(--glass); border:1.5px solid var(--line);
+  border-radius:8px; font-size:15px; white-space:nowrap;
+}
+#bookBtn svg { color:var(--amber); width:24px; height:24px }
+body:not([data-mode="ready"]) #bookBtn, body:not([data-mode="play"]) :is(#belt,#drill) { display:none }
+#selector { min-width:0; margin-right:8px }
+#selector span, #phase { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#selector svg, #timer, #toolbar nav { flex-shrink:0 }
+#drill { position:absolute; top:calc(var(--top) + 51px); left:var(--left); color:#ffc97b; font-size:12px; font-weight:800; text-shadow:0 1px 4px #132036; background:#112334cf; padding:4px 10px; border-radius:4px }
+#belt, #slots { display:flex; align-items:center; gap:5px }
+#belt {
+  position:absolute; bottom:var(--bottom); left:50%; transform:translateX(-50%); padding:4px;
+  border-radius:10px; background:#102434d6; border:1px solid #c8e0ed61;
+  box-shadow:0 4px 15px #061c3045; font-size:13px; white-space:nowrap;
+}
+#multiplier { padding:0 7px; color:#ffda87 }
+#slots button {
+  background:#7896b72b; border:1px solid #9bb7dc42; color:#95b0cc; position:relative;
+  border-radius:6px; width:clamp(41px,5.6vw,76px); height:42px;
+}
+#slots img { width:91%; height:85%; object-fit:contain; filter:drop-shadow(0 1px 1px #111819); pointer-events:none }
+#slots i { position:absolute; left:4px; bottom:1px; font:800 10px Arial; text-shadow:0 1px 2px #141921 }
+#slots button[aria-pressed="true"] { border-color:#ffd784; background:linear-gradient(#ffb13469,#eb900326); color:#ffd172; box-shadow:inset 0 -2px #f3bc58 }
+body:has(#belt:not([hidden])) #task { bottom:calc(var(--bottom) + 62px) }
+body:has(#take:not([hidden])) #belt { display:none }
+.stat b, #timer { font-variant-numeric:tabular-nums }
+#count { color:#bcffe0 }
+#timer { white-space:nowrap }
+.summary { display:grid; grid-template-columns:repeat(6,1fr); row-gap:12px }
+.summary span { grid-column:span 2 }
+.summary span:first-child b { color:#ffdf99 }
+.summary span:nth-child(n+4) { grid-column:span 3 }
+.summary b { font-size:clamp(15px,4.35vw,21px) }
+#content > p.objectives { font-weight:800; color:#ffce70 }
+dialog[data-kind="pause"] #poster,dialog[data-kind="guide"] #poster { height:110px }
+dialog[data-kind="pause"] .rule b { white-space:nowrap }
+dialog:is([data-kind="sectors"],[data-kind="catalog"]) { max-width:min(94vw,652px); max-height:94dvh }
+dialog:is([data-kind="sectors"],[data-kind="catalog"]) .panel-body { display:block }
+dialog:is([data-kind="sectors"],[data-kind="catalog"]) #poster {
+  height:clamp(78px,13dvh,107px); min-height:0; background-position:center,center,55% 36%;
+}
+dialog:is([data-kind="sectors"],[data-kind="catalog"]) #dismiss { left:auto; right:12px }
+dialog:is([data-kind="sectors"],[data-kind="catalog"]) #content { padding:12px 17px 17px; gap:10px }
+dialog:is([data-kind="sectors"],[data-kind="catalog"]) h2 { font-size:28px }
+.pages, #exercise, #bookTabs, #objectStats { display:flex; align-items:center; gap:7px }
+.pages button, #bookTabs button { border-radius:6px; min-height:36px; font-size:14px; padding:6px 8px }
+.pages button:disabled { opacity:.37 }
+.pages button:nth-child(2) { flex:1; color:var(--sea) }
+#zones { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }
+.zone {
+  border-radius:7px; overflow:hidden; padding:8px 12px; position:relative; isolation:isolate;
+  min-height:60px; background:linear-gradient(90deg,#0a1b2ae8,#182939db 51%,#2234486e),var(--map) center 26%/cover;
+}
+.zone.active { background:linear-gradient(92deg,#16375f,#145070de 50%,#11456f44),var(--map) center/cover; border-color:#94dcff }
+.zone:disabled { color:#bfced9 }
+.zone.landmark { border-color:#dfa466 }
+.zone span { font-size:15px; margin-left:0; text-shadow:0 1px 4px #02131f; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.zone small { font-size:11px; color:#d3e1ea; overflow:hidden; text-overflow:ellipsis }
+.zone > svg { width:19px; height:19px; flex:none; color:#dae4ed; filter:drop-shadow(0 2px 2px #132131) }
+.zone .stars { gap:1px; flex-shrink:0 }
+.zone .stars svg { width:15px; height:15px }
+#content > :is(.mapHelp,#trialNote) { font-size:12px; color:#b8cfde }
+#exercise { border-top:1px solid #ffffff25; padding-top:11px }
+#exercise label { font-size:15px; font-weight:800; white-space:nowrap }
+#exercise input {
+  width:100%; flex:1; min-width:64px; padding:7px 10px; height:40px; font-size:18px;
+  border-radius:7px; border:1px solid #53768c; background:#071b2d; font-weight:750; color:#fff;
+  font-variant-numeric:tabular-nums; user-select:text; -webkit-user-select:text;
+}
+#exercise input:focus { outline:1px solid var(--sea) }
+#exercise input[aria-invalid="true"] { border-color:#ff8357 }
+#exercise:has(input[aria-invalid="true"]) ~ #trialNote { color:#ffb592 }
+#exercise button { background:linear-gradient(#ffd37e,#efaf4a); color:#30271e; border-radius:7px; min-height:40px; font-weight:900; font-size:14px; white-space:nowrap; padding:6px 15px }
+#presets { display:flex; gap:7px }
+#presets button { flex:1; min-height:33px; border-radius:6px; font-size:13px; padding-inline:2px; white-space:nowrap }
+#content > #preview { color:#ffdb8d; font-size:13px }
+#pickModel {
+  color:inherit; background:transparent; border:0; padding:0 10px 0 0; margin:0; font:inherit;
+  outline-offset:4px; cursor:pointer; max-width:100%;
+}
+#pickModel option { background:#162734; color:white; font-size:16px; font-weight:500 }
+#bookTabs button { flex:1; min-width:0; white-space:nowrap }
+#bookTabs button[aria-pressed="true"] { color:var(--amber); border-color:#ffe19caa; background:#eaa84621 }
+#turntable {
+  height:clamp(219px,37dvh,358px); position:relative; overflow:hidden; border-radius:9px;
+  background:radial-gradient(ellipse at 50% 89%,#0d1c2c 0%,transparent 29%),
+    linear-gradient(#a3dfff0a 1px,transparent 1px) center/29px 29px,
+    linear-gradient(90deg,#a3dfff0a 1px,transparent 1px) center/29px 29px,
+    radial-gradient(ellipse at 50% 54%,#2e5367,#0e2537 73%);
+  border:1px solid #54748d6e;
+}
+#inspection { position:absolute; inset:12px 23px 12px }
+#inspection canvas { position:absolute; inset:0; pointer-events:auto; cursor:grab; touch-action:none }
+#inspection canvas:active { cursor:grabbing }
+#turntable .round { position:absolute; left:10px; top:50%; transform:translateY(-50%); width:37px; height:47px }
+#turntable .round + .round { left:auto; right:10px }
+#turntable span, #turntable small { position:absolute; font-size:12px; font-weight:600; color:#bbd4e8; pointer-events:none; text-shadow:0 2px 4px #0b182d }
+#bookCount { top:11px; left:13px }
+#objectStatus { right:13px; top:11px; color:var(--amber)!important }
+#turntable small { bottom:10px; left:50%; transform:translateX(-50%); color:#87a9be; white-space:nowrap }
+#description h3 { font-size:24px; margin:0 0 4px; color:#fff2cf; letter-spacing:.02em }
+#description p { font-size:14px; line-height:1.65; color:#ccdeeb; min-height:3.3em }
+#objectStats { padding:11px 2px; border-block:1px solid #afd6ff35 }
+#objectStats span { flex:1; font-size:12px; text-align:center; color:#a3c5dc }
+#objectStats span+span { border-left:1px solid #afd6ff35 }
+#objectStats b { display:block; color:white; font-size:16px; margin-top:4px }
+
+@media (max-width:900px), (max-aspect-ratio:4/3) {
+  #progress { position:static; transform:none; margin-inline:10px auto; flex:1; max-width:260px; min-width:0 }
+}
+@media (max-width:740px), (max-height:500px){
+  #bookBtn { height:41px; padding-inline:9px }
+  #slots button { height:36px }
+  #slots i { font-size:9px }
+  #belt { font-size:12px }
+  body:has(#belt:not([hidden])) #task { bottom:calc(var(--bottom) + 53px) }
+}
+@media (max-width:600px){
+  #bookBtn span { display:none }
+  #bookBtn { width:41px; padding:0 }
+  #progress { margin-inline:5px; padding-inline:6px }
+  #turntable .round { width:29px; height:39px; left:6px }
+  #turntable .round + .round { right:6px }
+  #inspection { inset:21px 12px }
+  #bookTabs { gap:4px }
+  #bookTabs button { font-size:12px; padding:4px 0 }
+  #presets { gap:4px }
+  #presets button, #content > #preview { font-size:11px }
+  #objectStats b { font-size:14px }
+  .zone { padding:7px 6px; gap:4px; min-height:56px }
+  .zone b { font-size:16px }
+  .zone span { font-size:12px }
+  .zone small { font-size:10px }
+  .zone > svg { width:15px; height:15px }
+  .zone .stars { position:absolute; left:5px; bottom:4px; gap:0 }
+  .zone .stars svg { width:8px; height:8px }
+  #exercise label { font-size:13px }
+  #exercise button { font-size:13px; padding-inline:11px }
+  dialog:is([data-kind="sectors"],[data-kind="catalog"]) #content { padding:10px; gap:8px }
+}
+@media (max-width:530px){
+  body[data-mode="play"] #toolbar { flex-wrap:wrap }
+  #progress { order:3; margin:3px 0 0; width:auto; flex:0 0 100%; max-width:none; display:flex; align-items:center; gap:10px; padding:4px 7px }
+  #progress > div:first-child { font-size:12px; gap:10px; justify-content:flex-start; flex-shrink:1; min-width:0 }
+  #progress .meter { flex:1; height:6px; margin:0; min-width:32px }
+  #progress #timer { font-size:12px }
+  #bulletin { top:calc(var(--top) + 79px); font-size:clamp(12px,4vw,17px) }
+  #drill { top:calc(var(--top) + 76px); padding:2px 5px; font-size:10px }
+  body[data-mode="play"]:has(#take:not([hidden])) #sound { top:75px }
+  body:has(#bulletin:not([hidden])) #drill { display:none }
+  #slots button { width:clamp(31px,12.1vw,54px) }
+  #slots { gap:3px }
+  #multiplier { padding-inline:3px }
+  #task { width:max-content; font-size:12px; max-width:calc(100% - 12px); white-space:normal }
+}
+@media (max-width:370px){
+  nav { gap:4px }
+  .round, #bookBtn { width:36px; height:36px }
+  #selector { font-size:12px; min-height:36px; gap:5px; padding-inline:7px }
+  #selector svg:first-child { display:none }
+  #presets button { font-size:10px }
+  #slots button { width:11.41vw }
+  #bookTabs button { font-size:11px }
+  #exercise button { padding-inline:7px }
+}
+@media (max-height:500px) and (min-width:531px){
+  #belt { left:auto; right:var(--right); transform:none; bottom:8px }
+  #slots button { width:38px; height:31px }
+  #task { font-size:12px }
+  body:has(#belt:not([hidden])) #task { bottom:12px; left:var(--left); transform:none; max-width:39%; white-space:normal }
+  dialog[data-kind="catalog"] #content { grid-template-columns:53% 1fr }
+  #turntable { grid-column:1; grid-row:1/4 }
+  #bookTabs { grid-column:2; display:grid; grid-template-columns:1fr 1fr }
+  #bookTabs button { min-height:29px; font-size:12px }
+  #objectStats b { font-size:12px }
+  #description h3 { font-size:18px }
+  #description p { font-size:12px }
+  #inspection { inset:17px 16px }
+  dialog:is([data-kind="sectors"],[data-kind="catalog"]) #poster { height:57px }
+  dialog:is([data-kind="sectors"],[data-kind="catalog"]) .intro { display:flex; align-items:baseline; gap:14px; padding:0 18px 12px }
+  dialog:is([data-kind="sectors"],[data-kind="catalog"]) h2 { font-size:21px }
+}

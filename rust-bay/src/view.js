@@ -9,12 +9,21 @@ import { Stations } from './stations.js'
 import { Effects } from './fx.js'
 import { Giant } from './giant.js'
 import { Weather } from './weather.js'
-import { clamp, lerp, PAD_Z } from './harbor.js'
+import { applies, clamp, lerp, PAD_Z } from './harbor.js'
 
 const light = [
   {sky: 0xfff9ee, ground: 0xb9bfd8, sun: 0xfff4e0, ocean: 0xffffff, floor: 0xffffff, x: -1.4, z: 16},
   {sky: 0xffddad, ground: 0xaf99df, sun: 0xffce9b, ocean: 0xffd8ea, floor: 0xffefe7, x: -17, z: -11},
-  {sky: 0xc9dcff, ground: 0x979ece, sun: 0xe0fdff, ocean: 0x779acc, floor: 0xd6daf0, x: 12, z: 7}
+  {sky: 0xc9dcff, ground: 0x979ece, sun: 0xe0fdff, ocean: 0x779acc, floor: 0xd6daf0, x: 12, z: 7},
+  {sky: 0xcaefff, ground: 0x8eafea, sun: 0xe0f6ff, ocean: 0x83dbf7, floor: 0xe6f8ff, x: -16, z: -6},
+  {sky: 0xffe5bd, ground: 0xd3a29d, sun: 0xffddab, ocean: 0xd7ce90, floor: 0xfff5ed, x: 5, z: 14},
+  {sky: 0xdaf5ea, ground: 0x8fac9f, sun: 0xfff5d7, ocean: 0x9ddeab, floor: 0xe7ffed, x: -14, z: 7},
+  {sky: 0xd2c6f1, ground: 0xff8b69, sun: 0xffe1dd, ocean: 0xd37877, floor: 0xfff0e8, x: 10, z: -13},
+  {sky: 0xcbd5ff, ground: 0x9aaedc, sun: 0xe8f0ff, ocean: 0x677eca, floor: 0xe9edff, x: 13, z: 11},
+  {sky: 0xffedce, ground: 0xdfcaac, sun: 0xffd796, ocean: 0xd7aa8a, floor: 0xfff1e4, x: -12, z: -17},
+  {sky: 0xcafffa, ground: 0xa6cefa, sun: 0xddf7ff, ocean: 0x6598b7, floor: 0xd3edf7, x: 11, z: 17},
+  {sky: 0xf4f8ff, ground: 0xe4ba87, sun: 0xffecbb, ocean: 0xbeefff, floor: 0xfff9ea, x: 17, z: -5},
+  {sky: 0xb2c1ff, ground: 0xe09dff, sun: 0xc8e7ff, ocean: 0x5e419e, floor: 0xe0ecff, x: -14, z: 11}
 ]
 
 // Orthographic ground projection shared by the camera, world labels and touch hit testing.
@@ -40,11 +49,11 @@ export class Frame {
 
   follow(g, ready, dt, shake) {
     const p = g.player, factor = 1 - Math.exp(-dt * 7.1)
-    const span = Math.max(9.85, (this.aspect < 0.77 ? 10.13 : 10.95) / this.aspect) + Math.min(0.93, (g.crew.length - 1) * 0.115)
+    const span = Math.max(9.85, (this.aspect < 0.77 ? 10.13 : 10.95) / this.aspect) + Math.min(2.03, (g.crew.length - 1) * 0.067)
     const lead = Math.min(span * 0.37, 4.22) - Math.min(1.11, Math.max(0, -p.z * 0.36))
     let desiredZ = p.z - lead
     const narrow = clamp((0.98-this.aspect)*2.5,0,1)
-    const laneSide = g.index === 1 ? 1 : -1
+    const laneSide = g.sector.lanes.length===2 ? 0 : g.sector.side
     const recruiting = g.hint === 'weapon' || g.hint === 'gate'
     const flank = recruiting ? laneSide*narrow*clamp(1.31-Math.abs(p.x)*0.35,0,1.31) : 0
     let desiredX = p.x - 0.26 - clamp(p.x*0.098,-0.64,0.64) + flank
@@ -70,7 +79,7 @@ export class Frame {
       const h = Math.abs(dx * this.sin + dz * this.cos) * this.slope + 9.1
       target = Math.max(span, w/this.aspect, h)
       if (b.phase === 'aim' || b.phase === 'leap') {
-        // Frame the jump before take-off. The body rises 4 m and the hands
+        // Frame the jump before take-off. The body rises up to 4.75 m and the hands
         // reach 7 m above the feet. Keep both the fists and the landing circle visible.
         const spot = b.targets[0]
         const lift = b.phase === 'aim' ? Math.min(1,1.21*b.clock/b.period) : 1
@@ -123,6 +132,14 @@ export class Frame {
     return {x: this.cx + d.x, z: this.cz + d.z}
   }
 
+  person(x,z,size=1,air=0) {
+    const dx=x-this.cx,dz=z-this.cz
+    const h=(dx*this.sin+dz*this.cos)*this.slope
+    const half=this.zoom*0.5
+    return Math.abs(dx*this.cos-dz*this.sin)<half*this.aspect+size*0.738 &&
+      h>-half-0.561*size && h<half+(2.136*size+air)*this.up+0.532
+  }
+
   visible(x, z) {
     const u = x - this.cx, v = z - this.cz
     return Math.abs(u * this.cos - v * this.sin) < this.zoom * this.aspect * 0.5 + 2.2 &&
@@ -157,6 +174,7 @@ export class View {
     const material = paint()
     this.frame = new Frame()
     this.visible = (x,z) => this.frame.visible(x,z)
+    this.person = (x,z,s,h) => this.frame.person(x,z,s,h)
     this.yard = makeYard(scene, material)
     this.weather = new Weather(scene, material)
     this.stations = new Stations(scene, material, game)
@@ -168,13 +186,18 @@ export class View {
   }
 
   reset(game) {
-    const l = light[game.index]
+    const {area,hue,field}=game.sector
+    const l=light[area]
+    const day=applies(game,'blackout')?3:game.sector.sun
+    const angle=field*Math.PI/2
     this.sky.color.set(l.sky)
     this.sky.groundColor.set(l.ground)
     this.sun.color.set(l.sun)
-    this.sun.position.set(l.x, 19, l.z)
-    this.yard.select(game.index, l)
-    this.giant.select(game.index, game.sector.hue)
+    this.sun.color.multiply(new Color([0xffffff,0xffdebb,0xb4dcff,0x86a3e7][day]))
+    this.sky.color.multiply(new Color([0xffffff,0xffeccf,0xdcefff,0xadb4ea][day]))
+    this.sun.position.set(l.x*Math.cos(angle)+l.z*Math.sin(angle),19,l.z*Math.cos(angle)-l.x*Math.sin(angle))
+    this.yard.select(area,l)
+    this.giant.select(area,hue)
     this.figures.fallen.length = 0
     this.fx.reset()
     this.time = 0
@@ -201,9 +224,10 @@ export class View {
     this.frame.follow(g, ready, dt, motion ? this.fx.shake : 0)
     this.yard.sea.clock.value = this.time
     this.yard.barricades(g.pads)
+    this.yard.move(this.time,motion)
     this.weather.draw(g, this.frame, this.time, motion)
     this.stations.draw(g, this.time, this.visible, this.fx.shade)
-    this.figures.draw(g, this.time, dt, this.visible, this.fx.shade, this.finish)
+    this.figures.draw(g,this.time,dt,this.person,this.fx.shade,this.finish,this.frame.unit)
     this.giant.draw(g, this.time, this.fx.shade, this.finish)
     this.fx.draw(g, this.frame, dt, this.time, goal)
     this.renderer.render(this.scene, this.frame.cam)

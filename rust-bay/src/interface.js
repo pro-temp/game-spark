@@ -1,43 +1,50 @@
+import { page, hud, guidance, notices, atlas, codex, rules, menu, result, escapeHTML } from './copy.js'
 import cover from '../assets/rescue.webp'
-import { jobs, objectives, sectors } from './harbor.js'
+import { compact, fraction } from './numbers.js'
+import { Gallery, silhouette } from './gallery.js'
+import { surfaceURL } from './yard.js'
+import { jobs, objectives, sectorAt } from './harbor.js'
 import { unlocked } from './log.js'
 
 const $ = id => document.getElementById(id)
 const icon = id => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>'
 const number = i => String(i + 1).padStart(2, '0')
 const action = (id, label, image = '', style = 'soft') =>
-  '<button class="' + style + '" data-command="' + id + '">' + (image ? icon(image) : '') + label + '</button>'
+  '<button class="' + style + '" data-command="' + id + '">' + (image ? icon(image) : '') + escapeHTML(label) + '</button>'
 const primary = (id, label, img = 'play') => action(id, label, img, 'primary')
 const line = (...cells) => '<div class="line">' + cells.join('') + '</div>'
 const star = met => '<svg class="' + (met ? 'bright' : '') + '" aria-hidden="true"><use href="#star"/></svg>'
-const rule = (name, text) => '<p class="rule"><b>' + name + '</b><span>' + text + '</span></p>'
-
-const guidance = {
-  weapon: '自动开火 · 击碎箱子换步枪',
-  gate: '沿蓝门移动，每道门增援一人',
-  collect: '到缺口捡金币，攒钱建塔',
-  build: '站定在地块上，用金币架设机炮',
-  cache: '靠近补给箱，解锁支援',
-  hold: '守住缺口，准备迎战',
-  boss: '集中火力击退巨人',
-  dodge: '离开红圈！',
-  leap: '避开重砸 · 深红区致命',
-  recover: '落地硬直 · 伤害提升 50%'
-}
-
-function notice(e, game) {
-  switch (e.type) {
-    case 'drone': return '步行机甲就位'
-    case 'frost': return '寒潮穿透'
-    case 'build': return '机炮就位'
-    case 'surge': return '新一波感染者'
-    case 'charge': return '巨人冲锋 · 向侧面闪避'
-    case 'boss': return game.sector.boss + ' 来袭'
-  }
-}
+const rule = (name, text) => '<p class="rule"><b>' + escapeHTML(name) + '</b><span>' + escapeHTML(text) + '</span></p>'
 
 function copy(el, text) {
   if (el.textContent !== String(text)) el.textContent = text
+}
+
+// A tap immediately following a battlefield drag can end on the new result
+// dialog without a compatibility click. Complete a stationary touch here and
+// cancel its synthetic click. Scrolling and multi-touch stay with the browser.
+function resultTouches(panel) {
+  let tap=null
+  panel.addEventListener('touchstart',event=>{
+    const button=event.target.closest('button[data-command]')
+    tap=panel.dataset.kind==='result' && button && event.touches.length===1 ?
+      {button,point:event.touches[0]} : null
+  },{passive:true})
+  panel.addEventListener('touchmove',event=>{
+    if(!tap)return
+    const point=event.touches[0]
+    if(Math.hypot(point.clientX-tap.point.clientX,point.clientY-tap.point.clientY)>9)tap=null
+  },{passive:true})
+  panel.addEventListener('touchcancel',()=>{tap=null})
+  panel.addEventListener('touchend',event=>{
+    const current=tap
+    tap=null
+    if(!current || !event.cancelable || event.touches.length)return
+    const point=event.changedTouches[0]
+    if(!current.button.contains(document.elementFromPoint(point.clientX,point.clientY)))return
+    event.preventDefault()
+    current.button.click()
+  },{passive:false})
 }
 
 export class Hud {
@@ -45,6 +52,7 @@ export class Hud {
     document.documentElement.style.setProperty('--cover', 'url("' + cover + '")')
     this.log = log
     this.panel = $('panel')
+    resultTouches(this.panel)
     this.bank = $('bank')
     this.count = $('count')
     this.hearts = [...$('life').children]
@@ -59,9 +67,22 @@ export class Hud {
     document.addEventListener('click', e => {
       const button = e.target.closest('button[data-command]')
       if (button) {
-        button.blur()
+        if(!this.panel.open)button.blur()
         dispatch(button.dataset.command)
       }
+    })
+    this.panel.addEventListener('input',event=>{
+      if(event.target.id==='level')this.preview()
+    })
+    this.panel.addEventListener('change',event=>{
+      if(event.target.id==='pickModel')this.gallery.jump(Number(event.target.value))
+    })
+    document.addEventListener('keydown',event=>{
+      if(this.current==='catalog' && event.target.id!=='pickModel' && ['ArrowLeft','ArrowRight'].includes(event.key)){
+        event.preventDefault()
+        this.turn(event.key==='ArrowLeft'?'prev':'next')
+      }
+      if(event.target.id==='level' && event.key==='Enter')dispatch('trial')
     })
     this.panel.addEventListener('cancel', event => {
       event.preventDefault()
@@ -71,58 +92,115 @@ export class Hud {
 
   sound(enabled = this.log.sound) {
     $('sound').innerHTML = icon(enabled ? 'on' : 'off')
-    $('sound').setAttribute('aria-label', enabled ? '关闭声音' : '开启声音')
+    $('sound').setAttribute('aria-label', enabled ? page.soundOff : hud.soundOn)
   }
 
-  mode(value, g) {
-    document.body.dataset.mode = value
-    $('selector').querySelector('span').textContent = number(g.index) + '　' + g.sector.name
-    this.bulletin.hidden = true
-    this.until = 0
+  mode(value,g,practice) {
+    document.body.dataset.mode=value
+    const selector=$('selector')
+    selector.querySelector('span').textContent=hud.sector(number(g.index),g.sector.name)
+    selector.title=menu.pattern(this.condition(g.sector))
+    $('drill').hidden=practice!=='trial'||value!=='play'
+    this.bulletin.hidden=true
+    this.messagePriority=0
+    this.until=0
+    this.lastHint=''
+    this.loadout=''
+    if(value==='play' && g.index>0){
+      this.bulletin.hidden=false
+      copy(this.bulletin,g.sector.landmark?menu.checkpoint(g.sector.number):this.condition(g.sector))
+      this.until=1.43
+    }
+  }
+
+  condition(sector) {
+    return menu.marked(atlas.missions[sector.rule][0],sector.second && atlas.missions[sector.second][0])
+  }
+
+  weapons(g){
+    const belt=$('belt'),key=g.armory.join()+'|'+g.weapon
+    if(this.loadout===key)return
+    this.loadout=key
+    belt.hidden=!g.armory.length
+    copy($('multiplier'),hud.fire(compact(g.power)))
+    $('slots').replaceChildren(...g.armory.map((id,i)=>{
+      const el=document.createElement('button'),key=document.createElement('i')
+      const name=codex[id][0],active=id===g.weapon
+      el.dataset.command='gun-'+id
+      el.setAttribute('aria-label',(active?hud.armed:hud.firing)(name))
+      el.setAttribute('aria-pressed',String(active))
+      el.title=hud.fieldGun(i+1,name)
+      const pic=new Image()
+      pic.src=silhouette(id)
+      pic.alt=''
+      key.textContent=i+1
+      el.append(pic,key)
+      return el
+    }))
+  }
+
+  announce(g,e) {
+    let label=notices[e.type],priority=1
+    switch(e.type){
+      case 'offensive': label=menu.pattern(atlas.missions[g.sector.rule][0]);priority=2; break
+      case 'wave': label=hud.waveAlert(e.value,compact(g.unit*g.sector.volunteers)); break
+      case 'boss': label=notices.boss(g.sector.boss); priority=4; break
+      case 'promote': label=hud.promotion(codex[g.pads.find(p=>p.x===e.x).turret.type][0],e.value); priority=3; break
+      case 'build': label=hud.tower(codex[e.value][0]); priority=3; break
+      case 'airdrop': label=hud.drop(codex[e.value][0]); break
+      case 'upgrade': label=g.power===1n?hud.open(codex[e.value][0]):hud.acquire(codex[e.value][0],compact(g.power)); priority=3; break
+      case 'equip': label=hud.equip(codex[e.value][0]); priority=3; break
+      case 'shortfall': label=hud.shortfall(compact(e.value)); priority=3; break
+      case 'charge': case 'rage': case 'fuse': case 'airRaid': priority=2; break
+    }
+    if (!label || (g.time<this.until-0.45 && this.messagePriority>priority))return
+    this.messagePriority=priority
+    this.until=g.time+1.361
+    this.bulletin.hidden=false
+    copy(this.bulletin,label)
   }
 
   update(g) {
-    copy(this.bank, g.bank)
-    copy(this.count, g.crew.length)
-    this.hearts.forEach((node, i) => node.classList.toggle('empty', i >= g.player.hp))
-    const b = g.boss
-    const left = Math.ceil(g.sector.time - g.time)
-    this.progress.hidden = !b && left > 6
-    this.progress.classList.toggle('boss', !!b)
-    this.count.parentElement.hidden = g.crew.length === 1
-    $('life').hidden = g.player.hp === 3
-    copy(this.phase, b ? g.sector.boss : '巨人抵达')
-    copy(this.timer, b ? Math.ceil(b.hp) : '0:' + String(left).padStart(2,'0'))
-    this.bar.style.transform = 'scaleX(' + (b ? b.hp / g.sector.health : g.time / g.sector.time) + ')'
-    const danger = b && b.targets.length > 0
-    let hint = g.hint
-    if (danger) hint = b.phase === 'storm' ? 'dodge' : 'leap'
-    else if (b && b.phase === 'recover') hint = 'recover'
-    this.hint.classList.toggle('danger', !!danger)
-    const paying = g.pads.find(p => p.active)
-    if (hint !== this.lastHint || g.time < this.hintStart) {
-      this.lastHint = hint
-      this.hintStart = g.time
+    copy(this.bank,compact(g.bank))
+    copy(this.count,compact(g.troops))
+    if(g.bank!==this.bankRaw){
+      this.bankRaw=g.bank
+      this.bank.title=hud.absolute(page.funds,g.bank)
     }
-    const brief = hint !== 'weapon' && g.time-this.hintStart < 1.72
-    this.hint.hidden = !danger && !paying && !brief
-    if (!danger && paying) {
-      const left = paying.cost - paying.paid
-      copy(this.hint, g.bank ? '架设机炮 · ' + paying.paid + ' / ' + paying.cost : '还差 ' + left + ' 枚金币')
-    } else copy(this.hint, guidance[hint])
-    for (const e of g.events) {
-      const message = notice(e, g)
-      if (message) {
-        this.until = g.time + 1.38
-        this.bulletin.hidden = false
-        copy(this.bulletin, message)
-      }
+    if(g.troops!==this.troopsRaw){
+      this.troopsRaw=g.troops
+      this.count.title=hud.absolute(page.units,g.troops)
     }
-    if (!this.bulletin.hidden && g.time > this.until) this.bulletin.hidden = true
+    this.weapons(g)
+    this.hearts.forEach((node,i)=>node.classList.toggle('empty',i>=g.player.hp))
+    const b=g.boss,left=Math.ceil(g.sector.time-g.time)
+    this.progress.classList.toggle('boss',!!b)
+    $('life').hidden=g.player.hp===3
+    const wave=g.sector.number>=10000000?hud.compactWave:hud.wave
+    copy(this.phase,b?g.sector.boss:left<=5?hud.arrival:wave(g.sector.number,g.wave+1,g.sector.beats+1))
+    copy(this.timer,b?compact(b.hp):hud.countdown(left))
+    this.bar.style.transform='scaleX('+(b?fraction(b.hp,g.sector.health):g.time/g.sector.time)+')'
+    const danger=b && b.targets.length>0
+    let hint=g.slow>0?'slow':g.hint
+    if (danger) hint=b.phase==='storm'?'dodge':'leap'
+    else if (b && b.phase==='recover')hint='recover'
+    this.hint.classList.toggle('danger',!!danger)
+    const paying=g.pads.find(p=>p.active)
+    if(hint!==this.lastHint){
+      this.lastHint=hint
+      this.hintStart=g.time
+    }
+    const brief=hint!=='weapon' && g.time-this.hintStart<1.96
+    this.hint.hidden=!danger && !paying && !brief
+    if(!danger && paying)copy(this.hint,g.bank?hud.paying(compact(paying.paid),compact(paying.cost)):hud.shortfall(compact(paying.cost-paying.paid)))
+    else copy(this.hint,guidance[hint])
+    for(const e of g.events)this.announce(g,e)
+    if(!this.bulletin.hidden && g.time>this.until)this.bulletin.hidden=true
   }
 
   show(kind, title, eyebrow, html) {
     this.current = kind
+    this.panel.dataset.kind=kind
     $('heading').textContent = title
     $('eyebrow').textContent = eyebrow
     $('content').innerHTML = html
@@ -130,7 +208,8 @@ export class Hud {
     $('storage').hidden = this.log.writable
     if (!this.panel.open) this.panel.showModal()
     this.panel.scrollTop = 0
-    this.panel.querySelector('.primary, .zone.active').focus({preventScroll: true})
+    const focused=this.panel.querySelector('.primary, .zone.active') || this.panel.querySelector('#content button:enabled')
+    focused.focus({preventScroll:true})
   }
 
   close() {
@@ -140,61 +219,119 @@ export class Hud {
 
   options() {
     const log = this.log
-    return line(action('sound', log.sound ? '音效开' : '音效关', log.sound ? 'on' : 'off'),
-      action('motion', log.motion ? '震屏开' : '震屏关'))
+    return line(action('sound', log.sound ? menu.soundOn : menu.soundOff, log.sound ? 'on' : 'off'),
+      action('motion', log.motion ? menu.motionOn : menu.motionOff))
   }
 
   guide(g) {
-    this.show('guide', '行动指南', number(g.index) + '  /  ' + g.sector.name,
-      rule('移动', '按住拖动、点地前往，或用 WASD 和方向键。自动瞄准，打碎白箱换步枪。') +
-      rule('增援', '沿蓝门前进，每门增援一名士兵。蓝门会再生，最多 12 人。') +
-      rule('建塔', '走近拾币，站定在标价地块上付款。离开保留进度，付清后自动架设机炮。') +
-      rule('支援', '靠近前线补给箱，击破后获得步行机甲和寒潮穿透。') +
-      rule('迎战', '横移躲开冲锋。巨人跃起时离开红圈，深红区的重砸会消灭全队。趁它落地反击。') +
-      this.options() + primary('close', '知道了', ''))
+    this.show('guide', menu.guide, menu.sector(number(g.index), g.sector.name),
+      rules.map(([name, text]) => rule(name, text)).join('') + this.options() + primary('close', menu.confirm, ''))
   }
 
   paused(g) {
-    this.show('pause', '行动暂停', number(g.index) + '  /  ' + g.sector.name,
-      '<p>' + g.sector.briefing + '</p>' + this.options() +
-      line(action('guide', '玩法说明', 'help'), action('restart', '重新开始', 'restart')) +
-      line(action('home', '返回整备', 'home'), primary('resume', '继续行动')))
+    const s=g.sector
+    const mods=[s.rule,s.second].filter(Boolean).map(id=>rule(...atlas.missions[id])).join('')
+    this.show('pause',menu.paused,menu.sector(number(g.index),s.name),
+      '<p class="objectives">'+escapeHTML(hud.medal(g.pads.filter(p=>p.level).length,g.caches.filter(c=>!c.hp).length))+'</p>'+
+      (s.landmark?'<p>'+escapeHTML(menu.overrun)+'</p>':'')+mods+rule(menu.roster,menu.rollcall(s.guns.map(id=>codex[id][0])))+
+      rule(menu.opposition,menu.rollcall(s.threats.map(id=>codex[id][0])))+
+      this.options()+line(action('guide',page.help,'help'),action('catalog',menu.armory,'book'))+
+      line(action('home',menu.home,'home'),action('restart',menu.restart,'restart'))+
+      primary('resume',menu.resume))
   }
 
-  sectors(g) {
-    const log = this.log
-    const list = sectors.map((s, i) => {
-      const locked = i > unlocked(log)
-      const best = log.times[i] ? ' · 最快 ' + log.times[i].toFixed(1) + ' 秒' : ''
-      const stars = jobs.map((_, j) => star(log.medals[i] & (1 << j))).join('')
-      return '<button data-command="sector-' + i + '" class="zone' + (i === g.index ? ' active' : '') +
-        '"' + (locked ? ' disabled' : '') + '><b>' + number(i) + '</b><span>' + s.name +
-        '<small>' + (locked ? '通过上一港区后解锁' : s.boss + best) + '</small></span>' +
-        (locked ? icon('lock') : '<div class="stars">' + stars + '</div>') + '</button>'
+  sectors(g,chapter=Math.floor(g.index/8)) {
+    const log=this.log, frontier=unlocked(log)
+    const start=chapter*8
+    const missions=Array.from({length:8},(_,offset)=>sectorAt(start+offset))
+    const list=missions.map(s=>{
+      const i=s.index,locked=i>frontier
+      const detail=log.times[i]?menu.record(s.boss,log.times[i].toFixed(1)):this.condition(s)
+      const stars=jobs.map((_,j)=>star(log.medals[i] & (1<<j))).join('')
+      return '<button data-command="sector-'+i+'" class="zone'+(i===g.index?' active':'')+(s.landmark?' landmark':'')+
+        '" title="'+escapeHTML(locked?menu.locked:s.briefing)+'"'+(locked?' disabled':'')+'><b>'+number(i)+'</b><span>'+escapeHTML(s.name)+
+        '<small>'+escapeHTML(detail)+'</small></span>'+(locked?icon('lock'):'<div class="stars">'+stars+'</div>')+'</button>'
     }).join('')
-    this.show('sectors', '选择港区', 'RUST BAY  /  港区海图',
-      list + '<p>击退巨人、架设双塔、开启两箱补给各得一星。通关后可以重返港区补星。</p>')
+    const pager=(dir,label,iconId,disabled)=>'<button class="soft" aria-label="'+escapeHTML(label)+'" data-command="page-'+
+      (chapter+dir)+'"'+(disabled?' disabled':'')+'>'+icon(iconId)+'</button>'
+    this.show('sectors',menu.route(start+1,start+8),menu.map,
+      '<div class="pages">'+pager(-1,menu.pageBack,'prev',chapter===0)+
+      action('frontier',menu.milestones(frontier+1),'map')+pager(1,menu.pageNext,'next',start+16>Number.MAX_SAFE_INTEGER)+'</div>'+
+      '<div id="zones">'+list+'</div><p class="mapHelp">'+escapeHTML(menu.stars)+'</p>'+
+      '<div id="exercise"><label for="level">'+escapeHTML(menu.trial)+'</label>'+
+      '<input id="level" type="text" inputmode="numeric" autocomplete="off" maxlength="16" value="'+
+      (g.index+1)+'" aria-label="'+escapeHTML(menu.levelInput)+'">'+
+      action('trial',menu.trialButton,'play')+'</div>'+
+      '<div id="presets" role="group" aria-label="'+escapeHTML(menu.jump)+'">'+
+      [10,100,1000,10000].map(n=>action('sample-'+n,menu.region(n))).join('')+'</div>'+
+      '<p id="preview" aria-live="polite"></p><p id="trialNote">'+escapeHTML(menu.trialNote)+'</p>')
+    $('zones').querySelectorAll('.zone').forEach((button,i)=>{
+      button.style.setProperty('--map','url("'+surfaceURL(missions[i].area)+'")')
+    })
+    this.preview()
   }
 
-  result(g, practice) {
-    if (practice) {
-      this.show('result', g.outcome === 'won' ? '防守成功' : '防线失守', '演示局  /  ' + g.sector.name,
-        '<p>演示局不计入港区记录。独立完成行动即可获得星星并解锁下一港区。</p>' +
-        primary('restart', '正式出击') + line(action('home', '返回整备', 'home'), action('demo', '再看一次', 'restart')))
+  preview(value) {
+    const el=$('level')
+    if(value)el.value=value
+    el.removeAttribute('aria-invalid')
+    copy($('trialNote'),menu.trialNote)
+    const n=Number(el.value)
+    if(!/^[0-9]+$/.test(el.value) || !Number.isSafeInteger(n) || n<1){
+      copy($('preview'),'')
       return
     }
-    const won = g.outcome === 'won', next = won && g.index < sectors.length - 1
-    const goals = objectives(g)
-    const title = won ? next ? '港区守住了' : '锈湾已收复' : '防线失守'
-    const stars = '<div class="medals">' + jobs.map((name, i) => '<div class="stars">' +
-      star(goals[i]) + name + '</div>').join('') + '</div>'
-    const stats = '<div class="summary"><span><b>' + g.kills + '</b>击退</span><span><b>' +
-      g.collected + '</b>金币</span><span><b>' + g.time.toFixed(1) + 's</b>用时</span></div>'
-    const tip = g.boss ? '看准红圈再移动，避开落点后趁机反击。' :
-      g.topCrew < 5 ? '先连续穿过几道蓝门，人多了再到缺口拾币。' : '先在缺口收集金币，回来架炮，再去前线开启补给。'
-    this.show('result', title, number(g.index) + '  /  ' + g.sector.name,
-      (won ? stars : '<p>' + tip + '</p>') + stats +
-      primary(next ? 'next' : 'restart', next ? '下一港区' : '再来一局', next ? 'play' : 'restart') +
-      line(action('home', '返回整备', 'home'), next ? action('restart', '重玩本关', 'restart') : action('sectors', '选择港区', 'map')))
+    const sector=sectorAt(n-1)
+    copy($('preview'),menu.preview(sector.name,this.condition(sector),compact(sector.unit*sector.volunteers)))
+  }
+
+  trial(){
+    const field=$('level'),number=Number(field.value)
+    if(!/^[0-9]+$/.test(field.value) || !Number.isSafeInteger(number) || number<1){
+      copy($('trialNote'),menu.invalid)
+      field.setAttribute('aria-invalid','true')
+      field.focus()
+      return -1
+    }
+    return number-1
+  }
+
+  catalog(g){
+    const arrow=(id,caption)=>'<button class="round" data-command="book-'+id+'" aria-label="'+escapeHTML(caption)+'">'+icon(id)+'</button>'
+    this.show('catalog',menu.armory,menu.sector(number(g.index),g.sector.name),
+      '<div id="bookTabs">'+menu.sections.map((caption,i)=>action('book-'+i,caption)).join('')+'</div>'+
+      '<div id="turntable"><div id="inspection"></div>'+arrow('prev',page.prev)+arrow('next',page.next)+
+      '<span id="bookCount"></span><span id="objectStatus"></span><small>'+escapeHTML(menu.spin)+'</small></div>'+
+      '<div id="description"><h3><select id="pickModel" aria-label="'+escapeHTML(menu.selectItem)+'"></select></h3><p id="objectHelp"></p></div><div id="objectStats"></div>')
+    if(!this.gallery)this.gallery=new Gallery()
+    this.gallery.mount(g)
+  }
+
+  turn(action){
+    this.gallery.turn(action)
+  }
+
+  result(g,practice) {
+    const won=g.outcome==='won',goals=objectives(g),trial=practice==='trial'
+    const stars='<div class="medals">'+jobs.map((name,i)=>'<div class="stars">'+star(goals[i])+escapeHTML(name)+'</div>').join('')+'</div>'
+    const stat=(value,label)=>'<span><b>'+escapeHTML(String(value))+'</b>'+escapeHTML(label)+'</span>'
+    const stats='<div class="summary">'+stat(compact(g.topCrew),result.peak)+stat(g.gateCount,result.gates)+stat(g.kills,result.kills)+
+      stat(compact(g.collected),result.coins)+stat(result.seconds(g.time.toFixed(1)),result.time)+'</div>'
+    if(practice==='demo'){
+      this.show('result',won?result.defended:result.lost,result.demo(g.sector.name),stats+
+        '<p>'+escapeHTML(result.demoNote)+'</p>'+primary('deploy',result.deploy)+
+        line(action('home',menu.home,'home'),action('demo',result.replay,'restart')))
+      return
+    }
+    const tip=g.boss?result.bossTip:g.topCrew<g.sector.unit*5n?result.recruitTip:result.buildTip
+    const canAdvance=won && g.sector.number<Number.MAX_SAFE_INTEGER
+    const title=trial ? won?result.trialWon:result.trialLost : won?result.won:result.lost
+    const proceed=canAdvance?primary(trial?'nextTrial':'next',trial?result.nextTrial:result.next):
+      primary('restart',trial?result.trialAgain:result.retry,'restart')
+    this.show('result',title,menu.sector(number(g.index),g.sector.name),
+      (won?trial?'':stars:'<p>'+escapeHTML(tip)+'</p>')+stats+
+      '<p>'+escapeHTML(trial?result.trialSummary:result.newRound)+'</p>'+proceed+
+      line(action('home',trial?result.home:menu.home,'home'),
+        canAdvance?action('restart',result.restart,'restart'):action('sectors',page.sectors,'map')))
   }
 }

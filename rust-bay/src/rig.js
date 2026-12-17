@@ -25,17 +25,32 @@ export function holdWeapon(rig, base, chest, weapon, long, tint) {
     if (long) hand.set(s < 0 ? 0 : 0.017, s < 0 ? -0.099 : -0.05, s < 0 ? 0.342 : 0.586)
     else hand.set(s*0.023,-0.065,s<0 ? 0 : 0.046)
     hand.applyMatrix4(weapon)
-    axis.subVectors(hand,shoulder)
-    const span = axis.length()
-    axis.normalize()
-    const reach = (span*span + 0.318**2 - 0.324**2) / (2*span)
-    pole.set(s*(s < 0 ? 0.85 : 0.29),-1,-0.23)
-    pole.addScaledVector(axis,-pole.dot(axis)).normalize()
-    elbow.copy(shoulder).addScaledVector(axis,reach)
-      .addScaledVector(pole,Math.sqrt(Math.max(0,0.318**2-reach**2)))
+    solve(s)
     bone(rig.sleeve,base,shoulder,elbow,0.318,tint)
     bone(rig.cuff,base,elbow,hand,0.313,tint)
     rig.glove.put(base,tint,hand.x,hand.y,hand.z,0,s>0 ? -0.23 : 0.09,s>0 ? 1.27 : 0)
+  }
+}
+
+function solve(s) {
+  axis.subVectors(hand,shoulder)
+  const span = axis.length()
+  axis.normalize()
+  const reach = (span*span + 0.318**2 - 0.324**2) / (2*span)
+  pole.set(s*(s < 0 ? 0.85 : 0.29),-1,-0.23)
+  pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+  elbow.copy(shoulder).addScaledVector(axis,reach)
+    .addScaledVector(pole,Math.sqrt(Math.max(0,0.318**2-reach**2)))
+}
+
+export function braceWeapon(rig,torso,shield,tint){
+  for(const s of sides){
+    shoulder.set(0.197*s,0.514,0)
+    if(shield)hand.set(0.136*s,0.236,0.351)
+    else hand.set(s<0?-0.094:-0.032,s<0?0.409:0.513,s<0?0.283:0.572)
+    solve(s)
+    bone(rig.upper,torso,shoulder,elbow,0.318,tint)
+    bone(rig.lower,torso,elbow,hand,0.372,tint)
   }
 }
 

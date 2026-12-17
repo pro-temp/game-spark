@@ -22,7 +22,7 @@ export class Demonstration {
     const next = taps.get(game.tick)
     if (next) this.goal = {x: next[0], z: next[1]}
     const b = game.boss
-    if (b && b.phase === 'aim' && b.clock === 0) {
+    if (b && ((b.phase==='aim' && b.clock===0) || (b.phase==='leap' && b.cycle===0 && game.tick===game.sector.time*60+49))) {
       this.goal = {x: game.player.x >= 0 ? -5 : 5, z: 3}
     }
     game.step(this)

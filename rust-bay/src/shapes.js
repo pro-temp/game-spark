@@ -175,6 +175,8 @@ export class Batch {
   }
 
   set(transform, tint = white) {
+    // Several overlapping explosions can exhaust a frame's particle budget.
+    if (this.count === this.mesh.instanceMatrix.count) return
     this.mesh.setMatrixAt(this.count, transform)
     this.mesh.setColorAt(this.count, tint)
     this.count++
@@ -182,6 +184,7 @@ export class Batch {
 
   flush() {
     const mesh = this.mesh
+    mesh.visible = this.count > 0
     mesh.count = this.count
     if (this.count) {
       mesh.instanceMatrix.clearUpdateRanges()

@@ -1,3 +1,4 @@
+import { page as labels, escapeHTML } from './src/copy.js'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { build } from 'esbuild'
 import sharp from 'sharp'
@@ -20,6 +21,10 @@ const result = await build({
 })
 const css = await read('src/style.css')
 const page = (await read('src/game.html'))
+  .replace(/\{\{(\w+)\}\}/g, (_, key) => {
+    if (typeof labels[key] !== 'string') throw new Error('Missing page.' + key)
+    return escapeHTML(labels[key])
+  })
   .replace('/* STYLE */', () => css)
   .replace('/* SCRIPT */', () => result.outputFiles[0].text)
 const license = await read('node_modules/three/LICENSE')

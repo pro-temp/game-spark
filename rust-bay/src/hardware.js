@@ -2,7 +2,7 @@ import { Group } from 'three'
 import { Shapes } from './shapes.js'
 
 const ink = 0x191d24, gun = 0x41474e, steel = 0x78818a, edge = 0xb4bdc2, ivory = 0xe8e6d9
-const blue = 0x205392, navy = 0x162e50, blueEdge = 0x4575ab, brass = 0xce9441
+const blue = 0x205392, blueEdge = 0x4575ab
 const sides = [-1,1], quarter = Math.PI/2
 
 function barrel(m, x, y, z, length) {
@@ -18,124 +18,99 @@ function barrel(m, x, y, z, length) {
   m.rod(ink,x,y,end,x,y,end+0.014,0.087,1,14)
 }
 
-export function battery(scene, material) {
-  const root = new Group()
-  const m = new Shapes()
-  m.tube(ink,0,0.076,0,1.071,0.152,1,8)
-  m.tube(steel,0,0.198,0,1.04,0.105,0.92,8)
-  m.tube(navy,0,0.636,0,0.951,0.803,0.76,8)
-  m.tube(blue,0,0.642,0,0.929,0.671,0.77,8)
-  m.tube(steel,0,1.044,0,0.791,0.099,0.98,8)
-  m.tube(ink,0,1.131,0,0.707,0.105,1,28)
-  m.tube(edge,0,1.219,0,0.698,0.093,1,28)
-  m.tube(gun,0,1.31,0,0.636,0.169,1,28)
-  for (let i = 0; i < 8; i++) {
-    m.at(0,0,0,i*quarter/2+Math.PI/8)
-    m.box(steel,0,0.649,0.782,0.058,0.804,0.097,-0.256)
-    m.box(gun,0,0.279,0.926,0.164,0.174,0.127)
-    m.tube(ink,0,0.38,0.953,0.042,0.034,1,6)
-    if (i%2) {
-      for (let j = 0; j < 4; j++) m.box(ink,0.178+j*0.083,0.672,0.707,0.041,0.313,0.078,-0.247,Math.PI/8)
-    } else {
-      m.box(ink,0,0.239,1.014,0.289,0.478,0.29,-0.313)
-      m.box(brass,0,0.36,1.14,0.208,0.063,0.064,-0.313)
-    }
-  }
-  m.mesh(root,material)
-  const head = new Shapes()
-  head.tube(gun,0,-0.514,0,0.67,0.259,1,24)
-  head.box(ink,0,-0.106,-0.018,1.253,0.782,1.188)
-  head.box(navy,0,0.02,-0.108,1.297,0.748,1.111)
-  head.box(blue,0,0.292,-0.271,1.357,0.328,0.958)
-  head.box(blueEdge,0,0.323,0.304,1.359,0.207,0.377,0.503)
-  head.box(blue,0,0.356,0.076,1.31,0.231,0.376)
-  head.box(steel,0,-0.011,0.45,0.936,0.481,0.265)
-  head.box(ink,0,-0.004,0.573,0.796,0.356,0.096)
-  head.box(steel,0,-0.051,-0.71,0.954,0.548,0.145)
-  for (let i = 0; i < 6; i++) head.box(ink,0,0.10-0.064*i,-0.793,0.819,0.044,0.058,0.319)
-  head.box(gun,0,0.5,-0.175,0.581,0.082,0.438)
-  head.box(ink,0,0.553,-0.147,0.444,0.115,0.352)
-  head.box(0x829fad,0,0.563,0.034,0.267,0.053,0.023)
-  for (const s of sides) {
-    head.box(steel,s*0.628,0.064,-0.112,0.125,0.803,1.169)
-    head.box(blue,s*0.694,-0.056,-0.105,0.127,0.694,0.993)
-    head.box(blueEdge,s*0.711,0.257,-0.101,0.124,0.149,0.943)
-    head.box(edge,s*0.562,0.431,-0.231,0.105,0.073,0.857)
-    head.tube(gun,s*0.775,-0.035,0.028,0.241,0.121,1,16,0,0,quarter)
-    head.tube(steel,s*0.852,-0.035,0.028,0.172,0.042,1,16,0,0,quarter)
-    head.tube(ink,s*0.881,-0.035,0.028,0.092,0.027,1,6,0,0,quarter)
-    for (let j=0;j<4;j++) head.box(ink,s*0.774,0.185,-0.431+j*0.097,0.024,0.114,0.051)
-  }
-  const swivel = head.mesh(root,material)
-  swivel.position.y = 2.02
-  const barrels = sides.map(s => {
-    const m = new Shapes()
-    barrel(m,s*0.19,0,0.56,1.28)
-    return m.mesh(swivel,material)
-  })
-  scene.add(root)
-  return {root,swivel,barrels}
-}
-
-// Four articulated supports around a gimballed gun. The same machine sits on the supply stack.
+// Each diagonal pair shares a stride. The turret and elevation cradle turn
+// independently so the chassis can keep walking while the cannon tracks.
 export function walker(material) {
-  const root = new Group()
-  const base = new Shapes()
-  base.box(gun,0,1.076,0,1.178,0.446,1.361)
-  base.tube(ink,0,1.319,0,0.473,0.21,1,18)
-  for (const s of sides) {
-    base.box(blue,s*0.498,1.113,0,0.276,0.453,1.407)
-    base.box(steel,s*0.458,1.336,0,0.322,0.072,1.237)
-    base.box(ink,s*0.402,1.224,-0.678,0.20,0.237,0.115)
+  const root=new Group(),base=new Shapes(),legs=[]
+  const armor=0x2f5171, trim=0xf4b94b, coolant=0x6ad6ff, dark=0x223346
+  base.loft(armor,[
+    [0.802,0.364,0.419,0,ink],[0.901,0.545,0.59],
+    [1.062,0.632,0.764],[1.249,0.536,0.674],[1.297,0.459,0.531,0,steel]
+  ],8)
+  base.tube(ink,0,1.318,0,0.459,0.157,1,18)
+  base.tube(steel,0,1.398,0,0.397,0.041,1,20)
+  base.tube(trim,0,1.416,0,0.374,0.026,1,18)
+  for(const s of sides){
+    base.shell(dark,0,1.024,s*0.63,0.672,0.289,0.169)
+    for(let j=-2;j<=2;j++)base.box(j?steel:coolant,j*0.112,1.059,s*0.721,0.072,0.181,0.023,0,0,0.235)
+    for(const f of sides){
+      const a=s*0.507
+      base.rod(ink,a*0.67,1.047,0.266*f,a,1.036,0.437*f,0.187)
+      base.shell(blue,a,1.117,f*0.263,0.254,0.382,0.58,0,0,-0.277*s)
+      base.box(trim,0.483*s,1.319,0.386*f,0.239,0.039,0.087,0,0,-0.277*s)
+      const leg=new Shapes(),shin=new Shapes(),boot=new Shapes()
+      leg.rod(steel,0,0,0,s*0.308,-0.167,f*0.339,0.128,0.927,10)
+      leg.rod(ink,s*0.017,-0.116,0,s*0.267,-0.318,f*0.224,0.074,0.726)
+      leg.shell(armor,s*0.179,-0.024,f*0.196,0.288,0.223,0.449,f*0.293,s*f*0.728,s*0.124)
+      leg.tube(gun,s*0.313,-0.172,f*0.332,0.168,0.273,1,12,0,0,quarter)
+      leg.tube(steel,s*0.453,-0.172,f*0.332,0.129,0.064,1,12,0,0,quarter)
+      leg.tube(trim,s*0.487,-0.172,f*0.332,0.071,0.042,1,8,0,0,quarter)
+      shin.rod(ink,0,0,0,s*0.076,-0.751,-0.122*f,0.093,0.783,10)
+      for(const side of sides){
+        shin.rod(edge,0.063*side,-0.088,0.036*f,s*0.083+0.063*side,-0.608,-0.037*f,0.042,0.778,8)
+        shin.rod(steel,0.085*side,-0.084,-0.072*f,s*0.061+0.083*side,-0.314,-0.156*f,0.057)
+      }
+      shin.shell(armor,0.053*s,-0.249,-0.011*f,0.246,0.362,0.207,f*0.188,0,0.099*s)
+      shin.box(trim,0.061*s,-0.364,-0.032*f,0.247,0.045,0.212,f*0.188,0,0.099*s)
+      shin.rod(gun,0.061*s,-0.527,-0.081*f,s*0.076,-0.772,-0.134*f,0.091,0.921)
+      boot.tube(gun,0,0.036,0,0.104,0.24,1,8,0,0,quarter)
+      boot.shell(ink,0,-0.039,0,0.295,0.132,0.409)
+      for(const sign of sides)boot.box(steel,0.081*sign,0,0.139*f,0.093,0.083,0.242,f*0.409)
+      const joint=leg.mesh(root,material),knee=shin.mesh(joint,material),foot=boot.mesh(knee,material)
+      joint.position.set(a,1.036,0.437*f)
+      knee.position.set(0.313*s,-0.172,0.332*f)
+      foot.position.set(0.076*s,-0.751,-0.125*f)
+      legs.push({joint,knee,foot,dir:s*f})
+    }
   }
   base.mesh(root,material)
-  const legs = []
-  for (const s of sides) {
-    for (const f of sides) {
-      const leg = new Shapes()
-      leg.rod(steel,0,0,0,s*0.31,-0.19,f*0.32,0.119,1.03,12)
-      leg.rod(gun,s*0.31,-0.19,f*0.32,s*0.4,-0.954,f*0.226,0.107,0.78,12)
-      leg.box(blue,s*0.355,-0.402,f*0.285,0.298,0.503,0.279,f*0.16,0,s*0.11)
-      leg.box(ink,s*0.39,-0.965,f*0.223,0.294,0.157,0.429)
-      leg.tube(steel,s*0.361,-0.222,f*0.325,0.156,0.336,1,12,0,0,quarter)
-      leg.tube(gun,s*0.537,-0.222,f*0.325,0.118,0.046,1,8,0,0,quarter)
-      const joint = leg.mesh(root,material)
-      joint.position.set(0.504*s,1.034,0.427*f)
-      legs.push({joint,dir:s*f})
-    }
+  const top=new Shapes(),barrelMount=new Shapes()
+  top.loft(dark,[[-0.351,0.31,0.378],[-0.227,0.507,0.533],
+    [0.084,0.494,0.594,-0.097,armor],[0.347,0.349,0.401,-0.086,blueEdge]],8)
+  top.shell(gun,0,0.006,-0.579,0.683,0.386,0.248)
+  for(let j=-2;j<=2;j++)top.box(steel,0.114*j,0.012,-0.712,0.053,0.272,0.036,0,0,0.209)
+  top.tube(ink,0,0.358,-0.123,0.276,0.104,1,14)
+  top.shell(steel,0,0.479,-0.132,0.406,0.21,0.334)
+  top.box(ink,0,0.479,0.046,0.362,0.147,0.042)
+  top.box(coolant,0,0.487,0.074,0.286,0.056,0.019)
+  for(const s of sides){
+    top.rod(ink,s*0.242,0.211,-0.431,s*0.367,0.871,-0.611,0.024,0.443)
+    top.ball(s>0?coolant:trim,s*0.367,0.871,-0.611,0.037,0.063,0.037)
+    top.tube(gun,s*0.436,0,0,0.251,0.142,1,18,0,0,quarter)
+    top.tube(blueEdge,s*0.531,0,0,0.196,0.085,1,12,0,0,quarter)
+    top.tube(coolant,s*0.576,0,0,0.119,0.025,1,8,0,0,quarter)
+    top.box(trim,s*0.203,0.294,-0.154,0.073,0.127,0.401,0,0,-0.183*s)
+    barrelMount.rod(gun,s*0.125,0.038,0.326,s*0.163,0.038,1.076,0.044)
+    barrelMount.rod(steel,s*0.145,0.056,0.658,s*0.171,0.053,1.138,0.032)
   }
-  const top = new Shapes()
-  top.box(ink,0,0,-0.07,0.934,0.689,1.136)
-  top.box(blue,0,0.226,-0.074,1.032,0.328,1.113)
-  top.box(steel,0,0.334,-0.081,0.945,0.152,0.937)
-  top.box(ink,0,0.439,-0.157,0.559,0.193,0.412)
-  top.box(0x7ea6bb,0,0.435,0.061,0.451,0.087,0.039)
-  for (const s of sides) {
-    top.box(blueEdge,s*0.446,-0.033,0.052,0.172,0.57,0.857)
-    top.box(edge,s*0.444,0.062,0.476,0.17,0.2,0.124)
-    top.rod(ink,s*0.363,0.3,-0.482,s*0.382,0.899,-0.531,0.019,0.42)
+  barrel(barrelMount,0,0,0.413,0.81)
+  for(let j=0;j<4;j++){
+    const z=0.84+j*0.083
+    barrelMount.rod(j%2?coolant:dark,0,0,z,0,0,z+0.041,0.138,1,12)
   }
-  barrel(top,0,0,0.413,0.81)
-  const swivel = top.mesh(root,material)
-  swivel.position.y = 1.76
-  return {root,swivel,legs}
+  const swivel=top.mesh(root,material)
+  swivel.position.y=1.76
+  const cannon=barrelMount.mesh(swivel,material)
+  return {root,swivel,legs,cannon}
 }
 
-export function magazine() {
-  const m = new Shapes()
-  m.box(0x4b564d,0,0.235,0,0.996,0.421,0.651)
-  m.box(0x232f2c,0,0.475,0,1.047,0.11,0.69)
-  m.box(0x757e68,0,0.551,0,0.371,0.048,0.125)
-  for (const s of sides) {
-    m.box(ink,s*0.358,0.248,0,0.083,0.411,0.661)
-    m.box(steel,s*0.358,0.445,0,0.102,0.162,0.704)
-    m.box(0x83abbb,0,0.24,s*0.334,0.396,0.146,0.026)
-    for (let j = 0; j < 4; j++) {
-      const x = j*0.107-0.17
-      m.tube(brass,x,0.639,s*0.215,0.041,0.207,1,10)
-      m.tube(0x66d4f0,x,0.79,s*0.215,0.037,0.111,0.02,10)
-    }
+export function parachute(){
+  const m=new Shapes()
+  const orange=0xe15f23,linen=0xe3d1aa
+  for(let i=0;i<12;i++){
+    const angle=i*Math.PI/6
+    m.at(0,0,0,angle)
+    m.rod(ink,0,0.994,0.963,0,3.261,1.447,0.014,0.794,5)
+    m.rod(linen,0,3.235,1.442,0,3.846,1.108,0.031)
+    m.rod(linen,0,3.846,1.103,0,4.11,0.299,0.033)
+    m.at(0,0,0,angle+Math.PI/12)
+    const color=i%3===0?linen:orange
+    m.loft(color,[[3.167,0.393,0.057,1.421],[3.243,0.414,0.119,1.442],
+      [3.577,0.382,0.137,1.353],[3.868,0.294,0.149,1.105],
+      [4.078,0.167,0.109,0.616],[4.15,0.048,0.042,0.126]],8)
   }
+  m.at(0,0,0)
+  m.tube(ink,0,4.099,0,0.216,0.081,1,12)
   return m
 }
 

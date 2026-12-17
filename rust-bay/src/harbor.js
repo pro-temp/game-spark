@@ -1,12 +1,20 @@
+import { sectorText, atlas, menu } from './copy.js'
+import { armIds, turretIds } from './arsenal.js'
+
 // Distances are metres on the XZ plane. The breach is on z = 0.
 export const STEP = 1 / 60
 export const HALF_WIDTH = 10.6
 export const BACK = 10.6
 export const FRONT = -13
 export const BREACH = 2.46
-export const CREW_LIMIT = 12
-export const GATE_RELOAD = 15
-export const COIN_LIFE = 31
+// These limits describe drawing and audio work, never the number of recruits.
+export const FORMATION = 49
+export const FIRE_TEAMS = 16
+export const GATE_X = 5.97
+export const GATE_COUNT = 8
+export const GATE_SPACING = 1.45
+export const MAX_MOB = 340
+export const COIN_LIFE = 22
 export const PAD_X = 3.69
 export const PAD_Z = 1.44
 export const TEAM_SPEED = 4.76
@@ -31,33 +39,123 @@ export function randomStream(seed) {
   }
 }
 
-function lane(side) {
-  return Array.from({length: 7}, (_, i) => [side * 5.97, 1.18 + i * 1.51])
+// The same sector generates the same operation on every visit. Nothing here
+// depends on earlier victories, inventory, play time, FPS or saved high scores.
+export const theaters = ['pier','dock','port','floe','dunes','delta','caldera','carrier']
+const strongholds=['railway','rig','solar','skyline']
+const offensives=['railSweep','undertow','radiance','crosslight']
+export const firstEncounter=area=>area<theaters.length?area+1:(area-theaters.length+1)*10
+export const elites = ['shield','demolition','spitter','surgeon','hound','hive','sniper','leaper','howler','warden','mule','sapper','phase','carrion','glider']
+export const directives = ['landing','furnace','squall','whiteout','sandstorm','miasma','eruption','bombardment',
+  'rush','hoard','siege','brood','crossfire','reinforcements','hail','blackout']
+
+const colors = [0xef5c24,0xff4525,0x629eff,0x5ccdff,0xff9238,0x80db53,0xff6226,0x9e8bff,0xff9e2f,0x4df7ff,0xffdb52,0xea69fe]
+const lengths = [39,46,53,49,51,54,56,58]
+const earlyGuns = [
+  ['carbine','rotary','rockets','frost'],
+  ['repeater','scatter','napalm','cluster'],
+  ['carbine','voltaic','rail','saw'],
+  ['scatter','frost','marksman','voltaic'],
+  ['repeater','rockets','cluster','rail'],
+  ['rotary','saw','voltaic','plasma'],
+  ['carbine','napalm','scatter','rotary'],
+  ['repeater','plasma','rail','rockets']
+]
+const earlyTowers = [['bastion','viper'],['hammer','bastion'],['lance','storm'],
+  ['polar','lance'],['viper','hammer'],['storm','bastion'],['hammer','polar'],['lance','viper']]
+const earlyThreats = [
+  ['shield','demolition'], ['demolition','spitter','hound'], ['surgeon','sniper','shield'],
+  ['leaper','hound','warden'], ['sniper','howler','demolition'], ['hive','spitter','surgeon'],
+  ['demolition','shield','leaper','howler'], ['warden','sniper','surgeon','hive']
+]
+
+function drawDeck(ids,rng) {
+  const a = ids.slice()
+  for (let i=a.length-1; i>0; --i) {
+    const j = Math.floor(rng()*(i+1))
+    const swap = a[i]
+    a[i] = a[j]
+    a[j] = swap
+  }
+  return a
 }
 
-export const sectors = [
-  {
-    name: '潮汐码头', boss: '锁链暴君', time: 39, health: 585,
-    cost: 45, speed: 1, pressure: 1, hue: 0xef5c24,
-    briefing: '击碎武器箱换上步枪，沿左侧蓝门集结队员。站到地块上交付金币，架起机炮。',
-    gates: lane(-1),
-    caches: [[-3.63,-6.54,148],[3.72,-5.21,124]]
-  },
-  {
-    name: '落日船坞', boss: '熔炉屠夫', time: 46, health: 735,
-    cost: 50, speed: 1.08, pressure: 1.13, hue: 0xff4525,
-    briefing: '增援在右侧。横移躲开冲锋，留意巨人砸地后的高温喷流。',
-    gates: lane(1),
-    caches: [[3.7,-6.48,173],[-4.57,-4.78,149]]
-  },
-  {
-    name: '风暴外港', boss: '雷暴巨像', time: 53, health: 880,
-    cost: 55, speed: 1.16, pressure: 1.24, hue: 0x629eff,
-    briefing: '重型感染者从侧翼涌入。避开连续落雷，利用双塔迎击巨像。',
-    gates: lane(-1),
-    caches: [[-4.31,-5.1,202],[3.83,-6.4,177]]
-  }
+// The second tour introduces the new kit in a predictable order so players
+// can try every mechanic without having to roll the right random seed.
+const fieldTrials=[
+  ['gravity','eclipse','mule'],['shard','howitzer','sapper'],['rebound','bastion','phase'],
+  ['mortar','viper','carrion'],['lancer','lance','glider'],['etcher','polar','sapper'],
+  ['rockets','storm','phase'],['plasma','hammer','mule']
 ]
+function include(deck,id){
+  const index=deck.indexOf(id)
+  if(index>=0)deck[index]=deck[0]
+  deck[0]=id
+}
+
+export function sectorAt(index) {
+  const chapter = Math.floor(index/8)
+  const number = index+1
+  const seed = Math.imul(number,0x4f637bd1) ^ Math.floor(number/0x100000000)
+  const rng = randomStream(seed)
+  const choose = values => values[Math.floor(rng()*values.length)]
+  const landmark=number%10===0
+  const station=landmark?(number/10-1)%strongholds.length:-1
+  const region=landmark?strongholds[station]:chapter?drawDeck(theaters,randomStream(chapter*971+281))[index%8]:theaters[index]
+  const area=landmark?theaters.length+station:theaters.indexOf(region)
+  const side = chapter ? choose(sides) : index%2===1 ? 1 : -1
+  const condition=chapter?choose(directives.slice(1)):directives[index]
+  const rule=landmark?offensives[station]:condition
+  const second=landmark?condition:''
+  const time = chapter ? choose([42,47,51,55,59,63]) + (landmark ? 8 : 0) : lengths[index]
+  const advanced = chapter>0
+  const motif = sectorText[region]
+  const threats = advanced ? drawDeck(elites,rng).slice(0,4+Math.min(4,Math.floor(Math.log2(chapter+1)))) : earlyThreats[index]
+  const guns = advanced ? drawDeck(armIds.slice(1),rng).slice(0,landmark ? 6 : 5) : earlyGuns[index]
+  const towers = advanced ? drawDeck(turretIds,rng).slice(0,2) : earlyTowers[index]
+  if(chapter===1){
+    const [gun,tower,enemy]=fieldTrials[index%8]
+    include(guns,gun)
+    include(towers,tower)
+    include(threats,enemy)
+  }
+  const difficulty = Math.min(1,Math.log2(number)/6)
+  const wind = rule==='rush'||second==='rush'
+  // Extra digits belong to the battlefield, not the save. The introductory 7
+  // shots and all pre-gate enemies stay within reach of one soldier.
+  const order = Math.floor(Math.log2(number)**2 / 3)
+  const unit = BigInt(number)*10n**BigInt(order)
+  const denomination = 10n**BigInt(Math.floor(order/2))
+  const value = t => unit * 32n**BigInt(t)
+  const beats = Math.floor((time-2)/10)
+  const health = value(beats) * BigInt(landmark ? 246000000 : 111000+Math.floor(difficulty*65000))
+  const offsets = advanced ? [rng()*1.63 - 0.81,rng()*1.27-0.635] : [0,0]
+  const caches = [
+    {x:side*(3.82+offsets[0]),z:-5.96+offsets[1],hp:value(1)*BigInt(advanced?670:377),gun:guns[2],walker:true},
+    {x:-side*(3.9-offsets[1]),z:-5.19-offsets[0],hp:value(2)*BigInt(advanced?1100:540),gun:guns[3],walker:false}
+  ]
+  const drops = [{at:8,x:-side*4.15,z:5.63,hp:unit*BigInt(advanced ? 4096 : 2560),gun:guns[1]}]
+  if(guns.length>=5) drops.push({at:24,x:side*2.7,z:5.97,hp:value(2)*(landmark?61130n:6113n),gun:guns[4]})
+  if(guns.length>=6) drops.push({at:39,x:-side*2.71,z:5.86,hp:value(3)*7002400n,gun:guns[5]})
+  const secondLane = landmark || number>=4 && (number%3!==2 || rule==='reinforcements' || second==='reinforcements')
+  return {
+    index,number,seed,area,region,side,rule,second,landmark,unit,denomination,difficulty,beats,
+    volunteers:rule==='reinforcements'||second==='reinforcements'?3n:1n,
+    name:advanced && !landmark ? atlas.operation(motif.name,choose(atlas.locations)) : motif.name,
+    briefing:advanced ? menu.brief(atlas.missions[rule][1],second && atlas.missions[second][1]) : motif.briefing, boss:motif.boss, hue:colors[area], time, health,
+    speed:1+difficulty*0.24+(wind?0.09:0), pressure:1+difficulty*0.46+(landmark?0.19:0),
+    cost: BigInt(45+Math.min(85,index*5))*denomination,
+    gateSpeed: (2.27+difficulty*0.91)*(wind?1.25:1),
+    lanes:secondLane?[side,-side]:[side], caches, drops, guns, towers, threats,
+    sun:advanced ? Math.floor(rng()*4) : 0,
+    field:advanced ? Math.floor(rng()*4) : 0
+  }
+}
+export const sides = [-1,1]
+
+export function applies(g,rule) {
+  return g.sector.rule===rule || g.sector.second===rule
+}
 
 // Keep movement and tap navigation on the same side of each solid wall segment.
 export function confine(body, radius, previousZ) {
@@ -72,7 +170,7 @@ export function confine(body, radius, previousZ) {
 }
 
 export function avoidBody(body, obstacle, margin) {
-  if (obstacle.hp <= 0) return
+  if (!obstacle.hp || obstacle.falling>0) return
   const r = obstacle.radius + margin
   if (dist2(obstacle, body) >= r * r) return
   const a = angle(obstacle, body)
@@ -95,7 +193,8 @@ export function pathPoint(from, to, radius) {
   return to
 }
 
-export const jobs = ['击退巨人', '架设双塔', '开启两箱补给']
+export { jobs } from './copy.js'
+
 export function objectives(game) {
   return [game.outcome === 'won', game.pads.every(p => p.level > 0), game.caches.every(c => c.hp <= 0)]
 }

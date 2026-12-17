@@ -1,3 +1,4 @@
+import { errors } from './copy.js'
 import pulse from '../assets/audio/pulse.flac'
 import bolt from '../assets/audio/bolt.flac'
 import beam from '../assets/audio/beam.flac'
@@ -47,22 +48,28 @@ export class Sound {
       const limiter = ctx.createDynamicsCompressor()
       limiter.threshold.value = -13
       limiter.ratio.value = 5
-      this.master.connect(limiter).connect(ctx.destination)
+      limiter.attack.value = 0.001
+      limiter.release.value = 0.164
+      // Leave headroom for the upgrade chime over a full volley of guns.
+      const output = ctx.createGain()
+      output.gain.value = 0.84
+      this.master.connect(limiter).connect(output).connect(ctx.destination)
       for (const [id, uri] of Object.entries(samples)) {
         const raw = atob(uri.slice(uri.indexOf(',') + 1))
         const bytes = Uint8Array.from(raw, c => c.charCodeAt(0))
         ctx.decodeAudioData(bytes.buffer).then(buffer => {
           this.buffers[id] = buffer
-        }).catch(error => console.warn('音效无法解码', id, error))
+        }).catch(error => console.warn(errors.decode, id, error))
       }
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(error => console.warn('未能启动音频', error))
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(error => console.warn(errors.audio, error))
   }
 
   silence() {
     for (const node of this.sources) node.stop()
     this.sources.clear()
     this.last = {}
+    this.chain = 0
   }
 
   play(id, volume, rate = 1, interval = 0, pan = 0, delay = 0) {
@@ -96,7 +103,19 @@ export class Sound {
       const v = 0.94 + Math.random() * 0.12
       switch (e.type) {
         case 'shot':
-          if (e.kind === 'tower') {
+          if(e.gun==='voltaic'||e.gun==='rail'||e.gun==='plasma'||e.gun==='gravity'||e.gun==='shard'){
+            this.play('beam',0.14,v*(e.gun==='rail'?0.723:1.313),0.142,pan)
+            this.play('pulse',0.11,v,0.108,pan)
+          }else if(e.gun==='rockets'||e.gun==='cluster'||e.gun==='napalm'||e.gun==='mortar'){
+            this.play('blast',0.326,0.804*v,0.178,pan)
+            this.play('field',0.073,v*1.56,0.161,pan,0.037)
+          }else if(e.gun==='marksman'||e.gun==='scatter'||e.gun==='lancer'){
+            this.play('report',0.417,0.782*v,0.186,pan)
+            this.play('tick',0.294,1.082*v,0.236,pan,0.116)
+          }else if(e.gun==='saw'||e.gun==='rebound'){
+            this.play('clank',0.11,v*1.242,0.151,pan)
+            this.play('field',0.124,v*1.264,0.132,pan,0.028)
+          }else if (e.kind === 'tower') {
             this.play('blast', 0.38, 0.94 * v, 0.124, pan)
             this.play('tick', 0.23, 0.86 * v, 0.11, pan, 0.033)
           } else if (e.kind === 'drone') {
@@ -107,7 +126,7 @@ export class Sound {
             const first = e.kind === 'light'
             this.play('report', first ? 0.57 : 0.26, v * (first ? 0.97 : 1.06), 0.136, pan)
             if (!first) this.play('crack', 0.34, v * 0.95, 0.056, pan)
-            if (e.kind === 'ice') this.play('pulse', 0.052, v * 0.91, 0.153, pan)
+            if (e.kind === 'ice'||e.gun==='etcher') this.play('pulse', 0.052, v * 0.91, 0.153, pan)
             this.play('tick', 0.17, v * 0.78, 0.093, pan, 0.05)
           }
           break
@@ -116,26 +135,45 @@ export class Sound {
           if (e.body.type === 'heavy') this.play('snarl', 0.41, v * 0.88, 1.82, pan)
           break
         case 'pay': this.play('chips', 0.83, v * 1.52, 0.061); break
-        case 'collect':
-          if (this.ctx.currentTime - this.last.coin > 0.38) this.chain = 0
-          this.play('coin', 0.42, 1.16 + (this.chain % 7) * 0.063, 0.059)
+        case 'magnet':
+          this.play('field',0.084,1.83,0.312,pan)
+          break
+        case 'collect': {
+          const since=this.ctx.currentTime-this.last.coin
+          if(since<0.068)break
+          if(since>0.421)this.chain=0
+          const note=[1,1.122,1.26,1.335,1.498,1.682,1.888,2][this.chain%8]
+          this.play('coin',0.476,note,0.068,-0.11)
+          this.play('chips',0.296,1.13+note*0.149,0.146,0.15,0.042)
           this.chain++
           break
+        }
         case 'gate':
-          this.play('gate', 0.54, 0.91 + game.crew.length * 0.043)
-          this.play('coin', 0.32, 1.58, 0, 0, 0.097)
+          this.play('gate',0.464,0.91+game.gateCount%8*0.073,0.097,pan)
+          if(e.multiply)this.play('power',0.321,1.27,0.13,pan,0.069)
           break
+        case 'blink': case 'arc': this.play('bolt',0.127,v*1.092,0.157,pan); break
+        case 'explosion': this.play('thump',0.193,v*0.724,0.092,pan); break
+        case 'shortfall': this.play('ui',0.384,0.653,0.147,pan); break
+        case 'fieldHit': this.play('burst',0.174,v*0.947,0.211,pan); break
+        case 'snipe': this.play('blast',0.51,v*0.923,0.099,pan); break
+        case 'offensive': case 'fuse': case 'airRaid': case 'rage': this.play('alarm',0.279,1.387,0.721,pan); break
+        case 'aura': this.play('snarl',0.21,1.326,0.781,pan); break
+        case 'airdrop': this.play('field',0.272,0.817,0.264,pan); break
+        case 'land': this.play('thump',0.401,0.776,0.124,pan); break
+        case 'wave': this.play('power',0.326,0.916,0.882); break
+        case 'promote':
         case 'build':
           this.play('clank', 0.95, 0.81, 0, pan)
           this.play('beam', 0.094, 1.13, 0, pan, 0.085)
           this.play('power', 0.46, 1.03, 0, pan, 0.11)
           break
         case 'open': this.play('burst', 0.39, 1.36, 0, pan); break
-        case 'upgrade':
+        case 'equip': case 'upgrade':
           this.play('clank', 0.31, 1.62)
           this.play('tick', 0.54, 0.91, 0, pan, 0.091)
           break
-        case 'drone': case 'frost':
+        case 'drone':
           this.play('burst', 0.27, 1.35, 0, pan)
           this.play('power', 0.53, 1.15, 0, 0, 0.094)
           break

@@ -5,7 +5,7 @@ import { Batch, Shapes } from './shapes.js'
 import { randomStream, TAU } from './harbor.js'
 
 const pale = new Color(0xddefff), foam = new Color(0xb6f7ff), ember = new Color(0xffb32a)
-const tint = new Color()
+const tint = new Color(), leaf=new Color(0xc7ff73), grit=new Color(0xffc670), ash=new Color(0xff611e)
 
 // Buoys and a small rescue launch give the shoreline a scale reference when the camera pans.
 function boat(scene, material) {
@@ -51,7 +51,7 @@ export class Weather {
     })
     this.drops = new Batch(scene, new BoxGeometry(), particles, 350, false)
     this.wakes = new Batch(scene, new RingGeometry(0.931, 1, 26), particles, 128, false)
-    this.motes = new Batch(scene, new PlaneGeometry(), particles, 116, false)
+    this.motes = new Batch(scene, new PlaneGeometry(), particles, 350, false)
     this.launch = boat(scene, material)
     this.buoys = new Group()
     scene.add(this.buoys)
@@ -69,11 +69,14 @@ export class Weather {
   }
 
   draw(g, frame, t, motion) {
-    const storm = g.index === 2
+    const area=g.sector.area
+    const storm=area===2 || area===7 || area===9 || area===11
+    const winter=area===3,sand=area===4||area===8
+    this.launch.visible=this.buoys.visible=area<4 || area===7 || area===9
     const sway = motion ? Math.sin(t * 1.86) : 0
     this.launch.position.set(-18.49, -0.41 + sway * 0.082, 2.735)
     this.launch.rotation.set(sway * 0.045, Math.PI * 0.937, sway * 0.048)
-    this.buoys.children.forEach((b, i) => {
+    if(this.buoys.visible)this.buoys.children.forEach((b, i) => {
       const a = motion ? Math.sin(t * 2.334 + i * 1.77) : 0
       b.position.y = -0.4 + a * 0.091
       b.rotation.z = a * 0.105
@@ -82,7 +85,7 @@ export class Weather {
       this.wakes.put(null, tint, b.position.x, -0.426, b.position.z, 0, -Math.PI / 2, 0, 0.56 + u * 0.719)
     })
     if (motion) {
-      const total = storm ? this.field.length : 110
+      const total = storm || winter || sand || area===6 ? this.field.length : 110
       for (let i = 0; i < total; i++) {
         const p = this.field[i]
         if (storm) {
@@ -97,12 +100,14 @@ export class Weather {
             this.wakes.put(null, tint, p.x-2.169, 0.043, p.z, 0, -Math.PI/2, 0, 0.078 + age*0.31)
           }
         } else {
-          const f = (t * p.speed * 0.266 + p.phase) % 1
-          const x = p.x + 2.67 * f
+          const f = (t * p.speed * (sand?0.77:winter?0.31:0.266) + p.phase) % 1
+          const x = p.x + (sand?9.7:2.67) * f
           if (!frame.visible(x, p.z)) continue
-          tint.copy(g.index ? ember : pale).multiplyScalar(Math.sin(f * Math.PI) * 1.35)
-          this.motes.put(null, tint, x, 0.18 + f * 3.41, p.z + Math.sin(6 * f + p.phase),
-            frame.yaw, -frame.tilt, t + p.phase, 0.057 * p.size)
+          const shade=area===5?leaf:area===6?ash:sand?grit:area===1?ember:pale
+          tint.copy(shade).multiplyScalar(Math.sin(f * Math.PI)*(area===6?2.09:1.35))
+          const y=winter?(1-f)*6.36:sand?1.78*p.size:0.18+f*3.41
+          this.motes.put(null,tint,x,y,p.z+Math.sin(6*f+p.phase),
+            frame.yaw,-frame.tilt,sand?-0.463:t+p.phase,(sand?0.45:0.067)*p.size,0.051*p.size,1)
         }
       }
     }

@@ -407,11 +407,41 @@
     "alpha": false,
     "rgbaSha256": "3e1761de539568c012d87c9d36c1c3542260af8aa53add3fc730c6ffe4273065"
   },
+  "rust-bay/assets/caldera.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "c4c6951a80f6f172feb21c8cdfa5cfdcb198a926a9bcc46422edbeee4dbc0c3b"
+  },
+  "rust-bay/assets/carrier.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "20fec7c222828b7ac1aac89ba6d747eefdd4d0b7da2b31defe1075a37273ce73"
+  },
+  "rust-bay/assets/delta.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "7c090fe388437fae3c2e96d58ffde592f2c7a7ad595b8d2a9e9cfd428eb3c12d"
+  },
   "rust-bay/assets/dock.webp": {
     "width": 1254,
     "height": 1254,
     "alpha": false,
     "rgbaSha256": "2892728d30bc071f426c976ddbc8f9537f2a83f9cbe8d9f1e0910592e4b54c22"
+  },
+  "rust-bay/assets/dunes.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "3c97b9a93e4c1f51e14b6e06c7d68211294f23b69c15592fd8e9a053b09bf11e"
+  },
+  "rust-bay/assets/floe.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "f470e86ece84697a6c92daf19769a64d65272b6bedb3ce94b248b55119a8c4f0"
   },
   "rust-bay/assets/rescue.webp": {
     "width": 1254,

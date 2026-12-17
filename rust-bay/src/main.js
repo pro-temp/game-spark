@@ -1,3 +1,4 @@
+import { errors } from './copy.js'
 import { STEP } from './harbor.js'
 import { Game } from './game.js'
 import { Sound } from './audio.js'
@@ -14,38 +15,38 @@ const canvas = document.getElementById('world')
 const loading = document.getElementById('loading')
 const take = document.getElementById('take')
 let demo = location.hash === '#demo' ? new Demonstration() : null
-let practice = !!demo
-let needsGesture = practice && log.sound
+let practice = demo ? 'demo' : ''
+let needsGesture = !!demo && log.sound
 let game = new Game(demo ? 0 : log.index)
 let mode = demo ? 'play' : 'ready'
 let previous = performance.now(), accumulator = 0, endTime = 0
 const hud = new Hud(log, command)
 const ink = new Overlay(document.getElementById('ink'))
 let view, controls
+const orders=[]
 
-function start(index, ready, preview = false) {
+function start(index, ready, preview = '') {
+  orders.length=0
   hud.close()
   controls.clear()
-  ink.labels.length = 0
-  ink.rewards.length = 0
-  ink.lastPickup = -1
+  ink.reset()
   sound.silence()
   if (mode !== 'ready' || game.index !== index) {
     game = new Game(index)
     view.reset(game)
   }
-  demo = preview ? new Demonstration() : null
+  demo = preview==='demo' ? new Demonstration() : null
   needsGesture = false
   hud.sound()
   practice = preview
   take.hidden = !demo
-  if (!practice && location.hash === '#demo') history.replaceState(null, '', location.href.split('#')[0])
+  if (!demo && location.hash === '#demo') history.replaceState(null, '', location.href.split('#')[0])
   if (!practice && log.index !== index) {
     log.index = index
     save(log)
   }
   mode = ready ? 'ready' : 'play'
-  hud.mode(mode, game)
+  hud.mode(mode, game, practice)
   hud.update(game)
   previous = performance.now()
   accumulator = 0
@@ -85,11 +86,25 @@ function command(id) {
     log.motion = !log.motion
     save(log)
   }
+  if(mode==='play' && (id.startsWith('gun-') || id.startsWith('promote-'))){
+    takeOver()
+    orders.push(id)
+    return
+  }
   sound.unlock()
   if (id !== 'pause') sound.play('ui', 0.48)
   switch (id) {
     case 'take': takeOver(); break
-    case 'demo': start(0, false, true); break
+    case 'demo': start(0,false,'demo'); break
+    case 'catalog': hud.catalog(game); break
+    case 'frontier': hud.sectors(game,Math.floor(unlocked(log)/8)); break
+    case 'trial': {
+      const index=hud.trial()
+      if(index>=0)start(index,false,'trial')
+      break
+    }
+    case 'nextTrial': start(game.index+1,false,'trial'); break
+    case 'deploy': start(game.index,false); break
     case 'sound': case 'motion':
       if (hud.current === 'pause') hud.paused(game)
       if (hud.current === 'guide') hud.guide(game)
@@ -97,7 +112,8 @@ function command(id) {
     case 'guide': hud.guide(game); break
     case 'sectors': hud.sectors(game); break
     case 'pause': pause(); break
-    case 'start': case 'restart': start(game.index, false); break
+    case 'start': start(game.index,false); break
+    case 'restart': start(game.index,false,practice); break
     case 'home': start(practice ? log.index : game.index, true); break
     case 'next':
       if (game.index < unlocked(log)) start(game.index + 1, true)
@@ -107,7 +123,7 @@ function command(id) {
       previous = performance.now()
       break
     case 'close':
-      if (hud.current === 'guide' && mode === 'play') hud.paused(game)
+      if ((hud.current === 'guide'||hud.current==='catalog') && mode === 'play') hud.paused(game)
       else if (hud.current === 'sectors' && mode === 'end') hud.result(game, practice)
       else if (hud.current === 'result') start(practice ? log.index : game.index, true)
       else {
@@ -116,6 +132,9 @@ function command(id) {
       }
       break
     default:
+      if(id.startsWith('sample-'))hud.preview(id.slice(7))
+      if(id.startsWith('page-')) hud.sectors(game,Number(id.slice(5)))
+      if(id.startsWith('book-')) hud.turn(id.slice(5))
       if (id.startsWith('sector-')) {
         const index = Number(id.slice(7))
         if (index >= 0 && index <= unlocked(log)) start(index, true)
@@ -137,13 +156,21 @@ function frame(now) {
     return
   }
   previous = now
+  if(hud.current==='catalog' && !document.hidden)hud.gallery.draw(dt,log.motion)
   if (!hud.panel.open && !document.hidden) {
     if (mode === 'play') {
       accumulator += dt
       const before = game.tick
       while (accumulator >= STEP && !game.outcome) {
         if (demo) demo.step(game)
-        else game.step(controls)
+        else {
+          for(const order of orders){
+            if (order.startsWith('gun-'))game.equip(order.slice(4))
+            else game.upgradeTower(Number(order.slice(8))-1)
+          }
+          orders.length=0
+          game.step(controls)
+        }
         accumulator -= STEP
       }
       if (before !== game.tick) hud.update(game)
@@ -153,7 +180,7 @@ function frame(now) {
         mode = 'end'
         if (game.outcome === 'won' && !practice) record(game, log)
         take.hidden = true
-        hud.mode(mode, game)
+        hud.mode(mode, game, practice)
       }
     }
     render(dt)
@@ -168,7 +195,7 @@ function frame(now) {
 function init() {
   if (!canvas.getContext('webgl2', {antialias: true, powerPreference: 'high-performance'})) {
     document.getElementById('stage').inert = true
-    loading.textContent = '锈湾防线需要支持 WebGL 2 的浏览器，请开启硬件加速后刷新。'
+    loading.textContent = errors.webgl
     return
   }
   view = new View(canvas, game)
@@ -188,7 +215,7 @@ function init() {
     previous = performance.now()
   })
   canvas.addEventListener('webglcontextlost', pause)
-  hud.mode(mode, game)
+  hud.mode(mode, game, practice)
   take.hidden = !demo
   hud.sound(!needsGesture && log.sound)
   hud.update(game)

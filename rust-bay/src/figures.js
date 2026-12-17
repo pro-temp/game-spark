@@ -1,12 +1,16 @@
 import { Color, Matrix4 } from 'three'
 import { Batch, pose } from './shapes.js'
-import { clamp, CREW_LIMIT } from './harbor.js'
+import { clamp, FORMATION } from './harbor.js'
+import { heldWeapon } from './volley.js'
+import { weaponGeometry } from './weapons.js'
+import { Crowd } from './crowd.js'
+import { Mutants, livery } from './mutants.js'
 import * as infantry from './infantry.js'
 import * as infected from './infected.js'
-import { legs, holdWeapon } from './rig.js'
+import { legs, holdWeapon, braceWeapon } from './rig.js'
 
 const base = new Matrix4(), torso = new Matrix4(), chest = new Matrix4(), joint = new Matrix4()
-const hips = new Matrix4(), weapon = new Matrix4()
+const hips = new Matrix4(), weapon = new Matrix4(), head = new Matrix4()
 const tint = new Color(), skin = new Color(), shirt = new Color(), jeans = new Color()
 const flash = new Color(5.6,3.47,1.46)
 const sides = [-1,1]
@@ -27,15 +31,18 @@ export class Figures {
       this.batches.push(batch)
       return batch
     }
-    const man = shape => add(shape,CREW_LIMIT + 16,fabric)
-    const pair = shape => add(shape,(CREW_LIMIT + 16)*2,fabric)
+    const man = shape => add(shape,FORMATION + 16,fabric)
+    const pair = shape => add(shape,(FORMATION + 16)*2,fabric)
     this.team = {
       torso: man(infantry.uniform()), head: man(infantry.helmet()),
       thigh: pair(infantry.trousers()), shin: pair(infantry.gaiter()),
       pouch: pair(infantry.legPouch()), shoe: pair(infantry.boot()),
       sleeve: pair(infantry.sleeve()), cuff: pair(infantry.cuff()), glove: pair(infantry.glove()),
-      guns: [man(infantry.pistol()),man(infantry.carbine())]
+      guns: new Map()
     }
+    this.man=man
+    this.mutants=new Mutants(add,rot)
+    this.crowd=new Crowd(add,rot)
     const one = shape => add(shape,416,rot)
     const two = shape => add(shape,832,rot)
     this.mob = {
@@ -48,7 +55,8 @@ export class Figures {
     this.fallen = []
   }
 
-  member(m, p, time, finish, outcome, down) {
+  member(m, g, time, finish, down) {
+    const p=g.player, outcome=g.outcome, gun=heldWeapon(g,m)
     const fall = down ? Math.min(1,down.age*2.7) : outcome === 'lost' ? clamp(finish*2.5,0,1) : 0
     const power = m.walk*(1-fall)
     const height = 0.914 + (0.048*Math.cos(m.gait*2+Math.PI)-0.031)*power
@@ -63,12 +71,12 @@ export class Figures {
     tint.setRGB(shine,shine,shine)
     legs(this.team,hips,height,m.gait,power,0.156,fall,tint,tint)
     const breath = Math.sin(time*3.78+m.gait)*0.007
-    const long = p.upgraded, kick = m.recoil
+    const long = gun!=='pistol', kick = m.recoil
     const lean = 0.139 + 0.045*power - 0.043*kick - fall*0.23
     pose(chest,0,breath,0,long ? -0.34 : -0.17,lean,Math.sin(m.gait)*power*0.046)
     torso.multiplyMatrices(base,chest)
     this.team.torso.set(torso,tint)
-    const tilt = m.pitch || 0
+    const tilt = m.pitch
     this.team.head.put(base,tint,long ? -0.062 : -0.026,0.713+breath,0.169,
       0,0.074+tilt, long ? 0.14 : 0.06)
     const drop = outcome === 'won' ? Math.min(0.7,finish) : fall*0.93
@@ -77,10 +85,11 @@ export class Figures {
       tilt - (long ? 0.064 : 0.27)*kick + drop,0)
     holdWeapon(this.team,base,chest,weapon,long,tint)
     weapon.premultiply(base)
-    this.team.guns[+long].set(weapon,tint)
+    if(!this.team.guns.has(gun))this.team.guns.set(gun,this.man(weaponGeometry(gun)))
+    this.team.guns.get(gun).set(weapon,tint)
   }
 
-  enemy(u, time, fall) {
+  enemy(u,time,fall,distant=false) {
     const mob = this.mob, outfit = outfits[u.skin]
     const phase = u.phase, beat = Math.sin(phase)
     const t = fall ? fall.age : 0
@@ -89,33 +98,42 @@ export class Figures {
     const style = u.skin%3
     const slim = style === 1 && u.type === 'worker'
     const ram = u.type === 'ram'
-    const wide = ram || u.type === 'heavy'
+    const wide = ram || u.type === 'heavy' || u.type==='shield'
     const size = u.scale, girth = size*(wide ? 1.42 : slim ? 0.871 : 1)
     const height = 0.902 + (0.032*Math.sin(phase*2-1.41)-0.024)*power
     const yaw = fall ? fall.yaw+Math.PI : u.yaw
     const toss = Math.sin(dead*Math.PI)*(0.32+0.22*Math.sin(u.id))
     const lift = height + (0.139-height)*dead*dead + toss - Math.max(0,t-0.68)*0.97
-    pose(base,fall ? fall.x : u.x,lift*size,fall ? fall.z : u.z,yaw,
+    pose(base,fall ? fall.x : u.x,lift*size+u.air*(1-dead),fall ? fall.z : u.z,yaw,
       -1.58*dead,Math.sin(u.id*4.2)*dead*0.72,girth,size,size)
     const bright = fall ? Math.max(0,1-t*9) : u.flash/0.085
     tint.setRGB(1,1,1).lerp(flash,bright)
+    if (u.type==='hound'||u.type==='brood') {
+      this.mutants.beast(u,time,fall,tint)
+      return
+    }
     skin.copy(outfit[2]).lerp(flash,bright)
     jeans.copy(outfit[1]).lerp(flash,bright)
+    if(distant)return this.crowd.draw(u,time,base,tint,skin,jeans,height)
     shirt.copy(outfit[0])
-    if (ram) shirt.set(0xae4125)
-    else if (wide) shirt.set(0x775437)
+    if (livery[u.type]) shirt.set(livery[u.type])
     shirt.lerp(flash,bright)
     mob.hips.set(base,jeans)
     legs(mob,base,height,phase,power,0.09,dead,jeans,tint)
-    const running = u.type === 'runner' || ram
-    const tilt = 0.22 + 0.09*Math.sin(u.id*4.73) + (running ? 0.34 : 0.165)*power
+    const running = u.type === 'runner' || ram || u.type==='leaper'
+    const holding = (u.type==='shield'&&u.armor>0n) || u.type==='sniper'
+    const tilt = holding ? 0.123 : 0.22 + 0.09*Math.sin(u.id*4.73) + (running ? 0.34 : 0.165)*power
     const sway = beat*0.123 + Math.sin(time*3.42+u.id)*0.091
-    pose(torso,0,0,0,beat*0.255,tilt*(1-dead) - bright*0.26 + sway*0.37,sway*0.73)
+    pose(torso,0,0,0,beat*(holding?0.05:0.255),tilt*(1-dead) - bright*0.26 + sway*0.37,sway*0.73)
     torso.premultiply(base)
     mob.collar.set(torso,skin)
     mob.shirts[style].set(torso,shirt)
     const hair = slim ? 2 : u.id%4
-    mob.skull[hair].put(torso,skin,0,0.707,0.094,-0.17*beat,0.157-tilt*0.6+sway,0.23*Math.cos(u.id+time*2))
+    pose(head,0,0.707,0.094,-0.17*beat,0.157-tilt*0.6+sway,0.23*Math.cos(u.id+time*2))
+    head.premultiply(torso)
+    mob.skull[hair].set(head,skin)
+    this.mutants.dress(u,base,torso,head,tint)
+    if (holding) return braceWeapon(mob,torso,u.type==='shield',skin)
     for (const s of sides) {
       const swing = s*beat * (running ? 0.9 : 0.51)*power
       const reach = (u.id+s)%3 === 0 ? 1 : 0
@@ -124,25 +142,30 @@ export class Figures {
       joint.premultiply(torso)
       mob.upper.set(joint,skin)
       if (style === 2) mob.sleeve.set(joint,shirt)
-      mob.lower.put(joint,skin,0,-0.321,0,-s*(0.298+0.35*reach),
+      pose(head,0,-0.321,0,-s*(0.298+0.35*reach),
         -0.39-(running ? 0.88 : 0.39)+swing*0.24+dead*0.53,s*0.117)
+      head.premultiply(joint)
+      mob.lower.set(head,skin)
+      if (u.type==='leaper')this.mutants.load(u.type).hands.set(head,tint)
     }
   }
 
-  draw(g, time, dt, visible, shade, finish) {
+  draw(g, time, dt, visible, shade, finish, unit) {
+    const near=unit<46 ? 3.64**2 : 5.38**2
     for (const m of g.crew) {
-      this.member(m,g.player,time,finish,g.outcome)
+      this.member(m,g,time,finish)
       shade(m.x,m.z,0.65)
     }
     for (const u of g.tide.units) {
-      if (!visible(u.x,u.z)) continue
+      if (!visible(u.x,u.z,u.scale,u.air)) continue
       if (g.outcome === 'won') {
         const age = Math.max(0,finish-(u.id%7)*0.032)
         const yaw = Math.atan2(u.x-g.boss.x,u.z-g.boss.z)
         if (age < 1.16) this.enemy(u,time,{x:u.x+Math.sin(yaw)*3*age,z:u.z+Math.cos(yaw)*3*age,age,yaw})
         continue
       }
-      this.enemy(u,time)
+      const dx=u.x-g.player.x, dz=u.z-g.player.z
+      this.enemy(u,time,null,u.type==='worker' && dx*dx+dz*dz>near)
       shade(u.x,u.z,u.scale*0.51)
     }
     for (let i = this.fallen.length - 1; i >= 0; i--) {
@@ -153,7 +176,7 @@ export class Figures {
       f.x += Math.sin(f.yaw)*v
       f.z += Math.cos(f.yaw)*v
       if (!visible(f.x,f.z)) continue
-      if (f.type === 'casualty') this.member(f.body,g.player,time,finish,g.outcome,f)
+      if (f.type === 'casualty') this.member(f.body,g,time,finish,f)
       else this.enemy(f.body,time,f)
       if (f.age < 0.8) shade(f.x,f.z,0.68)
     }

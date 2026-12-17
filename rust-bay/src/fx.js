@@ -2,6 +2,7 @@ import {
   AdditiveBlending, BoxGeometry, Color, CylinderGeometry, Mesh, MeshBasicMaterial, MeshPhongMaterial, PlaneGeometry,
   RingGeometry
 } from 'three'
+import { Ordnance, ammo, fields } from './ordnance.js'
 import { Batch } from './shapes.js'
 import { canvasMap, flat } from './yard.js'
 import { CRUSH_RADIUS, randomStream, TAU } from './harbor.js'
@@ -69,6 +70,7 @@ function lane(scene) {
 export class Effects {
   constructor(scene) {
     this.rng = randomStream(401)
+    this.ordnance=new Ordnance(scene)
     this.particles = []
     this.bursts = []
     this.traces = []
@@ -97,10 +99,10 @@ export class Effects {
     this.chips = new Batch(scene, new BoxGeometry(),
       new MeshPhongMaterial({color:0xf1f1eb, specular:0xadafae}),256,false)
     const taper = new CylinderGeometry(0.5, 0.05, 1, 6).rotateX(halfPi)
-    this.streak = new Batch(scene, taper, new MeshBasicMaterial(), 256, false)
+    this.streak = new Batch(scene, taper, new MeshBasicMaterial(), 448, false)
     const aura = new MeshBasicMaterial({transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.35})
-    this.haze = new Batch(scene, taper.clone(), aura, 128, false)
-    this.tracers = new Batch(scene, taper.clone(), spark, 96, false)
+    this.haze = new Batch(scene, taper.clone(), aura, 448, false)
+    this.tracers = new Batch(scene, taper.clone(), spark, 288, false)
     this.stars = new Batch(scene, new PlaneGeometry(), new MeshBasicMaterial({
       map: glint(), transparent: true, blending: AdditiveBlending, depthWrite: false
     }), 256, false)
@@ -110,7 +112,7 @@ export class Effects {
     }), 300, false)
     this.glow = new Batch(scene, new PlaneGeometry(), light, 1900, false)
     this.glow.mesh.renderOrder = 3
-    this.ripples = new Batch(scene, new RingGeometry(0.943, 1, 56), spark, 48, false)
+    this.ripples = new Batch(scene, new RingGeometry(0.943, 1, 56), spark, 144, false)
     this.edge = circle(scene, 0.064, 0x228133, 0.36)
     this.ring = circle(scene, 0.061, 0x22ee62, 1)
     this.marker = circle(scene, 0.106, 0xffffff, 0.9)
@@ -164,6 +166,7 @@ export class Effects {
 
   reset() {
     for (const items of [this.particles, this.bursts, this.plumes, this.strikes, this.traces, this.debris]) items.length = 0
+    this.ordnance.beams.length=0
     this.shake = this.glare = this.hit = 0
   }
 
@@ -202,11 +205,12 @@ export class Effects {
   }
 
   event(e) {
+    const hue=ammo[e.gun]||gold
     switch (e.type) {
       case 'shot':
         if (e.kind !== 'tower' && e.kind !== 'drone') this.eject(e,true)
-        this.pulse(e, e.kind === 'tower' ? 1.71 : 1.04, e.kind === 'ice' ? cold : gold, e.y, 0.103)
-        this.scatter(e, 3, 6.32, white, e.y, 0.097)
+        this.pulse(e,e.kind==='tower'?1.47:0.758,hue,e.y,0.079)
+        this.scatter(e,2,5.4,hue,e.y,0.087)
         this.traces.push({...e, age: 0})
         break
       case 'hit':
@@ -214,8 +218,8 @@ export class Effects {
           const count = e.broken ? 14 : 2
           for (let i = 0; i < count; i++) this.eject(e,false)
         }
-        this.scatter(e, 3, 4.8, gold, e.y, 0.197)
-        this.pulse(e, 1.24, gold, e.y, 0.115)
+        this.scatter(e,2,4.1,hue,e.y,0.142)
+        this.pulse(e,e.broken?0.963:0.47,hue,e.y,0.092)
         break
       case 'fall':
         this.scatter(e, 4, 5.6, gold, 0.884, 0.23)
@@ -227,10 +231,30 @@ export class Effects {
         this.plume(e, 5, 0.84, 0.7)
         break
       case 'gate':
-        this.pulse(e, 1.59, cold, 0.93, 0.19)
-        this.scatter(e, 16, 5.32, cold, 0.94, 0.316)
+        this.pulse(e,1.81,e.multiply?gold:cold,1.03,0.231,true)
+        this.scatter(e,e.multiply?33:17,6.33,e.multiply?gold:cold,1.42,0.338)
         break
-      case 'drone': case 'upgrade': case 'frost': case 'build':
+      case 'aid': case 'arc': case 'snipe':
+        this.ordnance.link(e)
+        break
+      case 'aura':
+        this.pulse(e,3.65,e.value==='howler'?gold:cold,0.19,0.463,true)
+        break
+      case 'blink':
+        this.pulse(e,1.72,ammo.gravity,0.93,0.26,true)
+        break
+      case 'breakShield':
+        this.scatter(e,11,3.77,cold,1.136,0.269)
+        break
+      case 'fieldHit':
+        this.pulse(e,2.13,fields[e.value],0.291,0.29,true)
+        this.scatter(e,19,5.2,fields[e.value],0.369,0.38)
+        break
+      case 'explosion':
+        this.pulse(e,e.value,hue,0.613,0.165,true)
+        this.scatter(e,6,6.24,hue,0.731,0.239)
+        break
+      case 'land': case 'promote': case 'drone': case 'upgrade': case 'build':
         this.pulse(e, 2.52, cold, 0.98, 0.45, true)
         this.scatter(e, 26, 6.52, cold, 0.78, 0.48)
         this.plume(e, 9, 1.6, 1.49)
@@ -329,13 +353,14 @@ export class Effects {
     this.glare = Math.max(0, this.glare - dt)
     for (const s of g.shots) {
       if (g.outcome) break
-      const tower = s.type === 'tower', ice = s.type === 'ice' || s.type === 'drone'
-      const len = Math.min(tower ? 2.39 : 1.93, s.age * 35)
+      this.ordnance.projectiles(s)
+      const tower=s.type==='tower',heavy=s.gun==='marksman'||s.gun==='rail'
+      const len=Math.min(heavy?3.42:tower?2.19:s.gun==='saw'?0.62:1.62,s.age*35)
       const z = s.z - Math.cos(s.yaw) * len * 0.5
       const x = s.x - Math.sin(s.yaw) * len * 0.5
-      const r = tower ? 0.102 : 0.064
-      const hue = ice ? cold : gold
-      this.streak.put(null, white, x, s.y, z, s.yaw, -s.vy / 32, 0, r, r, len)
+      const r=tower?0.091:heavy?0.076:s.gun==='scatter'?0.031:0.049
+      const hue=ammo[s.gun]
+      this.streak.put(null,color.copy(hue).lerp(white,0.446),x,s.y,z,s.yaw,-s.vy/32,0,r,r,len)
       this.haze.put(null, hue, x, s.y, z, s.yaw, -s.vy / 32, 0, r*2.22, r*2.22, len*1.17)
       this.glow.put(null, hue, s.x, s.y, s.z, yaw, tilt, 0, tower ? 0.93 : 0.57)
     }
@@ -349,11 +374,12 @@ export class Effects {
       if (len < 0.6) continue
       const fade = 1 - k.age / 0.134
       const w = (s.type === 'tower' ? 0.093 : 0.054) * fade
-      color.copy(s.type === 'ice' ? cold : gold).lerp(white, 0.4).multiplyScalar(fade * 1.46)
+      color.copy(ammo[s.gun]).lerp(white,0.226).multiplyScalar(fade*1.06)
       this.tracers.put(null, color, (s.x+k.x)/2, (s.y+k.y)/2, (s.z+k.z)/2, s.yaw,
         Math.atan2(k.y-s.y, len), 0, w, w, Math.hypot(len, k.y-s.y))
     }
     this.traces.length = amount
+    this.ordnance.draw(g,this,camera,time,dt)
     amount = 0
     for (const cloud of this.plumes) {
       cloud.age += dt
@@ -362,7 +388,7 @@ export class Effects {
       this.plumes[amount++] = cloud
       const move = 1 - (1 - f) ** 2
       const scale = cloud.size * Math.sin((0.084 + f * 0.916) * Math.PI)
-      color.copy(g.index === 2 ? ice : dust).multiplyScalar(0.81 + f)
+      color.copy(g.sector.area === 2 || g.sector.area === 3 ? ice : dust).multiplyScalar(0.81 + f)
       this.cloud.put(null, color, cloud.x + cloud.vx*move, cloud.y + f*0.98,
         cloud.z + cloud.vz*move, yaw, tilt, 0, scale, scale*0.83, 1)
     }

@@ -5,6 +5,13 @@ import {
 import yard from '../assets/yard.webp'
 import dock from '../assets/dock.webp'
 import storm from '../assets/storm.webp'
+import floe from '../assets/floe.webp'
+import dunes from '../assets/dunes.webp'
+import delta from '../assets/delta.webp'
+import caldera from '../assets/caldera.webp'
+import carrier from '../assets/carrier.webp'
+import { deck,fort } from './forts.js'
+import { region } from './regions.js'
 import { Shapes } from './shapes.js'
 import { paint } from './surface.js'
 import { BREACH, randomStream, TAU } from './harbor.js'
@@ -324,9 +331,24 @@ function sea(scene) {
   return mat.uniforms
 }
 
+const surfaces=[yard,dock,storm,floe,dunes,delta,caldera,carrier]
+
+// Small silhouettes in the chart never allocate a full game-size texture.
+const charts=new Map()
+export function surfaceURL(area){
+  if(area<surfaces.length)return surfaces[area]
+  if(!charts.has(area)){
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=208
+    deck(canvas.getContext('2d'),canvas.width,area)
+    charts.set(area,canvas.toDataURL())
+  }
+  return charts.get(area)
+}
+
 export function makeYard(scene, material) {
   const loader = new TextureLoader()
-  const maps = [yard, dock, storm].map(url => {
+  const maps = surfaces.map(url => {
     const map = loader.load(url)
     map.colorSpace = SRGBColorSpace
     map.anisotropy = 8
@@ -337,7 +359,9 @@ export function makeYard(scene, material) {
   const rng = randomStream(209)
   const m = new Shapes()
   port(m)
-  m.mesh(scene, material)
+  const wharf=m.mesh(scene, material)
+  const zones=new Map()
+  let active
   const fence = new Shapes(), scraped = paint('wall')
   const panels = sides.map(side => {
     for (let i=1;i<5;i++) wallPanel(fence,rng,side,i)
@@ -359,7 +383,22 @@ export function makeYard(scene, material) {
     barricades(pads) {
       for (const [i,p] of pads.entries()) panels[i].visible = !p.level || p.build > 0.81
     },
+    move(time,motion) {
+      if(motion)active.advance(time)
+    },
     select(index, light) {
+      wharf.visible=index<3
+      if(!zones.has(index)){
+        if(index<surfaces.length)zones.set(index,region(scene,material,index))
+        else{
+          maps[index]=canvasMap(1536,1536,(c,w)=>deck(c,w,index))
+          zones.set(index,fort(scene,material,index))
+        }
+      }
+      active=zones.get(index)
+      for (const zone of zones.values())zone.group.visible=zone===active
+      scraped.color.setHex([0xffffff,0xffecdc,0xc1cde1,0xabcbdf,0xffddb4,0xbbd0aa,0xbd9f9f,0xa1b4d8,0xd6ad8a,0xa1d7de,0xdce3d1,0xb8bfed][index])
+      scraped.color.multiplyScalar(1.36)
       floor.material.map = maps[index]
       floor.material.color.set(light.floor)
       ocean.tint.value.set(light.ocean)
