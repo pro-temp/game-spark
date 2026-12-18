@@ -59,7 +59,7 @@ export const jobs = ['击退巨人', '架设双塔', '开启两箱补给']
 // 战斗提示
 export const guidance = {
   weapon: '自动开火 · 击碎白箱领取武器',
-  gate: '蓝门加兵，金门倍增',
+  gate: '每过一道蓝门，队伍加 1 人',
   collect: '到缺口捡金币，攒钱建塔',
   build: '站定在地块上，用金币架设机炮',
   cache: '靠近补给箱，解锁支援',
@@ -82,6 +82,7 @@ export const notices = {
 
 export const hud = {
   recruit: value => '+' + value,
+  squad: count => `${count}人`,
   rank:level=>`${level}级`,
   soundOn: '开启声音',
   sector: (number, name) => `第 ${number} 关　${name}`,
@@ -90,7 +91,6 @@ export const hud = {
   fire:value=>`火力 ×${value}`, fieldGun:(n,name)=>`${n}　${name}`,
   absolute:(label,value)=>`${label} ${value}`,
   shortfall: coins => `还差 ${coins} 枚金币`,
-  times:value=>`×${value}`,
   loss:value=>`−${value}`,
   mark:value=>`+${value}`,
   purchase:price=>`↑ ${price}`,
@@ -98,11 +98,11 @@ export const hud = {
   acquire:(name,factor)=>`${name}  ·  全队火力 ×${factor}`,
   open:name=>`${name} 已装备`,
   tower:name=>`${name}就位 · 点塔升级`,
-  promotion:(name,level)=>`${name} ${level} 级 · 伤害 ×12`,
+  promotion:(name,level)=>`${name} ${level} 级 · 伤害翻倍`,
   drop:name=>`空投 · ${name}`,
   wave:(level,wave,total)=>`第 ${level} 关   ·   ${wave} / ${total} 波`,
   compactWave:(level,wave,total)=>`${level} · ${wave}/${total}波`,
-  waveAlert:(index,amount)=>`第 ${index} 波 · 增援基数 +${amount}`,
+  waveAlert:index=>`第 ${index} 波 · 敌人增强，金币增多`,
   countdown:seconds=>`${seconds} 秒`,
   firing:name=>`改用${name}作为主武器`,
   armed:name=>`当前主武器为${name}`,
@@ -112,10 +112,10 @@ export const hud = {
 // 玩法说明、整备与暂停
 export const rules = [
   ['移动', '按住拖动、点地前往，或用 WASD 和方向键。自动瞄准，打碎白箱领枪。'],
-  ['增援', '迎着门流跑，蓝门加兵，金门倍增。逆向跑动能接更多门，站在门流中也能增员。每关从一人开始。'],
-  ['建塔', '走近拾币，站定在标价地块上付款。离开保留进度，付清后开火，点炮塔可花金币升级，每级威力翻 12 倍。'],
+  ['增援', '蓝门从围栏向后场移动。每过一道门就有 1 名士兵入队。站在门道里等，或迎着蓝门往围栏跑，能更快集结。'],
+  ['建塔', '走近拾币，站定在标价地块上付款。离开保留进度，付清后开火。点炮塔可花金币升级，每升一级伤害翻倍。'],
   ['支援', '射开空投和两座武器箱，获得新枪和机甲。点武器或按数字键 1 至 6 切换主枪。从第二件起，每拿一件新武器，全队伤害翻倍。'],
-  ['波次', '新一波的增援基数乘 32，掉落面值乘 10。每局都从 1 人、手枪和 5 枚金币开始，只保留进度和成绩。'],
+  ['波次', '每波新敌人更耐打，掉落的金币也更多。每局从 1 人、手枪和 5 枚金币开始，只保留进度和成绩。'],
   ['迎战', '横移躲开冲锋。巨人跃起时离开红圈，深红区的重砸会消灭全队。趁它落地反击。']
 ]
 
@@ -140,14 +140,14 @@ export const menu = {
   statFire:(power,count)=>count>1?`${power} × ${count}`:String(power),
   hp:'基础生命', speed:'移动速度', speedValue:s=>`${s} 米/秒`,
   roster:'本关可获得', opposition:'本关威胁',
-  preview:(area,condition,base)=>`${area}　·　${condition}　·　增援基数 ${base}`,
+  preview:(area,condition,lanes)=>`${area}　·　${condition}　·　${lanes===2?'双路':'单路'}增援 +1`,
   selectItem:'按名称查找装备或敌人', jump:'快速选择演习关卡', tier:'首次出现', regionName:'出没战区',
   range:'爆炸半径', pull:'引力半径', freeze:'冰冻时间', rebound:'弹射次数', forks:'分束数量',
   cluster:'连锁目标', erosion:'腐蚀时间', size:'体型系数',
   seconds:n=>n+' 秒', distance:n=>n+' 米', nTimes:n=>n+' 次', scale:value=>'×'+value,
   brief:(a,b)=>b ? a+'　'+b : a,
   rollcall:names=>names.join('、'), milestones:level=>`第 ${level} 关已解锁`,
-  overrun:'强袭关 · 双向增援，金门最高可达数百倍。', checkpoint:n=>`强袭 · 第 ${n} 关`,
+  overrun:'强袭关 · 两侧都有蓝门，每道门增援 1 人。', checkpoint:n=>`强袭 · 第 ${n} 关`,
   pattern:name=>`作战条件 · ${name}`,
   index:(name,num,total)=>`${name}　${num} / ${total}`,
   hit:'单发伤害', rate:'射速', through:'可命中', count:n=>n+' 个目标',
@@ -203,7 +203,7 @@ export const atlas = {
     siege:['铁壁围攻','盾卫和重装兵更多。击破盾牌，或绕向侧面。'],
     brood:['虫潮','击倒携囊者会放出幼体，防止被包围。'],
     crossfire:['交叉火力','狙击手从两翼瞄准，避开红线。'],
-    reinforcements:['总动员','双侧输送增援，加法门的兵力提高到三倍。敌群也会增兵。'],
+    reinforcements:['总动员','两侧都有增援门，每道门增加 1 人。敌人的援军来得更快。'],
     hail:['霰弹风暴','冰雹与喷流交替袭击，注意脚下。'],
     blackout:['暗夜追猎','夜幕遮蔽阵地，跃袭者绕过围栏突入。']
   }
@@ -225,7 +225,7 @@ export const codex = {
   marksman:['长夜重狙','重弹无视正面盾牌。对普通敌人造成三倍伤害，对巨人造成双倍伤害。'],
   plasma:['星核等离子炮','能量团每次穿透都会爆裂，在紧密敌阵里引发多次溅射。'],
   repeater:['双燕连发枪','并列枪管同步开火，弹着点随射程拉开，兼顾两侧。'],
-  gravity:['暗星引力炮','落点产生持续旋涡，把附近敌人拉向中心，方便重炮和贯穿武器集中杀伤。'],
+  gravity:['暗星引力炮','炮弹在落点小范围爆炸，留下持续旋涡。敌人被拉到一起后，下一发能同时打中多个目标。'],
   shard:['裂晶分束枪','击中第一个敌人后向前炸开五道晶束，每束还能再击穿两名敌人。'],
   rebound:['跳弧弹射枪','命中后自动弹向附近的新目标。每次弹射威力翻倍，最多弹射五次。'],
   mortar:['山猫曲射炮','抛射榴弹飞越前排，在瞄准的位置爆炸。对付密集的慢速敌人最有效。'],

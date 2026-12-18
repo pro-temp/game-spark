@@ -150,7 +150,6 @@ export class Sound {
         }
         case 'gate':
           this.play('gate',0.464,0.91+game.gateCount%8*0.073,0.097,pan)
-          if(e.multiply)this.play('power',0.321,1.27,0.13,pan,0.069)
           break
         case 'blink': case 'arc': this.play('bolt',0.127,v*1.092,0.157,pan); break
         case 'explosion': this.play('thump',0.193,v*0.724,0.092,pan); break

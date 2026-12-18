@@ -231,8 +231,8 @@ export class Effects {
         this.plume(e, 5, 0.84, 0.7)
         break
       case 'gate':
-        this.pulse(e,1.81,e.multiply?gold:cold,1.03,0.231,true)
-        this.scatter(e,e.multiply?33:17,6.33,e.multiply?gold:cold,1.42,0.338)
+        this.pulse(e,1.45,cold,0.48,0.19,true)
+        this.scatter(e,12,4.8,cold,1.21,0.27)
         break
       case 'aid': case 'arc': case 'snipe':
         this.ordnance.link(e)

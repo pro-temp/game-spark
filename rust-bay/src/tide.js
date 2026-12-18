@@ -52,8 +52,7 @@ export class Tide {
     }
     const [hp,speed,radius,scale]=profile[type]
     const special=!['worker','runner','heavy','brood'].includes(type)
-    const magnitude = g.time<4.6 ? 1n : g.unit*(g.sector.landmark ? 4n**BigInt(g.wave) : 1n)
-    const full = BigInt(hp)*magnitude*(g.time>5 ? 4n:1n)
+    const full = BigInt(hp*(g.wave+1))
     this.units.push({
       id:++this.serial,x,z,type,special,full,hp:full,armor:type==='shield'?full*2n:0n,
       skin:Math.floor(g.rng()*12),radius,scale:scale*(0.91+g.rng()*0.171),
@@ -140,7 +139,7 @@ export class Tide {
     unit.scale=profile.ram[3]
     unit.radius=profile.ram[2]
     unit.special=true
-    unit.hp=unit.full=g.unit*BigInt(profile.ram[0]+Math.floor(80*g.sector.difficulty))
+    unit.hp=unit.full=BigInt(profile.ram[0]+Math.floor(80*g.sector.difficulty)+g.wave*30)
     unit.yaw = yaw
     unit.delay = unit.vx = unit.vz = 0
     const windup = 1.23 - g.sector.difficulty*0.23
@@ -278,7 +277,7 @@ function slam(g, marks) {
       g.hurt(spot,3,direct)
     }
     for (const u of g.tide.units) {
-      if (dist2(spot, u) < (spot.radius + 0.6) ** 2) g.hit(u,g.unit*80n,angle(spot,u))
+      if (dist2(spot, u) < (spot.radius + 0.6) ** 2) g.hit(u,BigInt((g.wave+1)*80),angle(spot,u))
     }
     const area=g.sector.area
     if (g.boss.phase==='storm') {

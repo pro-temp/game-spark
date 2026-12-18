@@ -15,7 +15,7 @@ export const arms = {
   marksman:   {cadence:38, power:14n,pierce:3, length:1.51, tint:0xf7ecbc, speed:66, execution:true},
   plasma:   {cadence:14, power:3n, pierce:2, length:1.16, tint:0xc693ff, speed:30, blast:0.85},
   repeater: {cadence:6,  power:1n, pierce:2, length:0.97, tint:0xff9550, count:2, spread:0.054},
-  gravity:  {cadence:25, power:8n, pierce:0, length:1.22, tint:0xc087ff, pull:2.55, speed:28},
+  gravity:  {cadence:25, power:8n, pierce:0, length:1.22, tint:0xc087ff, blast:0.82, pull:2.55, speed:28},
   shard:    {cadence:21, power:5n, pierce:0, length:1.11, tint:0x48fff7, fragments:5},
   rebound:  {cadence:17, power:3n, pierce:0, length:1.02, tint:0xffe547, bounces:5, speed:43},
   mortar:   {cadence:36, power:18n,pierce:0, length:1.08, tint:0xffb260, lob:2.44},

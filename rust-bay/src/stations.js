@@ -9,35 +9,19 @@ import { weaponGeometry } from './weapons.js'
 import { buildTurret, animateTurret } from './turrets.js'
 import { arms } from './arsenal.js'
 import { compact, fraction } from './numbers.js'
-import { clamp, COIN_LIFE, GATE_COUNT, sides, TAU } from './harbor.js'
+import { clamp, COIN_LIFE, GATE_COUNT, GATE_START, GATE_END, GATE_GAIN, sides, TAU } from './harbor.js'
 
-function gateMap(map,label,gold,surge) {
-  const c=map.image.getContext('2d'),w=map.image.width,h=map.image.height
-  c.clearRect(0,0,w,h)
-  const grad=c.createLinearGradient(0,0,0,h)
-  grad.addColorStop(0,gold?'#ff8407f2':'#008cfff0')
-  grad.addColorStop(0.44,gold?'#ffc337e3':'#23dbffde')
-  grad.addColorStop(1,gold?'#ff8407a4':'#0988ff95')
+function gateMap(c,w,h) {
+  const label = hud.recruit(GATE_GAIN)
+  const grad = c.createLinearGradient(0,0,0,h)
+  grad.addColorStop(0,'#008cfff0')
+  grad.addColorStop(0.44,'#23dbffde')
+  grad.addColorStop(1,'#0988ff95')
   c.fillStyle=grad
   c.fillRect(0,0,w,h)
-  if(surge){
-    c.fillStyle='#f35516bb'
-    c.fillRect(0,0,w,h)
-    c.fillStyle='#ffdd5c'
-    for(let j=0;j<10;j++){
-      const x=j*w/10
-      c.beginPath()
-      c.moveTo(x,9)
-      c.lineTo(x+21,9)
-      c.lineTo(x+31,26)
-      c.lineTo(x+10,26)
-      c.fill()
-      c.fillRect(x+6,h-19,26,10)
-    }
-  }
   c.fillStyle='#ffffff1e'
   for(let i=0;i<h;i+=7) c.fillRect(0,i,w,2)
-  c.fillStyle=gold?'#fff6bf':'#c2ffff'
+  c.fillStyle='#c2ffff'
   for(const y of [0,h-5])c.fillRect(0,y,w,5)
   for(const x of [0,w-8])c.fillRect(x,0,8,h)
   for(const x of [0,w-47]){
@@ -47,20 +31,17 @@ function gateMap(map,label,gold,surge) {
   c.textAlign='center'
   c.textBaseline='middle'
   c.lineJoin='round'
-  c.font='1000 195px "Arial Black",Arial,sans-serif'
-  const size=Math.min(195,195*(w-41)/c.measureText(label).width)
+  const size=195
   c.font='1000 '+size+'px "Arial Black",Arial,sans-serif'
   c.fillStyle='white'
-  c.strokeStyle=gold?'#71320d':'#10253b'
+  c.strokeStyle='#10253b'
   c.lineWidth=size*0.115
   c.strokeText(label,w/2,h/2+size*0.055)
   c.fillText(label,w/2,h/2+size*0.055)
-  map.needsUpdate=true
 }
 
-function arch(scene) {
+function arch(scene,map) {
   const root=new Group()
-  const map=canvasMap(448,250,()=>{})
   const face=new MeshBasicMaterial({map,transparent:true,depthWrite:false})
   const front=new Mesh(new PlaneGeometry(2.16,1.476),face)
   front.position.set(0,0.75,0.075)
@@ -75,26 +56,22 @@ function arch(scene) {
   const metal=new MeshBasicMaterial({vertexColors:true,transparent:true})
   m.mesh(root,metal,false)
   scene.add(root)
-  return {root,face,metal,label:''}
+  return {root,face,metal}
 }
 
 function drawGate(display,gate,p) {
   const {root,face,metal}=display
   root.visible=!!gate && (!gate.taken || gate.burst>0)
   if (!root.visible) return
-  const label=(gate.multiply?hud.times:hud.recruit)(compact(gate.value))
-  if(display.label!==label){
-    display.label=label
-    gateMap(face.map,label,gate.multiply,gate.multiply&&gate.value>=100n)
-    metal.color.setRGB(...(gate.multiply?[5,0.677,0.21]:[1,1,1]))
-  }
   const d=Math.hypot(gate.x-p.x,(gate.z-p.z)*0.76)
-  const fade=clamp(Math.min(12.24-gate.z,gate.z-0.64)*1.674,0,1)
+  const fade=clamp(Math.min(GATE_END-gate.z,gate.z-GATE_START)*1.674,0,1)
   const t=gate.taken ? gate.burst/0.21 : 1
   const flash=gate.burst*19
-  face.color.setRGB(1+flash,1+flash,1+flash)
-  face.opacity=fade*t*(gate.taken?0.94:clamp(0.16+(d-0.22)*0.583,0.16,1))
-  metal.opacity=fade*t
+  metal.color.setRGB(1+flash,1+flash,1+flash)
+  // The posts flash outwards on contact. Clear the number immediately so
+  // the new soldier and the floating +1 can both be seen through the arch.
+  face.opacity=gate.taken ? 0 : fade*clamp(0.1+(d-0.2)*0.66,0.1,1)
+  metal.opacity=fade*t*t
   root.position.set(gate.x,(1-t)*0.45,gate.z)
   root.scale.set(1+0.34*(1-t),Math.max(0.01,fade*(1.36-0.36*t)),1)
 }
@@ -251,7 +228,8 @@ export class Stations {
   constructor(scene,material,g) {
     this.scene=scene
     this.material=material
-    this.gates=Array.from({length:GATE_COUNT*2},()=>arch(scene))
+    const gateFace=canvasMap(448,250,gateMap)
+    this.gates=Array.from({length:GATE_COUNT*2},()=>arch(scene,gateFace))
     this.towers=g.pads.map(()=>pad(scene))
     this.types=new Map()
     this.caches=Array.from({length:6},(_,i)=>cache(scene,i))

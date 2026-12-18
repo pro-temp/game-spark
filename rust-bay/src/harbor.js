@@ -8,11 +8,15 @@ export const BACK = 10.6
 export const FRONT = -13
 export const BREACH = 2.46
 // These limits describe drawing and audio work, never the number of recruits.
-export const FORMATION = 49
+export const FORMATION = 61
 export const FIRE_TEAMS = 16
 export const GATE_X = 5.97
 export const GATE_COUNT = 8
 export const GATE_SPACING = 1.45
+// Let a gate emerge before it reaches a player standing against the fence.
+export const GATE_START = 0.12
+export const GATE_END = GATE_START + GATE_COUNT * GATE_SPACING
+export const GATE_GAIN = 1n
 export const MAX_MOB = 340
 export const COIN_LIFE = 22
 export const PAD_X = 3.69
@@ -121,31 +125,27 @@ export function sectorAt(index) {
   }
   const difficulty = Math.min(1,Math.log2(number)/6)
   const wind = rule==='rush'||second==='rush'
-  // Extra digits belong to the battlefield, not the save. The introductory 7
-  // shots and all pre-gate enemies stay within reach of one soldier.
-  const order = Math.floor(Math.log2(number)**2 / 3)
-  const unit = BigInt(number)*10n**BigInt(order)
-  const denomination = 10n**BigInt(Math.floor(order/2))
-  const value = t => unit * 32n**BigInt(t)
+  // Size the locks for a squad recruited one soldier at a time. The later
+  // drops take the firepower of the other weapons into account.
+  const durability = base => BigInt(Math.round(base * (1 + difficulty * 0.75)))
   const beats = Math.floor((time-2)/10)
-  const health = value(beats) * BigInt(landmark ? 246000000 : 111000+Math.floor(difficulty*65000))
+  const health = BigInt(1600 + Math.round(difficulty*4200) + (landmark ? 4800 : 0))
   const offsets = advanced ? [rng()*1.63 - 0.81,rng()*1.27-0.635] : [0,0]
   const caches = [
-    {x:side*(3.82+offsets[0]),z:-5.96+offsets[1],hp:value(1)*BigInt(advanced?670:377),gun:guns[2],walker:true},
-    {x:-side*(3.9-offsets[1]),z:-5.19-offsets[0],hp:value(2)*BigInt(advanced?1100:540),gun:guns[3],walker:false}
+    {x:side*(3.82+offsets[0]),z:-5.96+offsets[1],hp:durability(126),gun:guns[2],walker:true},
+    {x:-side*(3.9-offsets[1]),z:-5.19-offsets[0],hp:durability(196),gun:guns[3],walker:false}
   ]
-  const drops = [{at:8,x:-side*4.15,z:5.63,hp:unit*BigInt(advanced ? 4096 : 2560),gun:guns[1]}]
-  if(guns.length>=5) drops.push({at:24,x:side*2.7,z:5.97,hp:value(2)*(landmark?61130n:6113n),gun:guns[4]})
-  if(guns.length>=6) drops.push({at:39,x:-side*2.71,z:5.86,hp:value(3)*7002400n,gun:guns[5]})
+  const drops = [{at:8,x:-side*4.15,z:5.63,hp:durability(48),gun:guns[1]}]
+  if(guns.length>=5) drops.push({at:24,x:side*2.7,z:5.97,hp:durability(360),gun:guns[4]})
+  if(guns.length>=6) drops.push({at:39,x:-side*2.71,z:5.86,hp:durability(720),gun:guns[5]})
   const secondLane = landmark || number>=4 && (number%3!==2 || rule==='reinforcements' || second==='reinforcements')
   return {
-    index,number,seed,area,region,side,rule,second,landmark,unit,denomination,difficulty,beats,
-    volunteers:rule==='reinforcements'||second==='reinforcements'?3n:1n,
+    index,number,seed,area,region,side,rule,second,landmark,difficulty,beats,
     name:advanced && !landmark ? atlas.operation(motif.name,choose(atlas.locations)) : motif.name,
     briefing:advanced ? menu.brief(atlas.missions[rule][1],second && atlas.missions[second][1]) : motif.briefing, boss:motif.boss, hue:colors[area], time, health,
     speed:1+difficulty*0.24+(wind?0.09:0), pressure:1+difficulty*0.46+(landmark?0.19:0),
-    cost: BigInt(45+Math.min(85,index*5))*denomination,
-    gateSpeed: (2.27+difficulty*0.91)*(wind?1.25:1),
+    cost: BigInt(45+Math.min(45,index*5)),
+    gateSpeed: (2.18+difficulty*0.56)*(wind?1.25:1),
     lanes:secondLane?[side,-side]:[side], caches, drops, guns, towers, threats,
     sun:advanced ? Math.floor(rng()*4) : 0,
     field:advanced ? Math.floor(rng()*4) : 0

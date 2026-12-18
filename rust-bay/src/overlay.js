@@ -244,8 +244,8 @@ export class Overlay {
       if(e.type==='gate'||e.type==='hurt'){
         const added=e.type==='gate'
         this.labels.push({
-          x:e.x,z:e.z,label:(added?e.multiply?hud.times:hud.recruit:hud.loss)(compact(e.value)),
-          color:added?e.multiply?'#ffdb4c':'#63fff6':'#ff855a',age:0
+          x:e.x,z:e.z,label:(added?hud.recruit:hud.loss)(compact(e.value)),
+          color:added?'#63fff6':'#ff855a',age:0,recruit:added
         })
         if(added)this.pop=0.362
       }else if(e.type==='collect')this.coinTotal+=e.value
@@ -262,10 +262,10 @@ export class Overlay {
       this.coinTotal=0n
       this.coinTime=0.21
     }
-    if(g.gateCount && !g.boss){
+    if(!g.boss){
       const point=f.project(p.x,0,p.z)
       const y=Math.min(f.h-54,point.y+f.unit*g.radius*f.slope+16)
-      const label=compact(g.troops)
+      const label=hud.squad(compact(g.troops))
       const size=clamp(u*0.396,17,27)*(1+0.66*this.pop)
       mark(c,label,point.x,y,size,this.pop?'#fff485':'#b0ffcc','army')
     }
@@ -275,15 +275,16 @@ export class Overlay {
     for (let i = this.labels.length-1; i >= 0; i--) {
       const l = this.labels[i]
       l.age += dt
-      if (l.age > 0.81) {
+      const lifetime=l.recruit?0.56:0.81
+      if (l.age > lifetime) {
         this.labels.splice(i,1)
         continue
       }
       const a = f.project(l.x, (l.hit || (l.coins?1.8:2.41)) + l.age * (l.hit?1.437:2.416), l.z)
-      c.globalAlpha = clamp((0.81-l.age) * 4, 0, 1)
+      c.globalAlpha = clamp((lifetime-l.age) * 4, 0, 1)
       const scale=l.hit?clamp(u*0.327,12,20):u*(l.coins?0.418:0.653)*Math.min(1,5/l.label.length)
       const margin=scale*(0.334*l.label.length+0.36)
-      const x=clamp(a.x,margin,f.w-margin)
+      const x=clamp(a.x-(l.recruit?1.35*u:0),margin,f.w-margin)
       let y=a.y
       for(const recent of occupied){
         if(Math.abs(x-recent.x)<margin+recent.margin && Math.abs(y-recent.y)<(scale+recent.scale)*0.57){

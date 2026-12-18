@@ -143,7 +143,7 @@ export class Hud {
     let label=notices[e.type],priority=1
     switch(e.type){
       case 'offensive': label=menu.pattern(atlas.missions[g.sector.rule][0]);priority=2; break
-      case 'wave': label=hud.waveAlert(e.value,compact(g.unit*g.sector.volunteers)); break
+      case 'wave': label=hud.waveAlert(e.value); break
       case 'boss': label=notices.boss(g.sector.boss); priority=4; break
       case 'promote': label=hud.promotion(codex[g.pads.find(p=>p.x===e.x).turret.type][0],e.value); priority=3; break
       case 'build': label=hud.tower(codex[e.value][0]); priority=3; break
@@ -282,7 +282,7 @@ export class Hud {
       return
     }
     const sector=sectorAt(n-1)
-    copy($('preview'),menu.preview(sector.name,this.condition(sector),compact(sector.unit*sector.volunteers)))
+    copy($('preview'),menu.preview(sector.name,this.condition(sector),sector.lanes.length))
   }
 
   trial(){
@@ -323,7 +323,7 @@ export class Hud {
         line(action('home',menu.home,'home'),action('demo',result.replay,'restart')))
       return
     }
-    const tip=g.boss?result.bossTip:g.topCrew<g.sector.unit*5n?result.recruitTip:result.buildTip
+    const tip=g.boss?result.bossTip:g.topCrew<5n?result.recruitTip:result.buildTip
     const canAdvance=won && g.sector.number<Number.MAX_SAFE_INTEGER
     const title=trial ? won?result.trialWon:result.trialLost : won?result.won:result.lost
     const proceed=canAdvance?primary(trial?'nextTrial':'next',trial?result.nextTrial:result.next):

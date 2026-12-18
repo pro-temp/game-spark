@@ -8,14 +8,14 @@ import { conveyors, nextWave, stepGates } from './reinforce.js'
 import { minCount, maxCount } from './numbers.js'
 import { stepHazards, onDeath } from './hazards.js'
 
-// Concentric ranks fill in from the centre. Soldiers are never resized to fit
-// the formation. Beyond the physical rows, platoons share the firing load.
+// Fill opposite flanks first, across the camera, so the first two recruits
+// stand beside the captain instead of hiding behind them.
 const formation = [[0,0]]
 for (let r=1; formation.length<FORMATION; r++) {
   const size = Math.min(6*r,FORMATION-formation.length)
   for (let j=0;j<size;j++) {
-    const a = TAU*((j%2)*0.5 + Math.floor(j/2)/size + (r%2 ? 0.083 : 0))
-    const radius = r*0.576
+    const a = TAU*(1/3 + (j%2)*0.5 + (Math.floor(j/2) + (r%2 ? 0 : 0.5))/size)
+    const radius = r*0.58 + 0.12
     formation.push([Math.sin(a)*radius,Math.cos(a)*radius])
   }
 }
@@ -31,8 +31,7 @@ export class Game {
     this.rng = randomStream(this.sector.seed)
     this.loot = randomStream(this.sector.seed ^ 0xb7c8)
     this.wave = 0
-    this.unit = this.sector.unit
-    this.bounty = this.sector.denomination * (applies(this,'hoard') ? 3n : 1n)
+    this.bounty = applies(this,'hoard') ? 3n : 1n
     this.hazards = []
     this.hazardClock = 8.4
     this.slow = 0
@@ -117,8 +116,8 @@ export class Game {
     }
     this.bank -= pad.cost
     pad.level++
-    pad.turret.weight *= 12n
-    pad.cost *= 10n
+    pad.turret.weight *= 2n
+    pad.cost *= 3n
     pad.build = 0.32
     this.signal('promote',pad,pad.level)
   }
@@ -229,8 +228,8 @@ export class Game {
         pad.level = 1
         pad.active = false
         pad.build = 0.92
-        pad.turret.weight = this.sector.unit * 85n
-        pad.cost *= 3n
+        pad.turret.weight = 1n
+        pad.cost *= 2n
         this.signal('build',pad,pad.turret.type)
       }
     }
@@ -240,7 +239,7 @@ export class Game {
     const a = this.loot()*TAU, v = 0.39+this.loot()*2.05
     this.coins.push({
       x:at.x,z:at.z,y:0.63, vx:Math.sin(a)*v,vz:Math.cos(a)*v,vy:2.7+this.loot()*2.1,
-      age:0,spin:a,worth:this.bounty*BigInt(worth),rare:worth>1,magnet:false
+      age:0,spin:a,worth:this.bounty*BigInt(worth*(this.wave+1)),rare:worth>1,magnet:false
     })
   }
 
@@ -294,17 +293,14 @@ export class Game {
   hurt(from, damage, directSlam = false) {
     const p = this.player
     if ((p.shield > 0 && !directSlam) || this.outcome) return
-    // One hit wipes a fraction of active battalions, never a fictitious extra
-    // hit on the captain. A direct ground slam remains fatal at any strength.
-    const loss = directSlam ? this.troops-1n :
-      minCount(this.troops-1n,(this.troops*BigInt(12*damage)+99n)/100n)
+    const loss = directSlam ? this.troops-1n : minCount(this.troops-1n,BigInt(damage))
     const bodies = Number(minCount(loss,12n))
     for (let i=0;i<bodies;i++) {
       const m = this.crew[this.crew.length-1-i]
       this.events.push({type:'casualty',x:m.x,z:m.z,yaw:angle(from,m)+i*0.32,body:{...m}})
     }
     if (directSlam) p.hp=0
-    else if (this.troops<=2n || !loss) p.hp=Math.max(0,p.hp-Math.max(0,damage-Number(loss)))
+    else p.hp=Math.max(0,p.hp-(damage-Number(loss)))
     this.setStrength(this.troops-loss)
     p.shield = 1.35
     const a = angle(from, p)
@@ -397,7 +393,7 @@ export class Game {
     const latest=this.boxes[this.boxes.length-1]
     if (this.boss) this.hint = 'boss'
     else if (!this.player.upgraded) this.hint = 'weapon'
-    else if (this.troops < this.unit*5n) this.hint = 'gate'
+    else if (this.troops < 5n) this.hint = 'gate'
     else if (latest.at && latest.hp && !latest.falling && this.time-latest.at<3.25) this.hint='drop'
     else if (this.pads.some(p => !p.level)) {
       const funded = this.pads.some(p => !p.level && p.paid + this.bank >= p.cost)

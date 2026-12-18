@@ -68,7 +68,7 @@ export class Figures {
     const twist = clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1.42,1.42)
     hips.makeRotationY(twist*power - 0.17*(1-power)).premultiply(base)
     const shine = 1 + m.spawn*2.83 + (p.shield > 0.35 ? 0.15 + Math.sin(time*26)*0.13 : 0)
-    tint.setRGB(shine,shine,shine)
+    tint.setRGB(shine,shine + m.spawn*3,shine + m.spawn*6)
     legs(this.team,hips,height,m.gait,power,0.156,fall,tint,tint)
     const breath = Math.sin(time*3.78+m.gait)*0.007
     const long = gun!=='pistol', kick = m.recoil
