@@ -1,5 +1,7 @@
 import { MUZZLE, BASE, SEA, clamp } from './content.js'
-import { TAU, dot, oval, star, shape, panel, gradient, paint } from './paint.js'
+import { TAU, dot, oval, star, shape, panel, gradient, paint, label } from './paint.js'
+import { spotFactor } from './treasure.js'
+import { treasureText } from './copy.js'
 import { trajectory } from './aim.js'
 import { drawMount } from './turrets.js'
 import { surges } from './harbor.js'
@@ -150,21 +152,65 @@ export function drawCrew(c,game,side,art,fx,t) {
   }
 }
 
-export function drawCoasts(c,coast,width,theme) {
+export function drawCoasts(c,coast,width,theme,openSea) {
   for (const side of [0,1]) {
+    if(side&&openSea)break
     c.save()
     if (side) {c.translate(width,0);c.scale(-1,1)}
-    if(theme<3)c.drawImage(coast,-133,BASE-54,532,414)
+    if(theme>=6)c.drawImage(coast,-226,BASE-(theme===8?19:15),636,178)
+    else if(theme<3)c.drawImage(coast,-133,BASE-54,532,414)
     else c.drawImage(coast,-107,BASE-(theme===4?59:81),515,262)
     oval(c,189,BASE+1,153,9,'#58392d6c')
     c.restore()
   }
 }
 
+export function drawGalleon(c,game,t,motion){
+  const {raid}=game
+  const {image,x,y,w,h}=game.field.forts[1]
+  const {top,bottom,target,hits}=raid
+  const unlocked=hits>=target.goal
+  const middle=(top+bottom)*.5
+  const pulse=motion?Math.sin(t*5):0
+  const trim=unlocked?'#83ffdf':'#ffdf43'
+  c.save()
+  c.drawImage(image,x,y,w,h)
+  for(let j=0;j<3;j++){
+    const wave=x+w*(.2+j*.31)
+    oval(c,wave,SEA+1,90+8*Math.sin(j+t*2),5,'#fbf8cbe0')
+    oval(c,wave,SEA+6,74,4,'#e8ffffbd')
+  }
+  const edge=x-12
+  c.globalAlpha=game.actionable?.94:.65
+  c.fillStyle=gradient(c,top,bottom,trim+'83',trim+'16',trim+'19',trim+'83')
+  c.fillRect(edge,top,w+24,bottom-top)
+  for(const pos of [top,bottom]){
+    panel(c,edge,pos-1.7,w+24,3.4,1.7,trim,'#953812',1.4)
+    for(const cx of [edge,x+w+12])star(c,cx,pos,12+pulse,4,'#fffad4',0,.43,'#ae4a12',2)
+  }
+  c.globalAlpha=1
+  if(game.actionable){
+    const sign=treasureText.mark(target.name,spotFactor)
+    panel(c,x-115,middle-21,139,42,16,'#3b1828eb',trim,3)
+    label(c,sign,x-46,middle+1,25,'#fffab7','#6c291a',4)
+    for(let k=0;k<2;k++){
+      const dx=x+32+6*pulse+18*k
+      shape(c,[dx,middle-16,dx+20,middle,dx,middle+16,dx+5,middle],trim,'#923017',2)
+    }
+  }
+  for(let j=0;j<9;j++){
+    const u=motion?(t*.69+j*.47)%1:.45
+    const v=(.29*j+.1)%1
+    star(c,x+w*v,bottom-9-(bottom-top-18)*u,7*Math.sin(u*Math.PI)+1,4,'#ffffcd',t+j*.2,.27)
+  }
+  c.restore()
+}
+
 const seas=[
   ['#23dafccb','#0584c8','#183b70'],['#ffc760ba','#ad5254','#543865'],
   ['#adf7ffbd','#487cd1','#27295c'],['#6bf1dbb5','#1096c8','#1c3762'],
-  ['#fa8353b8','#722957','#321a43'],['#5becffb5','#523dab','#170f37']
+  ['#fa8353b8','#722957','#321a43'],['#5becffb5','#523dab','#170f37'],
+  ['#35efe8ba','#0686b0','#234075'],['#4e93d8ad','#184786','#25265e'],['#ed87bfa2','#692894','#210d4f']
 ]
 export function drawWater(c,rocks,t,left,right,theme) {
   // A shallow band of refraction covers the feet of both piers and cliffs.
@@ -176,7 +222,7 @@ export function drawWater(c,rocks,t,left,right,theme) {
   c.closePath()
   c.fill()
   for (const rock of rocks) {
-    if (rock.floating || rock.x>right || rock.x+rock.w<left) continue
+    if (rock.floating || rock.dormant || rock.x>right || rock.x+rock.w<left) continue
     const x=rock.x+rock.w*.5
     const y=SEA+Math.sin(x*.037+t*2.1)*2
     oval(c,x,y+1,rock.w*.59,5,'#98f5ffd1')
@@ -237,14 +283,14 @@ export function drawSky(c,t,theme,width) {
         }
       }
     }
-  }else if(theme!==3){
+  }else if(theme<3){
   c.globalAlpha=.72
   balloon(c,391+Math.sin(t*.12)*32,251,.61,t)
   c.globalAlpha=.64
   balloon(c,width*.66+Math.sin(4+t*.09)*38,189,.41,t+2)
   c.globalAlpha=.87
   }
-  if(theme<4)for (let j=0;j<6;j++) {
+  if(theme<4||theme===6)for (let j=0;j<6;j++) {
     const x=(t*11+j*31+915)%(width+210)-110
     const y=281+Math.sin(j)*15+Math.sin(t*1.7+j)*5
     const a=6*Math.sin(t*4+j)
@@ -275,14 +321,16 @@ export function drawWeather(c,t,theme,wind,width) {
     c.globalAlpha=.38+.29*Math.sin(phase*5+a)
     if (winter) {
       dot(c,drift>0?x:width-x,y,1.9+Math.sin(a*11),'#f0fdff')
-    } else if(theme===4){
+    } else if(theme===4||theme===8){
       c.save()
       c.translate(drift>0?x:width-x,SEA-phase*635)
       c.rotate(a+phase*4)
       oval(c,0,0,3,6,'#ff6e344a')
       oval(c,0,0,1.4,3,'#ffe76d')
       c.restore()
-    } else if(theme===5){
+    } else if(theme===7){
+      shape(c,[x,y,x+wind*.08,y+19,x+2,y],'#c1e9ff')
+    } else if(theme===5||theme===6){
       star(c,x,SEA-phase*615,3.5+2*Math.sin(a+t*2),4,j%2?'#b2eeff':'#ffe882',a+phase*3,.2)
     } else if(theme===3){
       c.save()

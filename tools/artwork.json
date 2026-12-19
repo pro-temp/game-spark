@@ -461,6 +461,12 @@
     "alpha": false,
     "rgbaSha256": "dd269b9b291ff6db291cee9f8298439e45a87b043b95ff60f023570f9b71c88e"
   },
+  "sky-salvo/assets/abyss.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "dcd95fc15140f3e0b63cb742e10b77b3856ded7ec5c127f84a7db2eca1716f26"
+  },
   "sky-salvo/assets/aurora.webp": {
     "width": 1672,
     "height": 941,
@@ -509,6 +515,24 @@
     "alpha": true,
     "rgbaSha256": "8b86e33d263eb414d0a75b4799d7939f04eadb30a9db328233f1188c001f305e"
   },
+  "sky-salvo/assets/diver.webp": {
+    "width": 1218,
+    "height": 1292,
+    "alpha": true,
+    "rgbaSha256": "8aee9190cb6bbdcf1ffd456290b3e93606b6428a5aa65afe037201803421bbe7"
+  },
+  "sky-salvo/assets/dragon.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "563a9d89d0916258b00501cd12b4bc6dc100aa5d9d24680e7a95d2cf95053a82"
+  },
+  "sky-salvo/assets/eclipse.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "a1c7edfaba1d4ecf30e97de8594644842b6e5975260d9230d32c67a3c7f94df4"
+  },
   "sky-salvo/assets/evolved.webp": {
     "width": 1536,
     "height": 1024,
@@ -539,6 +563,12 @@
     "alpha": true,
     "rgbaSha256": "7ae413d2c10e9227b2d536d373dd1b1dcb598135f8b380dc2d6e68c8cc719806"
   },
+  "sky-salvo/assets/galleon.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "1233a1d52c9a04fc8cfc8e2f6dccb3ba0f9f25978829606963cb055149ba41fb"
+  },
   "sky-salvo/assets/honey.webp": {
     "width": 1672,
     "height": 941,
@@ -563,6 +593,18 @@
     "alpha": true,
     "rgbaSha256": "7aeb10d706ea02c38f7d9a8b144970750b9d9c84f9b160f3268c1dc035aff280"
   },
+  "sky-salvo/assets/jackpot.webp": {
+    "width": 1774,
+    "height": 887,
+    "alpha": true,
+    "rgbaSha256": "6f3fd7dbf8227acca06430515d700e9aee3f02ba1fd9eff8f8a89e91422ca35a"
+  },
+  "sky-salvo/assets/jade.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "f6734b939c639ebc0d4a21ba6f8da1e77ecdf1f7236d220640064db6f05d7737"
+  },
   "sky-salvo/assets/keeps.webp": {
     "width": 1774,
     "height": 887,
@@ -586,6 +628,12 @@
     "height": 1254,
     "alpha": true,
     "rgbaSha256": "12d74627783ae5a7b1df5e814d268622cb169474e956a60b9adbbe26546fe8a3"
+  },
+  "sky-salvo/assets/omens.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "b9c25b36375f7bdf253636f1a6172bf33e7f1e9687da436764b4c345e6d43b9c"
   },
   "sky-salvo/assets/orbit.webp": {
     "width": 1672,
@@ -635,17 +683,35 @@
     "alpha": false,
     "rgbaSha256": "7867b6257d76cb8717e6754ea56fd05c2847b57d058ef19c79c2603289ff7245"
   },
+  "sky-salvo/assets/spells.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "4be2f87db645120276d05e2211aedab91fd9cd3b5947bb98081606b630a8a494"
+  },
   "sky-salvo/assets/spires.webp": {
     "width": 1774,
     "height": 887,
     "alpha": true,
     "rgbaSha256": "804b74a82e8d2c2f07c0afc8b550648d8c2a7f1801204be7fbea7c2ef15faa4e"
   },
+  "sky-salvo/assets/storm.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "4aab59ceb16937b3de87ef1fb6e39a67ca920f54b591e4d4d913fa56103295bc"
+  },
   "sky-salvo/assets/suns.webp": {
     "width": 1774,
     "height": 887,
     "alpha": true,
     "rgbaSha256": "bc2007a295fe0d97e4c9b5bdc660a37ee5554addd83e2996dc3023a87350e62c"
+  },
+  "sky-salvo/assets/thundercat.webp": {
+    "width": 1193,
+    "height": 1319,
+    "alpha": true,
+    "rgbaSha256": "2d1013a69741cdab7553613489f8664a7b1767569fac2e92bdd617e6957f597b"
   },
   "sky-salvo/assets/tidewhale.webp": {
     "width": 1536,
@@ -664,5 +730,11 @@
     "height": 756,
     "alpha": false,
     "rgbaSha256": "6939ed64b90de60a110d59f3451dbdc3c72a3e512762ffa6fca4cc1765d0b234"
+  },
+  "sky-salvo/assets/witch.webp": {
+    "width": 1218,
+    "height": 1291,
+    "alpha": true,
+    "rgbaSha256": "6e9a98509c12358486b23070124896308f4fc28b063f94cdafbfe4d019f77b65"
   }
 }

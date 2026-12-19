@@ -71,11 +71,12 @@ export class Salvo{
   }
 
   get cursor(){return this.time/1.9}
+  get inZone(){return Math.abs(this.cursor-this.beatTarget)<=.106}
 
   assist(){
     const {game}=this
     if(!game.port||this.tap||this.time<.14||this.cursor>1||this.impact.stopped)return
-    const perfect=Math.abs(this.cursor-this.beatTarget)<=.106
+    const perfect=this.inZone
     this.tap=perfect?2:1
     this.tapTime=this.time
     if(game.computer){
@@ -491,7 +492,7 @@ export class Salvo{
       }
       if(p.x<0||p.x>=field.width)return false
       if(p.y<field.roof[Math.floor(p.x)])continue
-      if(landed(field.width,p)){
+      if(landed(field,p)){
         if(this.kind===7&&!p.reborn){this.revive(p,null);return true}
         if(this.gun===24&&!p.jumped){
           p.jumped=true

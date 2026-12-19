@@ -1,0 +1,140 @@
+/* The hand stays in one place. Full rules are opt-in on touch and keyboard. */
+#dialog.dialog-draft{
+  --gap:15rem;--tile:181rem;--art:79rem;--value:25rem;--label:18rem;--action:20rem;
+  --gun:82rem;--bar:44rem;
+  width:min(1210rem,96vw);padding:22rem 28rem 28rem;
+  background:linear-gradient(160deg,#214984,#152e5c 46%,#0a193b);
+}
+.draft-head,.draft-section{display:flex;align-items:center;gap:12rem}
+#dialog .draft-head h1{margin-right:auto;font-size:31rem;letter-spacing:1rem;line-height:1.2}
+.dialog-draft .secondary,.dialog-draft .berth,.dialog-draft .ignite,.explain{
+  min-height:var(--bar);font-size:var(--action);padding:0 14rem;
+  border-radius:16rem;line-height:1.1;gap:7rem;white-space:nowrap;
+}
+.dialog-draft .secondary:disabled{filter:grayscale(.78);opacity:.7}
+.draft-head .secondary{width:var(--bar);border-radius:50%;padding:0}
+.draft-head .secondary svg{width:58%;height:58%}
+.draft-head .berth{background:#0b2349;padding-left:6rem;color:#ffdc68;border-radius:24rem}
+.draft-head .berth img{height:calc(var(--bar)*.81);width:auto}
+.draft-head .berth b{color:#d6ebff}
+.draft-head .berth.afford:after{right:1rem}
+.dialog-draft .tide-order{
+  display:flex;flex-wrap:nowrap;min-height:var(--bar);gap:14rem;margin-top:var(--gap);padding:4rem 13rem;
+  font-size:var(--action);background:linear-gradient(110deg,#491a44,#871c35 56%,#421942);
+}
+.dialog-draft .tide-order span{order:0;width:auto;font-size:inherit}
+.dialog-draft .tide-order img{height:var(--bar);width:var(--bar);flex:none;border-radius:50%}
+.dialog-draft .tide-order svg{width:1.1em;height:1.1em;flex:none}
+.draft-weak,.draft-extra{font-size:var(--label);color:#c7ecff;margin:10rem auto}
+.draft-weak{color:#ffea94}
+.dialog-draft .gun-list{margin-top:var(--gap);gap:10rem;grid-template-columns:repeat(var(--slots),minmax(0,1fr))}
+.dialog-draft .gun-list .guncard{min-width:0;min-height:var(--gun);gap:8rem;padding:5rem;line-height:1.2}
+.dialog-draft .gun-list .guncard img{height:calc(var(--gun)*.75);width:34%}
+.dialog-draft .guncard.rare-choice img{width:28%}
+.dialog-draft .guncard small{font-size:16rem}
+.dialog-draft .guncard b{font-size:21rem}
+.rare-choice:not([aria-pressed=true]){background:linear-gradient(135deg,#422864,#5d3180);border-color:#ffc048}
+.draft-section{margin:18rem 0 14rem;min-height:var(--bar)}
+.draft-section b{font-size:27rem;letter-spacing:.7rem;color:#ffda64;text-shadow:var(--pop);white-space:nowrap}
+.draft-section .ignite img{width:calc(var(--bar)*1.16);height:calc(var(--bar)*1.16)}
+.explain{color:#c3e5ff;margin-right:auto;background:#092042b3;box-shadow:inset 0 0 0 2rem #5279a7}
+.explain svg{width:1em;height:1em}
+.explain[aria-expanded=true]{color:#152d52;background:#d6eeff}
+.expanded .draft-section{position:sticky;top:0;background:#183560;z-index:2;padding-block:8rem;box-shadow:0 -22rem #183560,0 5rem 9rem #0e244f}
+.dialog-draft:not(.expanded) :is(.gift,.gun-detail,.draft-extra,.choice b,.choice em,.description),
+.dialog-draft.expanded .choice :is(.badge,.benefit,.trigger){display:none}
+
+.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);align-items:stretch}
+.choice{
+  --top:#277dc1;--base:#153878;--trim:#79cafb;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;isolation:isolate;
+  padding:8rem 7rem 14rem;min-height:var(--tile);border-radius:22rem;
+  border:2rem solid var(--trim);box-shadow:0 0 0 2rem #07142d,0 5rem 0 #051431,inset 0 3rem #ffffff38;
+  background:radial-gradient(ellipse at 50% 9%,var(--top),transparent 78%),linear-gradient(var(--base),#0c1e41);
+  color:#fff;overflow:hidden;
+}
+@media(prefers-reduced-motion:no-preference){
+  :root:not(.still) .dealt .choice{animation:cards .21s ease-out backwards}
+  :root:not(.still) .dealt .choice:nth-child(n+5){animation-delay:.045s}
+}
+.choice.red{--top:#d84a30;--base:#782042;--trim:#ff926d}
+.choice.teal{--top:#069d9a;--base:#064e64;--trim:#58ddc9}
+.choice.violet{--top:#9054cf;--base:#402080;--trim:#d49bff}
+.choice.gold{--top:#cd8019;--base:#833f14;--trim:#ffc857}
+.choice.prism{--top:#406adc;--base:#793594;--trim:#ffbeed}
+.choice .ordinal,.choice .badge{
+  position:absolute;top:9rem;right:10rem;display:grid;place-items:center;
+  padding:2rem 8rem;background:#06183385;border-radius:12rem;font-size:15rem;line-height:1.2;color:#f9fbff;
+}
+.choice .ordinal{left:10rem;right:auto;width:24rem;height:24rem;padding:0;color:#eaf9ffcc}
+.choice .badge{color:#fff6bc}
+.illustration{position:relative;isolation:isolate;display:grid;place-items:center;width:var(--art);height:var(--art);flex:none}
+.illustration:before{
+  content:'';position:absolute;inset:-40%;z-index:-1;
+  background:repeating-conic-gradient(#ffffff2e 0 9deg,transparent 9deg 23deg);
+  mask-image:radial-gradient(white,transparent 70%);
+}
+.illustration img{width:100%;height:100%;filter:drop-shadow(0 3rem 3rem #1a113997);transition:transform .21s}
+.choice:hover .illustration img{transform:translateY(-3rem) rotate(4deg) scale(1.07)}
+.benefit,.trigger{display:block;max-width:100%;text-wrap:balance;overflow-wrap:anywhere}
+.benefit{margin-top:6rem;font-size:var(--value);line-height:1.22;text-shadow:0 2rem 3rem #09172f;font-weight:1000}
+.benefit strong{font-size:1.09em;color:#ffeb79;white-space:nowrap}
+.trigger{margin-top:6rem;font-size:var(--label);line-height:1.28;font-weight:650;color:#e7f5ff}
+.trigger.cost{color:#ffccb3;font-weight:900;text-shadow:0 1rem 2rem #580d14}
+.benefit strong:has(~strong){color:#fff}
+.expanded .choice{display:grid;min-height:0;grid-template-columns:57rem 1fr;grid-template-rows:auto auto 1fr;place-items:center start;padding:14rem;text-align:left;column-gap:11rem}
+.expanded .illustration{grid-row:1/3;width:57rem;height:57rem}
+.expanded .choice .ordinal{left:auto;right:8rem}
+.expanded .choice b{font-size:23rem;align-self:end;text-shadow:var(--pop)}
+.expanded .choice em{font-size:16rem;color:#fff598;align-self:start;font-style:normal}
+.expanded .description{grid-column:1/-1;align-self:start;font-size:var(--label);font-weight:650;line-height:1.4;overflow-wrap:anywhere;margin-top:7rem}
+@media (hover:none),(max-width:760px){
+  .choice .ordinal,.dialog-draft .guncard small{display:none}
+}
+@media (max-aspect-ratio:9/10){
+  #dialog.dialog-draft{
+    --gap:16rem;--tile:219rem;--art:102rem;--value:max(33rem,15px);
+    --label:max(26rem,12px);--action:max(25rem,11px);--gun:121rem;--bar:max(64rem,30px);
+    width:min(96vw,930rem);padding:22rem 21rem 26rem;
+  }
+  #dialog .draft-head h1{font-size:max(31rem,13px);letter-spacing:0}
+  .draft-head .berth b{display:none}
+  .draft-section{gap:10rem;margin:21rem 0 15rem}
+  .draft-section b{font-size:32rem}
+  .draft-section :is(.secondary,.explain,.ignite){padding:0 13rem}
+  .dialog-draft .tide-order{gap:10rem;min-height:72rem;justify-content:space-around}
+  .dialog-draft .tide-order img{width:58rem;height:58rem}
+  .dialog-draft .gun-list .guncard{flex-direction:column;gap:4rem;justify-content:center;text-align:center;padding:6rem 0;border-radius:16rem}
+  .dialog-draft .gun-list .guncard img{height:calc(var(--gun)*.58);width:86%}
+  .dialog-draft .gun-list .guncard b{font-size:max(23rem,10px);margin:0}
+  .dialog-draft .gun-list .guncard small{display:none}
+  .dialog-draft .rare-choice:after{content:'+';position:absolute;top:3rem;right:5rem;color:#ffed96;font-size:24rem}
+  .dialog-draft .rare-choice[aria-pressed=true]:after{content:'✓';color:#452404}
+  .choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .choice .badge{font-size:max(19rem,9px);top:9rem;right:8rem}
+  .expanded .choice{grid-template-columns:62rem 1fr}
+  .expanded .choice b{font-size:max(29rem,14px)}
+  .expanded .choice em,.draft-extra{font-size:max(22rem,11.5px)}
+  .expanded .choice .description{font-size:max(26rem,13px)}
+}
+@media (min-aspect-ratio:1/2) and (max-aspect-ratio:9/10){
+  #dialog.dialog-draft{--gap:12rem;--tile:184rem;--art:79rem;--gun:108rem;padding:18rem 19rem 22rem}
+  .draft-section{margin:14rem 0}
+  .choice{padding-block:6rem 10rem}
+  .benefit,.trigger{margin-top:4rem}
+}
+@media (aspect-ratio>9/10) and (max-height:580px){
+  #dialog.dialog-draft{
+    --gap:13rem;--tile:175rem;--art:75rem;--gun:75rem;--bar:max(49rem,24px);
+    --label:max(21rem,10.5px);--value:max(28rem,12px);--action:max(22rem,10.5px);
+    width:min(1420rem,97vw);padding:14rem 23rem 20rem;
+  }
+  .dialog-draft .gun-list .guncard b{font-size:max(23rem,10px)}
+  .dialog-draft .guncard small{display:none}
+  .draft-section{margin:12rem 0}
+  .choice{padding-block:5rem 8rem}
+  .benefit,.trigger{margin-top:3rem}
+  .choice .badge{font-size:max(18rem,9px)}
+  .expanded .choice b{font-size:max(26rem,12px)}
+  .expanded .choice em{font-size:max(20rem,10px)}
+}

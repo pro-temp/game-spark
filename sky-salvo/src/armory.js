@@ -123,6 +123,7 @@ export function loadout(game,kind=game.team.aim.ammo){
   const stock=Math.min(limit,base)
   let seeds=Math.round(stock*[0,.4,.6,.8][n])
   let unit=ammo[kind].damage*[0,3,1,.5][n]*(computer?.55:1)
+  if(computer&&game.level.dragon)unit*=(game.tide.broken?1.05:1.37)+game.tide.stage*.145
   if(p.gun===8){seeds=Math.ceil(seeds/2);unit*=2}
   unit*=1+p.gear.core*.04
   if(game.voyage&&!computer)unit*=firepower(game.voyage)

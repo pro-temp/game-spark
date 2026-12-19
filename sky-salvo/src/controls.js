@@ -50,6 +50,10 @@ export class Controls {
   }
 
   fire() {
+    if(!this.dialogs.current&&this.game.interlude){
+      this.game.transition('draft')
+      return
+    }
     if(!this.dialogs.current&&this.game.phase==='flight'){
       this.game.salvo.assist()
       return
@@ -147,7 +151,17 @@ export class Controls {
       btn.addEventListener('click',()=>{this.takeOver();this.view.pan(Number(btn.dataset.pan))})
     }
     const fire=el('fire')
+    el('reveal').querySelector('button').addEventListener('click',()=>this.fire())
     el('forecast').addEventListener('click',()=>this.followGuide())
+    el('intent').addEventListener('click',()=>{
+      if(!this.enabled)return
+      const {tide,gates}=this.game
+      if(tide.door&&!tide.broken){
+        const target=gates.find(g=>g.type===tide.door)
+        this.view.scout(target.x)
+        this.centerGate(target)
+      }else this.action('tactics')
+    })
     fire.addEventListener('click',()=>this.fire())
     el('assist').addEventListener('pointerdown',e=>{
       if(e.button===0&&this.game.phase==='flight')this.fire()
@@ -188,6 +202,7 @@ export class Controls {
       this.action(knob.dataset.volume,knob.valueAsNumber)
     })
     el('dialog').addEventListener('change',e=>{
+      if(e.target.id==='archive-file')this.dialogs.inspectFile(e.target)
       if(e.target.dataset.volume==='soundVolume')this.sound.play('perk')
     })
     el('shade').addEventListener('click',e=>{
@@ -218,7 +233,7 @@ export class Controls {
         e.preventDefault()
         if (e.repeat) return
         if (!modal) this.action('pause')
-        else if(modal==='draft')this.action('pause')
+        else if(modal==='draft')this.action(key==='Escape'&&this.dialogs.expanded?'explain':'pause')
         else if (modal!=='result') this.action('close')
         return
       }

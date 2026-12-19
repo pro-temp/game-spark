@@ -16,6 +16,17 @@ export function readVoyage(src){
 // Apply that fraction once at display time, rounding to a whole point.
 // Cache the two most recent scales (current enemy and engine level).
 const scales=new Map()
+export const damageCap=999_999_999
+
+// Last integer damage in simulation units which rounds to at most the
+// display limit. Beyond rank 92 even one point already fills the display.
+export function displayLimit(rank){
+  if(!rank)return damageCap
+  if(rank>92)return 0
+  const k=BigInt(rank)
+  return Number(((BigInt(damageCap)*2n+1n)*4n**k-1n)/(2n*5n**k))
+}
+
 export function magnitude(value,rank){
   if(!value||!rank)return String(value)
   let scale=scales.get(rank)
@@ -111,7 +122,7 @@ export function conquer(game){
 // or reshuffles the turn. A boss carries this cargo free on the first turn.
 export function cargo(game,free=false){
   const v=game.voyage,t=game.team
-  if(!v||game.side||t.hand.length===4&&t.rare>=0)return false
+  if((!v&&!(free&&(game.raid||game.level.dragon)))||game.side||t.hand.length===4&&t.rare>=0)return false
   if(!free){
     if(!game.canEquip||v.dust<crateCost)return false
     v.dust-=crateCost

@@ -2,7 +2,7 @@ import { SEA, clamp } from './content.js'
 import { TAU, dot, oval, star, shape, gradient, paint, glowSprite } from './paint.js'
 
 const limit=n=>clamp(n,0,1)
-const rnd=i=>Math.sin(i*117.73+53.19)*.5+.5
+export const rnd=i=>Math.sin(i*117.73+53.19)*.5+.5
 const gold='#ffdd72'
 const colors=['#ff3e7a','#ff8839','#ffe473','#3fffda','#3885ff','#cb83ff']
 const lifetimes={
@@ -12,17 +12,17 @@ const lifetimes={
   blossom:.65,breach:.75,thunder:.38,thunderHit:.62,fortune:.8,paw:.29,pawHit:.58
 }
 
-function ring(c,x,y,r,color,width=2,start=0,len=TAU){
+export function ring(c,x,y,r,color,width=2,start=0,len=TAU){
   c.beginPath()
   c.arc(x,y,r,start,start+len)
   paint(c,null,color,width)
 }
 
-function shine(c,img,x,y,w,h=w){
+export function shine(c,img,x,y,w,h=w){
   c.drawImage(img,x-w,y-h,w*2,h*2)
 }
 
-function clockwork(c,r,t,color,steps){
+export function clockwork(c,r,t,color,steps){
   ring(c,0,0,r,color,1.9)
   ring(c,0,0,r*.93,color,1.3)
   for(let i=0;i<steps;i++){
@@ -36,7 +36,7 @@ function clockwork(c,r,t,color,steps){
 }
 
 // World-space spray. A fan of ballistic streamers breaks into loose droplets.
-function spray(c,fx,x,y,t,height,width,dir,crest=false){
+export function spray(c,fx,x,y,t,height,width,dir,crest=false){
   if(t<0||t>=1)return
   c.save()
   c.translate(x,y)

@@ -35,6 +35,16 @@ export function beginTurn(g){
 const door={D01:'add',D02:'add',D03:'echo',D04:'echo',D05:'blaze',D06:'blaze',D07:'warp',D08:'warp',D09:'drill'}
 const conflicts={A02:'A07',A07:'A02',G02:'G03',G03:'G02'}
 const familyFor=['A','B','C','D','E','F','G','G','H','I','J','K']
+// No enemy turns on the galleon. Deal only effects that can help score,
+// and keep setup cards out of the last volley.
+const treasurePerks=new Set([
+  'A01','A02','A03','A05','A06','A07','A08','A09','A10','A11','A12',
+  'B01','B03','B08','C01','C02','C03','C04','C05','C06','C07','C08','C09','C10','C11','C12',
+  'D03','D04','D05','D10','D12','F01','F02','F04','F06','F07','G01','G02','G03','G04','G05','G06',
+  'G11','H02','H05','H06','I02','I03','I05','I06','I07','I08','I10','I12',
+  'K01','K02','K04','K07','K08','K09','K10','K11','L01','L03','L04','L06','L10','L12'
+])
+const setup=new Set(['I07','I12','D12','K02','K04','K09','K10','G06','F07'])
 function pool(g){
   const p=g.team,m=p.mods
   const gates=new Set(g.gates.map(a=>a.type))
@@ -58,6 +68,7 @@ function pool(g){
     L04:length>=3,L05:gems,L07:owned.some(x=>cards[x].ammo===2),L08:owned.some(x=>cards[x].ammo===3),L09:!!g.wind
   }
   return Object.values(cards).filter(({id,max,term})=>{
+    if(g.raid&&(!treasurePerks.has(id)||g.round===g.level.gates.length&&setup.has(id)))return false
     if(m[id]>=max || m[conflicts[id]] || eligible[id]===false)return false
     if(term==='once' && owned.includes(id))return false
     if(door[id]&&!gates.has(door[id]))return false
@@ -179,6 +190,7 @@ export function finishTurn(g,salvo){
   if(m.I12&&load.newGroup&&load.switched)p.ready[p.prevKind]=0
   if(m.J03)heal(g,.04)
   if(load.flag===3&&load.switched&&s.hits)shield(p,.04+load.flagLevel*.01)
+  if(load.flag===6&&s.combo>=2)shield(p,.03+load.flagLevel*.01)
   if(m.J08)heal(g,Math.min(.05,.08*s.loss/p.max))
   if(m.K02)all(kind)
   if(m.K09&&[2,4].includes(kind))shortened(6-kind)

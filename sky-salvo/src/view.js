@@ -1,9 +1,11 @@
 import { combat } from './copy.js'
 import { MAX_VIEW, H, SEA, themes, clamp, gateTypes } from './content.js'
-import { PaintedBody, makeGate, drawGate, panel, dot, oval, shape, label } from './paint.js'
+import { PaintedBody, makeGate, drawGate, panel, dot, oval, shape, label, star } from './paint.js'
 import { gateLabel } from './aim.js'
 import { Effects } from './effects.js'
-import { drawCoasts, drawSky, drawCrew, drawGuide, drawWeather, drawWater, drawCrystals } from './scenery.js'
+import { drawSurge } from './surge.js'
+import { drawReef, drawDragon, drawCrest, drawTempest, spellFront } from './dragon.js'
+import { drawCoasts, drawSky, drawCrew, drawGuide, drawWeather, drawWater, drawCrystals, drawGalleon } from './scenery.js'
 
 export class View {
   constructor(canvas,sky,chart,art) {
@@ -52,16 +54,18 @@ export class View {
 
   backdrop() {
     const {theme}=this.game
-    const key=this.portrait ? 'sky'+theme : themes[theme]
+    const key=this.portrait&&theme<6 ? 'sky'+theme : themes[theme]
     this.sky.classList.toggle('tall',this.portrait)
     this.sky.style.backgroundImage='url("'+this.art[key].src+'")'
+    this.sky.style.backgroundPosition=this.portrait&&theme===8?'24% center':''
+    this.sky.style.backgroundSize=theme>=6?'cover':''
     this.sky.style.height=this.portrait ? '75%' : '100%'
   }
 
   reset(game) {
     this.game=game
     this.resolution(false)
-    this.scout(0)
+    this.scout(game.phase==='arrival'?game.level.width:0)
     this.backdrop()
     this.fx.reset()
     this.gateCache.clear()
@@ -99,7 +103,7 @@ export class View {
     const h=list.length===2 ? 79 : 51
     panel(c,-50,-h/2,100,h,16,'#112857d9','#ffde77',3)
     shape(c,[22*dir,-11,39*dir,0,22*dir,11],'#ffda58')
-    if (!next) label(c,combat.enemy,-10*dir,1,24,'#fff')
+    if (!next) label(c,game.raid?game.raid.target.name:combat.enemy,-10*dir,1,24,'#fff')
     for (const [i,g] of list.entries()) {
       label(c,gateLabel(g),-10*dir,(i-(list.length-1)/2)*33+2,25,gateTypes[g.type].color)
     }
@@ -108,6 +112,11 @@ export class View {
 
   tap(x,y) {
     const {left,top,sx,sy}=this.camera
+    const {tide,gates}=this.game
+    if(tide&&tide.door&&!tide.broken){
+      const g=gates.find(g=>g.type===tide.door)
+      if(Math.abs(x-left-(g.x-94)*sx)<=55*sx&&Math.abs(y-top-g.y*sy)<=39*sy)return g
+    }
     const p=this.marker
     if (p && Math.abs(x-left-p.x*sx)<54*sx && Math.abs(y-top-p.y*sy)<45*sy) {
       this.scout(p.target)
@@ -120,7 +129,10 @@ export class View {
   prepareTerrain() {
     const {field}=this.game
     this.bodies=new Map()
-    for (const b of field.rocks.concat(field.forts)) this.bodies.set(b,new PaintedBody(b))
+    for (const b of field.rocks.concat(field.forts)){
+      if(b.side===1&&(this.game.raid||this.game.level.dragon))continue
+      this.bodies.set(b,new PaintedBody(b))
+    }
   }
 
   drawBell(c,g,selected,motion){
@@ -163,6 +175,7 @@ export class View {
       if (type==='phase' && ['aim','cpu','draft','flight'].includes(value)) {
         this.scout(game.side ? game.level.width : 0)
       }
+      if(type==='phase'&&value==='tide')this.scout(game.level.tide.x)
       this.fx.event(game,type,value,detail)
     }
   }
@@ -171,9 +184,14 @@ export class View {
     this.clock+=dt
     const {game,fx,span}=this
     fx.step(dt)
+    if(game.phase==='tide'&&game.tide.changed&&game.elapsed>.73){
+      this.scout(motion?this.center+(game.level.width-this.center)*dt*6:game.level.width)
+    }
     const flying=game.phase==='flight'
     if (!flying && game.phase!=='settle' && game.phase!=='collapse') return
-    const front=flying ? game.salvo.front : game.last.front
+    let front=flying ? game.salvo.front : game.last.front
+    if(game.level.dragon&&game.phase==='collapse'&&!game.side)front=game.level.width
+    if(flying&&game.computer&&game.tide&&game.tide.spell&&!game.tide.broken)front=Math.min(front,spellFront(game))
     const dir=game.dir
     // Track the leading edge without jumping back to the last straggler.
     if (motion) {
@@ -187,6 +205,7 @@ export class View {
   draw(motion) {
     const {canvas,ctx:c,fx,game,art,clock:t,ratio,sx,sy,span,center}=this
     const {field,theme,phase}=game
+    const opening=phase==='arrival'||phase==='tide'&&game.tide.changed&&game.elapsed>.85
     const {width,rocks,forts}=field
     const left=center-span/2,right=left+span
     const visible=b=>b.x+b.w>left-60 && b.x<right+60
@@ -194,7 +213,7 @@ export class View {
     c.clearRect(0,0,canvas.width,canvas.height)
     const shake=motion ? fx.tremor : 0
     const tx=sx*(-left+Math.cos(t*147)*shake)
-    const ty=this.top+sy*Math.sin(t*119)*shake
+    const ty=this.top+sy*(Math.sin(t*119)*shake-(game.raid&&!this.portrait?48:0))
     this.camera={left:tx,top:ty,sx,sy}
     if(this.skyLeft!==left||this.skySpan!==span||this.skyWidth!==width){
       this.skyLeft=left;this.skySpan=span;this.skyWidth=width
@@ -207,12 +226,23 @@ export class View {
     c.translate(left*.48,0)
     drawSky(c,t,theme,width*.52+span*.48)
     c.restore()
-    drawCoasts(c,art['coast'+theme],width,theme)
-    for (const b of rocks) if (visible(b)) this.bodies.get(b).draw(c)
-    drawCrystals(c,field,t,game.team.mods.E10)
-    drawWater(c,rocks,t,left,right,theme)
+    drawCoasts(c,art['coast'+theme],width,theme,game.raid||game.level.dragon)
+    if(!opening)for (const b of rocks) if (visible(b)){
+      if(b.form)drawReef(c,game,this.bodies.get(b),motion)
+      else this.bodies.get(b).draw(c)
+    }
+    if(!opening)drawCrystals(c,field,t,game.team.mods.E10)
+    drawWater(c,opening?[]:rocks,t,left,right,theme)
     for (const b of forts) {
       if (!visible(b)) continue
+      if(game.raid&&b.side===1){
+        drawGalleon(c,game,t,motion)
+        continue
+      }
+      if(game.level.dragon&&b.side===1){
+        drawDragon(c,game,fx.show,t,motion)
+        continue
+      }
       const shift=motion ? fx.blink[b.side]*3*Math.sin(t*74) : 0
       c.save()
       c.translate(shift,0)
@@ -224,12 +254,12 @@ export class View {
     if (theme) {
       c.save()
       c.translate(left*.72,0)
-      drawWeather(c,t,theme,game.wind,width*.28+span*.72)
+      drawWeather(c,motion?t:0,theme,game.wind,width*.28+span*.72)
       c.restore()
     }
     fx.show.backdrop(c,left,span,motion)
     if (phase==='aim' || phase==='cpu') drawGuide(c,game,t)
-    for (const g of game.gates) {
+    if(!opening)for (const g of game.gates) {
       if (g.x<left-90 || g.x>right+90) continue
       if(g.type==='bell'){
         this.drawBell(c,g,phase==='aim'&&game.guide.route.includes(g),motion)
@@ -239,9 +269,14 @@ export class View {
       if (!this.gateCache.has(key)) this.gateCache.set(key,makeGate(g))
       drawGate(c,g,this.gateCache.get(key),t,fx.gates[g.id] || 0,phase==='aim' && game.guide.route.includes(g))
     }
+    if(game.tide)drawCrest(c,game,art,t,motion)
     fx.drawShots(c,game,left,right)
     fx.show.draw(c,span)
+    if(game.tide)drawTempest(c,game,fx.show,t,left,span,motion)
     fx.drawFront(c,motion,left,right)
+    if(phase==='flight'&&game.salvo.surge>=0&&game.salvo.time<1.38){
+      drawSurge(c,canvas,art,game.salvo,motion)
+    }
     this.drawMarker(c,left,right)
     this.drawChart(left)
   }
@@ -260,6 +295,7 @@ export class View {
     c.fillStyle='#388bb9'
     c.fillRect(0,38,400,4)
     for (const b of field.rocks) {
+      if(b.dormant)continue
       const sprite=this.bodies.get(b)
       if (sprite.revision!==b.revision) sprite.rebuild()
       if (!sprite.empty) c.drawImage(sprite.drawing.canvas,b.x*scale,y(b.y),b.w*scale,b.h*36/SEA)
@@ -270,8 +306,19 @@ export class View {
       const color=gateTypes[g.type].color
       const lit=route.some(p=>p.id===g.id)
       panel(c,g.x*scale-3,y(g.y)-4,6,8,1,color,lit ? '#fff' : '#082553',lit ? 1.6 : 1)
+      if(game.tide&&!game.tide.broken&&g.type===game.tide.door)star(c,g.x*scale-9,y(g.y),6,4,'#b9ffff',0,.38,'#07274e',1)
     }
     for (const side of [0,1]) {
+      if(side&&game.level.dragon){
+        c.drawImage(this.art.ruler8,363,4,33,33)
+        continue
+      }
+      if(side&&game.raid){
+        const {x,y:top,w,h,image}=field.forts[1]
+        c.drawImage(image,x*scale,y(top),w*scale,h*36/SEA)
+        panel(c,x*scale,y(game.raid.top),w*scale,y(game.raid.bottom)-y(game.raid.top),2,'#ffe64875','#ffe84a',1.8)
+        continue
+      }
       c.save()
       c.translate(side ? 390 : 10,13)
       if (side) c.scale(-1,1)

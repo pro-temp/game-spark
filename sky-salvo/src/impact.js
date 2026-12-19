@@ -17,6 +17,9 @@ export class Impacts{
     this.target=game.players[1-game.side]
     this.wall=game.field.forts[1-game.side]
     this.ruler=game.side===0&&game.level.ruler
+    this.raid=game.raid
+    this.tide=game.side?null:game.tide
+    this.dragon=this.tide&&game.level.dragon
     this.mods=game.team.mods
     this.direct=0
     this.primary=0
@@ -46,8 +49,10 @@ export class Impacts{
     const absorbed=before-t.shield
     const unblocked=t.shield?0:Math.max(0,base-shieldCost)
     const raw=unblocked*(normal&&p.kind===5?1.25:1)+this.fraction
-    let lost=Math.min(t.hp,Math.floor(raw+1e-8))
+    let lost=Math.floor(raw+1e-8)
     this.fraction=raw-lost
+    if(this.dragon)lost=this.tide.absorb(game,p,lost,s)
+    else if(!this.raid)lost=Math.min(t.hp,lost)
     if(lost===t.hp&&t.mods.J07){
       lost--
       delete t.mods.J07
@@ -55,7 +60,7 @@ export class Impacts{
       game.emit('saved',p)
     }
     const hp=t.hp
-    t.hp-=lost
+    if(!this.raid)t.hp-=lost
     s.shield+=absorbed
     s.loss+=lost
     s.damage+=lost+absorbed
@@ -65,12 +70,16 @@ export class Impacts{
       this.breakShot=p.shot
       game.emit('break',p)
     }
-    if(lost){
-      const radius=wallRadius(t.max,lost)*(p.kind===3?1.6:p.drill?1.18:1)
-      wall.damage(p.x,p.y,radius,lost,t)
-      if(Math.ceil(hp*4/t.max)>Math.ceil(t.hp*4/t.max)&&t.hp){
+    if(lost&&!this.raid){
+      if(!this.dragon){
+        const radius=wallRadius(t.max,lost)*(p.kind===3?1.6:p.drill?1.18:1)
+        wall.damage(p.x,p.y,radius,lost,t)
+      }
+      // The dragon has no destructible wall. Its total HP still crosses
+      // the same quarter-health thresholds as a fort for L02.
+      if(t.hp&&Math.ceil(hp*4/t.max)>Math.ceil(t.hp*4/t.max)){
         this.eclipsed=true
-        game.emit('crack',p)
+        if(!this.dragon)game.emit('crack',p)
       }
     }
     // Hits have already settled individually. Coalesce only presentation
@@ -100,6 +109,8 @@ export class Impacts{
     const upper=position<.4,lower=position>.75
     const dr2=(p.x-this.first.x)**2+(p.y-this.first.y)**2
     let power=p.power,attack=l.attack+p.amplify
+    if(this.raid)power*=this.raid.strike(game,p,s)
+    if(this.tide&&this.tide.spell)power*=this.tide.strike(game,p,s)
     if(this.ruler){
       if(!s.weak&&this.ruler.weak(p,s,l)){
         s.weak=true
@@ -137,11 +148,14 @@ export class Impacts{
       if(p.shot===2)attack+=this.marks===3?.6:this.marks?.3:0
     }
     if(def.J04&&s.hits<=200)power*=.6
+    if(game.level.dragon&&game.computer&&game.salvo.tap===2)power*=.75
     if(def.J05&&upper)power*=.75
     if(def.J06&&s.broken)power*=.82
     if(l.flag===0&&p.color==='jade')power*=1.15+.05*l.flagLevel
     if(l.flag===4&&s.gems)power*=1+Math.min(3,s.gems)*(.12+.04*l.flagLevel)
     if(l.flag===5&&p.combo>=3)power*=1.25+.05*l.flagLevel
+    if(l.flag===7&&l.switched)power*=1.18+.04*l.flagLevel
+    if(l.flag===8)power*=1+Math.min(5,Math.floor((s.hits-1)/500))*(.08+.02*l.flagLevel)
     const d=l.unit*attack*power*(1+(m.D05?.85:.6)*p.blaze)
     this.direct+=d
     part.direct+=d

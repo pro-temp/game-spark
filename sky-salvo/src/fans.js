@@ -174,7 +174,7 @@ export class Fan {
             }
             if(contact||x<0||x>=width){contact=true;break}
             if(y<roof[Math.floor(x)])continue
-            if(y>=SEA||y>=BASE&&(x<381||x>width-381)){contact=true;break}
+            if(y>=SEA||y>=BASE&&(x<381||x>field.shore)){contact=true;break}
             const body=targetAt(field,side,x,y)
             if(!body)continue
             if(body.side<0){contact=true;break}

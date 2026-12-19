@@ -216,6 +216,16 @@ export const STRIP=80
 export function createArena(art,level,theme) {
   const {width}=level
   const forts = [0,1].map(side=>{
+    if(side&&level.dragon){
+      const dragon=new Body(art.dragon,width-542,SEA-505,521,521,side)
+      dragon.rank=5
+      return dragon
+    }
+    if(side&&level.galleon){
+      const ship=new Body(art.galleon,width-518,SEA-466,492,477,side)
+      ship.rank=0
+      return ship
+    }
     const rank=fortRank(side ? level.hp : level.home)
     const w=292+rank*12, h=306+rank*17
     const front=337+rank*6
@@ -243,11 +253,20 @@ export function createArena(art,level,theme) {
     return body
   })
   const strips=Array.from({length:Math.ceil(width/STRIP)},()=>[])
-  const floating=level.rocks.some(rock=>rock[3]) && island(art['coast'+theme])
-  const rocks=level.rocks.map(([x,y,w,h],i)=>{
+  const layout=level.rocks.slice()
+  if(level.tide){
+    // Index every possible silhouette once, before computing the air
+    // bounds. Only their cells change as the tide moves between volleys.
+    const {x}=level.tide
+    layout.push([x,308,203,0,'reef'],[x,112,250,193,'cloud'],
+      [x,96,239,148,'pass'],[x,407,191,0,'pass'],[x,144,232,0,'wall'])
+  }
+  const floating=layout.some(rock=>rock[3]) && island(art['coast'+theme])
+  const rocks=layout.map(([x,y,w,h,form],i)=>{
     const image=h ? floating : art['crag'+theme+(i%2?'b':'a')]
     const rock=new Body(image,x-w/2,y,w,h || SEA-y+18)
     rock.floating=Boolean(h)
+    if(form)rock.form=form
     rock.bit=1<<i
     rock.anchor=()=>rock.at(x,y+rock.h*.76)
     for (let k=Math.floor(rock.x/STRIP); k<=Math.floor((rock.x+w)/STRIP); k++) strips[k].push(rock)
@@ -267,7 +286,18 @@ export function createArena(art,level,theme) {
   // spire. Cache a finer upper bound for the substeps under that skyline.
   // Include every cell a repair could restore and both sides of pixel edges.
   const roof=skyline(rocks.concat(forts),width)
-  return { forts, rocks, strips, sky, roof, crystals, width }
+  return {forts,rocks,strips,sky,roof,crystals,width,shore:level.galleon||level.dragon?width:width-381}
+}
+
+export function shiftReef(field,form){
+  for(const body of field.rocks){
+    if(!body.form)continue
+    body.dormant=body.form!==form
+    if(body.form===form)body.cells.set(body.original)
+    else body.cells.fill(0)
+    body.chipped=false
+    body.revision++
+  }
 }
 
 export function skyline(bodies,width,roof=new Float64Array(width)) {

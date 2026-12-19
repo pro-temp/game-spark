@@ -1,5 +1,5 @@
 import { combat } from './copy.js'
-import { MUZZLE,PIVOT,BASE,SEA,STEP,clamp,gateTypes } from './content.js'
+import { MUZZLE,PIVOT,BASE,SEA,STEP,clamp,gateTypes,breath } from './content.js'
 import { loadout,wavePlan,mount,splitCount,cooldown } from './armory.js'
 import { targetAt } from './terrain.js'
 
@@ -70,9 +70,10 @@ export function trajectory(game,side,aim,plan,wing=0){
   const height=11+plan.height*2.94
   const dist=unit*plan.reach
   const time=1.35+height*.00135+dist*.00034-plan.speedup
-  const y=PIVOT+(plan.gun===4?-42:0)+wing*58
+  const dragon=side&&game.level.dragon
+  const y=dragon?breath.y:PIVOT+(plan.gun===4?-42:0)+wing*58
   return {
-    x:side?width-MUZZLE:MUZZLE,y,vx:(side?-1:1)*dist/time,vy:(PIVOT-y-4*height)/time,
+    x:dragon?width-breath.inset:side?width-MUZZLE:MUZZLE,y,vx:(side?-1:1)*dist/time,vy:(PIVOT-y-4*height)/time,
     ax:plan.wind,ay:8*height/(time*time),kind:aim.ammo,drill:aim.ammo===1||game.players[side].surge===1,blaze:0,
     split:false,next:0,combo:0,depth:0,age:0,shot:plan.i,wing,extra:!!wing,
     seed:0,amplify:0,power:plan.power*(wing?.5:1),color:'',warped:false,
@@ -112,7 +113,7 @@ export function factor(m,p,g){
   return g.twin?Math.min(120,g.factor+12):Math.min(60,g.factor+6)
 }
 export const splits=(g,p)=>!p.split&&(p.kind===2||p.kind===9||p.kind===0&&p.seed&&p.seed%10===0&&g.team.mods.F06)&&(p.x-g.splitX)*g.dir>=0
-export const landed=(width,p)=>p.y>=SEA||p.y>=BASE&&(p.x<381||p.x>width-381)
+export const landed=(field,p)=>p.y>=SEA||p.y>=BASE&&(p.x<381||p.x>field.shore)
 export const subdivisions=(p,dt)=>Math.max(1,Math.ceil(Math.max(Math.abs(p.vx),Math.abs(p.vy))*dt/2.8))
 
 function trace(game,aim,plan,wing,draw,context){
@@ -149,7 +150,7 @@ function trace(game,aim,plan,wing,draw,context){
         count*=splitCount(team,p.kind)
         additional*=splitCount(team,p.kind)
       }
-      if(p.x<0||p.x>=field.width||landed(field.width,p))break outer
+      if(p.x<0||p.x>=field.width||landed(field,p))break outer
       const b=targetAt(field,side,p.x,p.y)
       if(b){
         if(b.side<0){

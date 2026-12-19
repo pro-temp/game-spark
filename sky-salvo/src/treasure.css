@@ -1,0 +1,101 @@
+/* A short score run from the chart. */
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12rem}
+.modes:has([data-act=range]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.modes button{gap:10rem}
+.modes .treasure-entry{background:linear-gradient(145deg,#ffae28,#ea6021 51%,#b93615);box-shadow:inset 0 3rem #ffffb1,inset 0 -5rem #882913,0 3rem #0b1734}
+.treasure-entry img{transform:scale(1.26) rotate(-6deg)}
+#dialog.dialog-galleon{width:min(780rem,96vw);padding:16rem 34rem 22rem}
+.ship-cover{margin-inline:-18rem;position:relative;border-radius:23rem 23rem 10rem 10rem;background-position:center 56%;background-size:cover;box-shadow:inset 0 -48rem 27rem -12rem #192e59;height:184rem;display:flex;flex-direction:column;justify-content:center;align-items:center;padding-right:32%}
+.ship-cover img{position:absolute;height:110%;bottom:-4%;right:9%;filter:drop-shadow(0 7rem 5rem #19103184)}
+#dialog .ship-cover h1{font-size:52rem;color:#fff19c;letter-spacing:6rem}
+.ship-cover span{font-size:20rem;letter-spacing:2rem;background:#302044c7;border:2rem solid #ffe9a5;border-radius:30rem;box-shadow:0 3rem #3925459c;padding:4rem 23rem;margin-top:13rem}
+#dialog.dialog-galleon .level-tip{color:#fff3c1;margin:13rem 0}
+.ship-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12rem;margin:14rem auto 16rem}
+.ship-plan>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4rem;background:linear-gradient(155deg,#275a94,#10294f);border:2rem solid #528fd4;border-radius:18rem;box-shadow:inset 0 3rem #fff2,0 4rem #0e1f42;padding:10rem 4rem}
+.ship-plan>div:last-child{background:linear-gradient(155deg,#914534,#441e3a);border-color:#f2aa45}
+.ship-plan small{font-size:.84em;color:#c6e7ff}
+.ship-plan>div:last-child small{color:#ffebaa}
+.ship-plan span,.ship-plan em,.ship-order b,.ship-earn,.ship-totals b{display:flex;align-items:center;gap:5rem}
+.ship-plan span{color:#fff172;font-size:1.4em;text-shadow:var(--pop)}
+.ship-plan span svg,.ship-totals svg{height:1em;width:1em}
+.ship-plan em{font-style:normal;color:#ffda7f}
+.ship-plan img,.ship-earn img{height:1.35em;width:1.35em}
+#dialog .ship-rules{font-weight:600;color:#d6eaff;line-height:1.5;font-size:max(18rem,12px);text-align:left}
+.ship-rules strong{color:#ffe266;font-weight:1000}
+.ship-record{display:flex;align-items:baseline;justify-content:center;gap:8rem;flex-wrap:wrap;font-size:19rem;margin-top:13rem;padding:10rem 6rem;border-radius:16rem;background:#0c2147b3}
+.ship-record :is(b,details){color:#ffeb7d;font-size:1.2em}
+.ship-record small{font-weight:600;color:#b9dcff}
+.ship-record summary{cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ship-record details[open] svg,.ship-totals details[open] summary>svg{transform:rotate(180deg)}
+.ship-order{background:linear-gradient(100deg,#741840,#b64b21,#762043);box-shadow:inset 0 0 0 2rem #ffae4f,0 4rem #0a1439;color:#fff3b5}
+.ship-order span{color:#ffea64}
+
+/* Combat and receipts. */
+.treasure .hp svg{display:none}
+.treasure .hp .loss{transition:none}
+.treasure .red .hp{--bar:#ffbf27;--bar2:#fff784;--bar3:#ed7a0b}
+.treasure .red .shield{color:#ffe881}
+#salvo-stage.unsealed{color:#fff397;background:linear-gradient(90deg,transparent,#722335 13%,#a2411b 50%,#722335 87%,transparent);font-size:26rem}
+@media(min-aspect-ratio:9/10){
+  .treasure #tip{top:max(132rem,calc(env(safe-area-inset-top) + 110rem));bottom:auto;width:45vw;font-size:19rem}
+}
+.treasure #forecast[data-route=gold]{background:linear-gradient(#ffe56e,#ffb323);border-color:#fff9bb;color:#462238;text-shadow:0 1rem #fff6b3}
+#forecast[data-route=gold] :is(b,small){color:#652514;border-color:#97411b88}
+#dialog.dialog-result:has(.ship-trophy){width:min(742rem,96vw);padding-block:19rem 26rem}
+.ship-trophy{display:flex;align-items:center;justify-content:center;gap:14rem}
+.ship-trophy img{height:92rem;width:96rem;filter:drop-shadow(0 4rem 3rem #161f42aa)}
+.ship-trophy b{border-radius:12rem;color:#fff8a1;background:#cc3123;box-shadow:0 3rem #772127,inset 0 0 0 2rem #ffb331;padding:5rem 9rem;transform:rotate(-6deg);text-shadow:var(--pop)}
+#dialog .ship-earn{justify-content:center;margin:12rem auto;color:#ffed98}
+.ship-totals{display:grid;gap:7rem;font-size:20rem;line-height:1.4}
+.ship-totals details{background:#0a1e41a6;border-radius:13rem;border:2rem solid #4f77a9}
+.ship-totals summary{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:13rem;padding:10rem 16rem;cursor:pointer}
+.ship-totals summary::-webkit-details-marker,.ship-record summary::-webkit-details-marker{display:none}
+.ship-totals summary span{font-weight:700;color:#c4e9ff;text-align:left}
+.ship-totals b svg{color:#ffda74}
+.ship-totals strong{font-size:1.22em;color:#ffe769;font-variant-numeric:tabular-nums}
+#dialog .ship-totals p{font-weight:600;color:#e1f8ff;padding:2rem 8rem 13rem;line-height:1.55}
+
+@media(max-aspect-ratio:9/10){
+  .modes{gap:9rem}
+  .modes button{gap:0;flex-direction:column;height:160rem;padding:4rem}
+  .modes b{font-size:26rem}
+  .modes span{gap:2rem;text-align:center}
+  .modes button>img{width:64rem;height:64rem}
+  .modes .pair{width:77rem;height:68rem}
+  .modes .pair img{width:49rem;height:49rem;left:0}
+  .modes .pair img:last-child{left:28rem;top:10rem}
+  #salvo-stage.unsealed{font-size:34rem}
+  .modes .treasure-entry img{transform:scale(1.15) translateY(-4rem) rotate(-6deg)}
+  #dialog.dialog-galleon{padding:22rem 29rem 35rem}
+  .ship-cover{height:244rem;margin-inline:-9rem;padding-right:34%}
+  .ship-cover img{height:94%;right:6%}
+  #dialog .ship-cover h1{font-size:56rem}
+  .ship-cover span{font-size:28rem}
+  .ship-plan{margin-block:25rem;gap:9rem}
+  .ship-plan>div{gap:9rem;padding:18rem 4rem;font-size:24rem}
+  #dialog .ship-rules,.ship-record,.ship-totals,.ship-trophy b{font-size:max(24rem,12px)}
+  .ship-record small{width:100%}
+  .ship-record{margin-top:21rem}
+  .treasure .shield{font-size:20rem}
+  .ship-trophy img{width:117rem;height:112rem}
+  #dialog .ship-earn{margin:22rem auto;font-size:26rem}
+  .ship-totals{gap:14rem}
+  .ship-totals summary{gap:9rem;padding:18rem 12rem}
+  #dialog.dialog-result:has(.ship-trophy){padding-block:32rem}
+}
+@media(min-aspect-ratio:9/10) and (max-height:540px){
+  #dialog.dialog-galleon{width:min(1080rem,96vw)}
+  .ship-cover{height:147rem;padding-right:18%}
+  .ship-cover img{right:17%}
+  .ship-plan>div,.ship-record,.ship-totals,.ship-earn{font-size:23rem}
+  .ship-plan>div{display:grid;grid-template-columns:repeat(2,auto);gap:4rem 9rem}
+  .ship-plan span{font-size:1.1em}
+  #dialog.dialog-galleon .actions{margin-top:13rem}
+  .modes button{height:78rem}
+  .modes b{font-size:26rem}
+  .modes small{font-size:21rem}
+  .treasure #tip{width:39vw}
+}
+@media(min-aspect-ratio:9/10) and (max-aspect-ratio:19/10) and (max-height:540px){
+  .treasure #tip{top:auto;bottom:262rem;width:60vw}
+}

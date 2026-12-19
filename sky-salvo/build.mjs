@@ -1,4 +1,5 @@
 import { page as labels, escapeHTML } from './src/copy.js'
+import { themes } from './src/content.js'
 import { build } from 'esbuild'
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
@@ -21,8 +22,21 @@ async function artwork() {
       .webp({ quality: region ? 91 : 88, alphaQuality: 96 }).toBuffer()
     art[id] = 'data:image/webp;base64,' + data.toString('base64')
   }
-  for (const sky of ['azure', 'honey', 'aurora','blossom','caldera','orbit']) await pack(sky, sky, 2048)
+  for (const sky of themes) await pack(sky,sky,2048)
+  await pack('dragon','dragon',1136)
+  await pack('ruler8','dragon',306,[105,28,593,593])
+  await pack('ruler6','omens',306,[0,0,613,608])
+  await pack('ruler7','omens',306,[622,0,632,608])
+  await pack('lamp','omens',196,[96,614,438,640])
+  await pack('eye','omens',218,[612,725,642,410])
+  await pack('meteorite','spells',326,[0,0,608,580])
+  await pack('blackSun','spells',460,[608,0,646,580])
+  await pack('aegis','spells',322,[0,590,611,612])
+  await pack('fracture','spells',446,[611,580,643,625])
+  for(const [id,sheet] of ['witch','diver','thundercat'].entries())await pack('surge'+id,sheet,876)
   await pack('voyage','voyage',1456)
+  await pack('galleon','galleon',984)
+  await pack('jackpot','jackpot',964)
   const crestX=[0,362,722,1078,1448],crestY=[0,366,717,1086]
   for(let i=0;i<24;i++){
     const x=i%4,y=Math.floor(i%12/4)
@@ -56,6 +70,13 @@ async function artwork() {
     await pack('coast'+(i+3),'frontiers',650,[218,y,650,h])
     await pack('crag'+(i+3)+'a','frontiers',184,[892,y,184,h])
     await pack('crag'+(i+3)+'b','frontiers',182,[1106,y,182,h])
+  }
+  // Cut each pillar to its own waterline so the collision grid has a
+  // solid foot. An empty row under a sprite would collapse on first hit.
+  for(const [i,[top,left,right,bottom]] of [[102,8,7,327],[438,342,343,666],[776,681,689,1009]].entries()){
+    await pack('coast'+(i+6),'abyss',936,[5,top,975,bottom-top])
+    await pack('crag'+(i+6)+'a','abyss',236,[1000,left,236,bottom-left])
+    await pack('crag'+(i+6)+'b','abyss',246,[1283,right,246,bottom-right])
   }
   for (const [sheet,w] of [['tidewhale',672],['firebird',492]]) {
     for (let n=0;n<4;n++) {
@@ -104,7 +125,9 @@ const result = await build({
     }
   }]
 })
-const css = await read('style.css') + '\n' + await read('harbor.css') + (dev ? '\n' + await read('dev.css') : '')
+const styles=['style','harbor','treasure','tides','draft']
+if(dev)styles.push('dev')
+const css = (await Promise.all(styles.map(name=>read(name+'.css')))).join('\n')
 const html = (await read('game.html'))
   .replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (typeof labels[key] !== 'string') throw new Error('Missing page.' + key)

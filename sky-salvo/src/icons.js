@@ -1,4 +1,7 @@
 const drawings={
+  archive:'<path d="M5 3h18l6 6v20H4V3Zm5 0v10h12V3m-12 26V18h13v11" stroke="currentColor" stroke-width="3" stroke-linejoin="round" fill="none"/>',
+  download:'<path d="M16 3v17m-7-7 7 7 7-7M5 21v7h22v-7" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+  upload:'<path d="M16 21V4M9 11l7-7 7 7M5 21v7h22v-7" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
   map:'<path fill="#ffe395" stroke="#693c21" stroke-width="1.8" d="m2 7 9-4 10 4 9-4v22l-9 4-10-4-9 4Z"/><path fill="#e5a64b" d="M11 4v20l10 4V8Z"/><path fill="none" stroke="#8f4a22" stroke-width="2" stroke-dasharray="2 3" d="M6 22Q8 11 16 17T25 13"/><path stroke="#e93823" stroke-width="3" d="m21 9 6 6m0-6-6 6"/>',
   down:'<path d="m5 10 11 11L27 10Z"/>',
   pause:'<rect x="6" y="5" width="7.3" height="22" rx="2"/><rect x="19" y="5" width="7.3" height="22" rx="2"/>',

@@ -191,7 +191,7 @@ const palettes={
   lunar:['#271d83','#75cfff','#7452dd'],
   warp:['#341989','#987bff','#5026d9']
 }
-export function makeGate(gate) {
+export function makeGate(gate,caption=gateLabel(gate)) {
   const c=surface(296,440)
   c.scale(2,2)
   c.translate(74,110)
@@ -232,7 +232,7 @@ export function makeGate(gate) {
       c.fillStyle='#ddbbff'
       c.fill()
     }
-    label(c,gateLabel(gate),0,3,33,'white',dark,6)
+    label(c,caption,0,3,33,'white',dark,6)
     return c.canvas
   }
   if (gate.type==='blaze') {
@@ -282,9 +282,8 @@ export function makeGate(gate) {
   const size=gate.factor>99 ? 33 : gate.factor>9 ? 42 : gate.factor ? 50 : 37
   c.translate(0,3)
   c.scale(.95,1)
-  const value=gateLabel(gate)
-  label(c,value,0,3,size,dark,dark,9)
-  label(c,value,0,0,size,'white',dark,7)
+  label(c,caption,0,3,size,dark,dark,9)
+  label(c,caption,0,0,size,'white',dark,7)
   return c.canvas
 }
 

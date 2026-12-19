@@ -1,11 +1,13 @@
-import { MUZZLE, clamp, levels, ranges, duel, ammo, newAim, stream, regularCount, themes } from './content.js'
+import { MUZZLE, breath, clamp, levels, ranges, duel, ammo, newAim, stream, regularCount, themes } from './content.js'
 import { createArena } from './terrain.js'
 import { Salvo } from './flight.js'
 import { gatesFor, preview, gateHeight, treasureBell } from './aim.js'
 import { cooldown, coolable, supply, mount, splitPoint } from './armory.js'
 import { draft,claim,beginTurn,finishTurn,shield } from './rewards.js'
 import { harbor } from './harbor.js'
-import { island, cargo, magnitude } from './voyage.js'
+import { island, cargo, magnitude, damageCap, displayLimit } from './voyage.js'
+import { TreasureRun, treasureLevel, rounds as treasureRounds } from './treasure.js'
+import { Tide, spellTime } from './tides.js'
 
 function player(max,initial=0){
   const team={
@@ -26,23 +28,26 @@ export class Battle{
     this.emit=emit
     this.seed=seed
     this.voyage=mode==='voyage'?voyage:null
+    this.raid=mode==='treasure'?new TreasureRun():null
+    this.displayLimits=[damageCap,displayLimit(this.voyage?index:0)]
     this.orderDone=this.voyage&&this.voyage.delivered
-    this.level=this.voyage?island(index):import.meta.DEV&&mode==='range'?ranges[index]:mode==='duel'?duel:levels[index]
-    this.theme=this.voyage?this.level.theme:mode==='story'?Math.floor(index/4):index%themes.length
+    this.level=this.raid?treasureLevel:this.voyage?island(index):import.meta.DEV&&mode==='range'?ranges[index]:mode==='duel'?duel:levels[index]
+    this.theme=this.raid?1:this.voyage?this.level.theme:mode==='story'?Math.floor(index/4):index%themes.length
     const {level}=this
-    this.players=[player(level.home),player(level.hp,level.boss?Math.round(level.hp*.14):0)]
-    this.port=mode==='story'||this.voyage?port:null
+    this.players=[player(level.home),player(level.hp,level.boss&&!level.dragon?Math.round(level.hp*.14):0)]
+    this.port=mode==='story'||this.voyage||this.raid?port:null
     if(this.port)this.players[0].gear=this.port
     this.loot=0
     this.dust=0
     this.field=createArena(art,level,this.theme)
     this.round=1
+    this.tide=level.tide?new Tide(this):null
     this.salvo=null
     this.elapsed=0
     this.cards=[]
     this.last=null
     this.quickStart=mode==='story'&&index===0
-    this.phase=this.quickStart||import.meta.DEV&&mode==='range'?'aim':'draft'
+    this.phase=level.dragon?'arrival':this.quickStart||import.meta.DEV&&mode==='range'?'aim':'draft'
     this.setSide(0)
   }
 
@@ -50,11 +55,14 @@ export class Battle{
   get computer(){return this.side===1&&(this.mode==='story'||this.mode==='voyage')}
   get encore(){return this.voyage&&!this.level.boss&&this.round%2===1}
   amount(n,side=1-this.side){return this.voyage&&side===1?magnitude(n,this.index):String(n)}
+  damageDigits(n,side=1-this.side){return n>this.displayLimits[side]?String(damageCap):this.amount(n,side)}
   get actionable(){return this.phase==='aim'&&!this.computer}
+  get interlude(){return this.phase==='arrival'||this.phase==='tide'}
   get canEquip(){return !this.salvo&&!this.computer&&(this.phase==='aim'||this.phase==='draft')}
 
   expression(side){
-    if(side===1&&this.level.ruler)return 'ruler'+this.theme
+    if(side===1&&this.raid)return 'bell3'
+    if(side===1&&(this.level.ruler||this.tide&&this.level.boss))return 'ruler'+this.theme
     const stats=this.salvo?this.salvo.stats:this.last
     if(stats&&stats.hits>0&&['flight','settle','collapse','result'].includes(this.phase)){
       return (this.side===side?'happy':'dizzy')+side
@@ -71,7 +79,13 @@ export class Battle{
     this.random=stream(this.seed,this.round,6+side)
     beginTurn(this)
     supply(this)
+    this.draftAmmo=this.team.aim.ammo
+    if(this.raid){
+      this.raid.begin(this.round,this.field.forts[1])
+      if(this.round===treasureRounds)cargo(this,true)
+    }
     if(this.voyage&&this.level.boss&&this.round===1&&!side)cargo(this,true)
+    if(this.level.dragon&&!side&&(this.round===1||this.tide.changed))cargo(this,true)
     if(this.computer)this.chooseAim()
     this.updateGuide()
     if(this.port&&!side&&!this.quickStart){
@@ -96,6 +110,7 @@ export class Battle{
     if(this.salvo){
       if(kind!==p.aim.ammo)return false
     }else if(!ammo[kind]||kind>=regularCount&&kind!==p.rare||cooldown(p,kind)>0)return false
+    if(this.quickStart&&kind>=regularCount&&p.aim.ammo<regularCount)this.draftAmmo=p.aim.ammo
     p.aim={height:clamp(Math.round(height),0,100),reach:clamp(Math.round(reach),45,100),ammo:kind}
     this.updateGuide()
     return true
@@ -104,6 +119,18 @@ export class Battle{
   gun(id){
     if(!this.canEquip||!this.team.hand.includes(id))return false
     this.team.gun=id
+    this.updateGuide()
+    return true
+  }
+
+  toggleRare(){
+    const p=this.team
+    if(this.phase!=='draft'||p.rare<regularCount)return false
+    if(p.aim.ammo===p.rare)p.aim.ammo=this.draftAmmo
+    else{
+      this.draftAmmo=p.aim.ammo
+      p.aim.ammo=p.rare
+    }
     this.updateGuide()
     return true
   }
@@ -128,7 +155,7 @@ export class Battle{
     const kind=options[(this.round-1+index)%options.length]
     team.aim.ammo=kind
     this.splitX=MUZZLE+(level.width-2*MUZZLE)/3
-    const distance=level.width-MUZZLE-185
+    const distance=level.width-(level.dragon?breath.inset:MUZZLE)-185
     const time=1.6+distance*.00034
     const drift=(stream(this.seed,this.round,8)()-.5)*Math.max(4,13-index*.65)
     let best=-Infinity,choice
@@ -218,6 +245,7 @@ export class Battle{
     stats.front=this.salvo.front
     const record=this.team.stats
     this.team.report={gun:this.salvo.gun,ammo:this.salvo.kind,round:this.round,stats}
+    if(this.raid)this.raid.finish(this.team.report)
     record.shots+=stats.total
     record.damage+=stats.damage
     record.hits+=stats.hits
@@ -226,6 +254,7 @@ export class Battle{
     const defeated=this.players[1-this.side].hp<=0
     const target=this.field.forts[1-this.side]
     for(const body of this.field.rocks.concat(target)){
+      if(this.level.dragon&&body.side===1)continue
       const loose=defeated&&body===target?body.shatter():body.detach()
       if(body.floating&&loose.length&&!body.anchor())stats.islands++
       if(loose.length)this.emit('fall',body,loose)
@@ -234,12 +263,23 @@ export class Battle{
       if(gem.active&&!this.field.rocks.some(b=>b.at(gem.x,gem.y)))gem.active=false
     }
     finishTurn(this,this.salvo)
+    if(this.tide&&!this.side)this.tide.finish(this,stats)
     this.last=stats
     this.salvo=null
     this.transition(defeated?'collapse':'settle')
   }
 
   nextTurn(){
+    if(this.raid){
+      if(this.round===treasureRounds){
+        this.transition('result')
+        return
+      }
+      this.round++
+      this.setSide(0)
+      this.transition('draft')
+      return
+    }
     if(import.meta.DEV&&this.mode==='range'){
       this.round++
       const enemy=this.players[1]
@@ -262,7 +302,15 @@ export class Battle{
       this.transition('aim')
       return
     }
-    if(this.side===1)this.round++
+    if(this.side===1){
+      this.round++
+      if(this.tide){
+        this.tide.begin(this)
+        this.setSide(0)
+        this.transition('tide')
+        return
+      }
+    }
     this.setSide(1-this.side)
     this.transition(this.computer?'cpu':this.cards.length?'draft':'aim')
   }
@@ -270,9 +318,20 @@ export class Battle{
   step(dt){
     this.elapsed+=dt
     switch(this.phase){
+      case 'arrival':if(this.elapsed>=2.45)this.transition('draft');break
+      case 'tide':
+        if(this.elapsed>=(this.tide.changed?1.96:1.08))this.transition('draft')
+        break
       case 'cpu':if(this.elapsed>=1.04)this.fire();break
       case 'flight':{
         const stage=this.salvo.step(dt)
+        const {stats,impact}=this.salvo
+        if(this.tide&&this.computer&&this.tide.spell&&!this.tide.broken&&!this.tide.cast&&
+          (this.salvo.time>=spellTime||stage==='done'))this.tide.release(this,this.salvo)
+        if(!stats.over&&stats.damage>this.displayLimits[1-this.side]){
+          stats.over=true
+          this.emit('over',impact.first)
+        }
         if(stage==='done')this.impact()
         else if(stage==='aim'){
           this.updateGuide()
@@ -281,7 +340,7 @@ export class Battle{
         break
       }
       case 'settle':if(this.elapsed>=.94)this.nextTurn();break
-      case 'collapse':if(this.elapsed>=1.52)this.nextTurn();break
+      case 'collapse':if(this.elapsed>=(this.level.dragon&&!this.side?2.75:1.52))this.nextTurn();break
     }
   }
 }

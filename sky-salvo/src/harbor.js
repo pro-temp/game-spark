@@ -5,13 +5,13 @@ import { entries } from './mastery.js'
 // The harbor belongs to the captain. Only solo voyages take its
 // upgrades into battle. The other player and the practice range stay neutral.
 export const facilities=[
-  {key:'stock',name:facilityText.stock.name,icon:3,max:10,base:36,effect:n=>facilityText.stock.effect(2*n)},
-  {key:'lens',name:facilityText.lens.name,icon:8,max:8,base:50,effect:n=>facilityText.lens.effect(n)},
-  {key:'core',name:facilityText.core.name,icon:4,max:10,base:40,effect:n=>facilityText.core.effect(4*n)},
-  {key:'drill',name:facilityText.drill.name,icon:1,max:6,base:30,effect:n=>facilityText.drill.effect(7*n)},
-  {key:'cell',name:facilityText.cell.name,icon:7,max:6,base:48,effect:n=>facilityText.cell.effect(3*n)},
-  {key:'sail',name:facilityText.sail.name,icon:5,max:8,base:45,effect:n=>facilityText.sail.effect(10*n)}
-]
+  {key:'stock',icon:3,max:10,base:36,step:2},
+  {key:'lens',icon:8,max:8,base:50,step:1},
+  {key:'core',icon:4,max:10,base:40,step:4},
+  {key:'drill',icon:1,max:6,base:30,step:7},
+  {key:'cell',icon:7,max:6,base:48,step:3},
+  {key:'sail',icon:5,max:8,base:45,step:10}
+].map(f=>({...f,name:facilityText[f.key].name,effect:n=>facilityText[f.key].value(f.step*n)}))
 export const surges=[
   {...surgeText.double,icon:13,color:'#f6aaff'},
   {...surgeText.drill,icon:14,color:'#72f9ff'},
@@ -29,6 +29,7 @@ export function harbor(data,stars){
     captain:valid(src.captain,surges.length-1)?src.captain:0,
     docked:count(src.docked),turns:count(src.turns),surges:count(src.surges),
     shots:count(src.shots),damage:count(src.damage),chain:count(src.chain),perfect:count(src.perfect),
+    treasureBest:count(src.treasureBest),runs:count(src.runs),locks:count(src.locks),
     flag:valid(src.flag,flags.length-1)?src.flag:-1,bells:count(src.bells),
     flags:flags.map((_,i)=>Array.isArray(src.flags)&&valid(src.flags[i],costs.length)&&src.flags[i]?src.flags[i]:1),
     book:Array.from({length:entries},(_,i)=>Array.isArray(src.book)?count(src.book[i]):0)
@@ -71,7 +72,7 @@ export function estimate(h,stats,stage){
   const volley=Math.min(16,Math.floor(Math.sqrt(total)/3))
   const earned=digs+impact+gates+volley
   const coins=(earned?Math.round((6+earned)*(1+Math.min(23,stage)*.045)*(1+.1*h.sail)):0)+
-    (stats.perfect?8:0)+(stats.lucky?60:stats.bell?12:0)
+    (stats.perfect?8:0)+(stats.lucky?60:stats.bell?12:0)+(stats.prize||0)
   const energy=18+Math.min(20,combo*10)+Math.min(18,Math.ceil(hits/60))+
     Math.min(14,Math.ceil(mined/350)+gems*3)+(broken?6:0)+h.cell*3+(stats.perfect?6:0)
   return {coins,gain:Math.min(100-h.energy,energy)}
@@ -86,6 +87,7 @@ export function harvest(h,stats,stage){
   h.turns++
   if(stats.perfect)h.perfect++
   if(stats.bell)h.bells++
+  if(stats.prize)h.locks++
   h.chain=Math.max(h.chain,stats.combo)
   return {coins,gain}
 }

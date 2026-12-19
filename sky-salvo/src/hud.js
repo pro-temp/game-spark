@@ -1,15 +1,26 @@
-import { hud, page, combat, salvoText, training, escapeHTML as esc } from './copy.js'
-import { ammo, teams, clamp, regularCount, ammoTier } from './content.js'
+import { hud, page, combat, salvoText, training, treasureText, tideText, escapeHTML as esc } from './copy.js'
+import { ammo, teams, clamp, regularCount, ammoTier, gateTypes } from './content.js'
 import { cooldown, guns, loadout, types } from './armory.js'
 import { cards } from './cards.js'
+import { perkImage } from './card-art.js'
 import { gateLabel } from './aim.js'
 import { mountBadge } from './turrets.js'
 import { icon, drawIcons } from './icons.js'
 import { canUpgrade, estimate, surges } from './harbor.js'
 import { evolutions, mastered, needed } from './mastery.js'
 import { ammoInfo, activeEffect } from './descriptions.js'
+import { damageCap } from './voyage.js'
+import { rounds as treasureRounds } from './treasure.js'
+import { lampCount } from './tides.js'
 
 export const el = id => document.getElementById(id)
+export function jackpot(art){
+  const digits=String(damageCap)
+  return `<span class="hit-cap" aria-label="${esc(salvoText.overReadout(digits))}">
+    <img src="${art.jackpot.src}" alt="">
+    <span class="cap-digits" aria-hidden="true">${[...digits].map((d,i)=>`<span style="--i:${i}">${d}</span>`).join('')}</span>
+  </span>`
+}
 const countHTML=(text,count)=>esc(text).replace('{count}',()=>'<b>'+count+'</b>')
 const text = (node,value) => {
   if (node.textContent!==value) node.textContent=value
@@ -31,6 +42,8 @@ const plate = (art,side) => `
 export class Hud {
   constructor(art) {
     this.art=art
+    el('overdrive').innerHTML=jackpot(art)
+    el('intent').firstElementChild.src=art.eye.src
     el('port').firstElementChild.src=art.coin.src
     if (import.meta.DEV) {
       document.title=training.title(document.title)
@@ -65,18 +78,25 @@ export class Hud {
     this.instruct=g.mode==='story' && g.index===0 && !settings.stars[0]
     el('level').innerHTML=levelLabel(g)
     el('hud').classList.toggle('voyage',!!g.voyage)
+    el('hud').classList.toggle('treasure',!!g.raid)
+    el('hud').classList.toggle('dragon',!!g.level.dragon)
+    el('hud').classList.toggle('abyss',!!g.tide)
     this.status.forEach((s,i)=>{
       s.value=-1
       s.protection=-1
+      s.hp.removeAttribute('title')
+      s.hp.classList.remove('long-value')
+      s.shield.classList.remove('wide-shield')
       const rank=g.field.forts[i].rank+1
       s.rank.textContent=rank
       s.rank.setAttribute('aria-label',hud.rank(rank))
     })
     this.status[1].name.textContent=import.meta.DEV && g.mode==='range' ? training.fort :
-      g.level.ruler?g.level.ruler.name:g.level.boss?hud.royal:teams[1]
+      g.level.ruler?g.level.ruler.name:g.level.boss?g.tide?g.level.name:hud.royal:teams[1]
+    this.status[0].name.textContent=g.raid?treasureText.total:teams[0]
     this.speed(settings)
     this.sync()
-    if (!this.instruct) this.tip(g.level.hint,5)
+    if (!this.instruct&&!g.tide) this.tip(g.level.hint,5)
     else this.teach()
   }
 
@@ -86,6 +106,10 @@ export class Hud {
   }
 
   teach() {
+    if(this.game.raid&&this.game.actionable){
+      el('tip').textContent=treasureText.aim[this.game.raid.target.id]
+      return
+    }
     el('tip').innerHTML=this.instruct ? icon('hand')+esc(hud.tutorial) : ''
   }
 
@@ -100,13 +124,68 @@ export class Hud {
     this.teach()
   }
 
+  treasureBars(){
+    const {raid,team,salvo}=this.game
+    const [points,lock]=this.status
+    const total=team.stats.damage+(salvo?salvo.stats.damage:0)
+    if(total!==points.value){
+      points.value=total
+      text(points.hp,this.game.damageDigits(total))
+    }
+    if(points.protection!==raid.locks){
+      points.protection=raid.locks
+      points.shield.innerHTML=icon('lock')+esc(treasureText.counted(raid.locks,treasureRounds))
+      points.rank.setAttribute('aria-label',treasureText.locks(raid.locks,treasureRounds))
+      text(points.rank,String(raid.locks))
+      for(const bar of points.layers)bar.style.transform='scaleX('+raid.locks/treasureRounds+')'
+      text(lock.shield,'×'+raid.factor)
+    }
+    if(lock.protection!==this.game.round){
+      lock.protection=this.game.round
+      text(lock.rank,String(this.game.round))
+      lock.rank.setAttribute('aria-label',hud.round(this.game.round))
+      lock.value=-1
+    }
+    const progress=Math.min(raid.hits,raid.target.goal)
+    if(lock.value!==progress){
+      lock.value=progress
+      const goal=raid.target.goal
+      text(lock.hp,treasureText.counted(progress,goal))
+      text(lock.name,progress===goal?treasureText.opened:treasureText.part(raid.target.name))
+      for(const bar of lock.layers)bar.style.transform='scaleX('+progress/goal+')'
+    }
+  }
+
   health() {
+    if(this.game.raid)this.treasureBars()
     for (let side=0;side<2;side++) {
       const s=this.status[side], p=this.game.players[side]
       const mood=this.game.expression(side)
       if (s.mood!==mood) {
         s.mood=mood
         s.portrait.src=this.art[mood].src
+      }
+      if(this.game.raid)continue
+      if(side&&this.game.level.dragon){
+        const {tide}=this.game
+        if(s.left!==tide.extinguished||s.protection!==p.shield){
+          s.left=tide.extinguished
+          s.protection=p.shield
+          const remaining=lampCount-tide.extinguished
+          s.shield.innerHTML=p.shield?icon('shield')+p.shield:`<img src="${this.art.lamp.src}" alt="">${esc(tideText.meter(remaining))}`
+          text(s.rank,String(remaining))
+          s.rank.setAttribute('aria-label',tideText.lamps(remaining))
+        }
+        const base=this.game.computer?tide.lamp*Math.max(0,lampCount-tide.extinguished-1):tide.floor
+        if(s.value!==p.hp||s.floor!==base){
+          s.floor=base
+          s.value=p.hp
+          const current=p.hp-base
+          text(s.hp,current+' / '+tide.lamp)
+          s.hp.title=p.hp+' / '+p.max
+          for(const n of s.layers)n.style.transform='scaleX('+current/tide.lamp+')'
+        }
+        continue
       }
       if (p.hp!==s.value) {
         s.value=p.hp
@@ -131,6 +210,8 @@ export class Hud {
 
   sync() {
     const g=this.game
+    const current=g.phase==='flight'?g.salvo.stats:g.phase==='settle'||g.phase==='collapse'?g.last:null
+    el('overdrive').hidden=!current||!current.over
     if(!g.quickStart)this.instruct=false
     const actor=g.mode==='duel' ? g.team : g.players[0]
     el('dock').hidden=!g.port||!g.actionable
@@ -158,6 +239,7 @@ export class Hud {
     const who=g.mode==='duel' ? teams[g.side] : red ? hud.enemy : hud.ally
     const round=esc(hud.round(g.round))
     el('turn').firstElementChild.innerHTML=import.meta.DEV && g.mode==='range' ? round :
+      g.raid?esc(treasureText.status(g.round,treasureRounds)):
       g.voyage&&!red?round+' · '+esc(g.encore?hud.encore:hud.counter):
       esc(hud.turn(who))+' <small>· '+round+'</small>'
     if (import.meta.DEV) {
@@ -174,7 +256,7 @@ export class Hud {
     const active=Object.keys(actor.mods)
     el('buffs').hidden=!g.actionable||!active.length
     el('buffs').title=active.map(id=>cards[id].name+' · '+activeEffect(g,cards[id],actor)).join('\n')
-    el('buffs').innerHTML=active.slice(-6).map(id=>'<img src="'+this.art['icon'+cards[id].icon].src+'" alt="'+esc(cards[id].name)+'" title="'+esc(cards[id].name)+'">').join('')
+    el('buffs').innerHTML=active.slice(-6).map(id=>'<img src="'+perkImage(cards[id],this.art)+'" alt="'+esc(cards[id].name)+'" title="'+esc(cards[id].name)+'">').join('')
     if(g.actionable){
       for(let i=0;i<regularCount;i++){
         const btn=this.buttons[i],a=ammo[i]
@@ -223,6 +305,20 @@ export class Hud {
     this.health()
     this.updateAim()
     el('salvo-stage').textContent=''
+    el('salvo-stage').classList.remove('unsealed')
+    el('salvo-stage').classList.toggle('omen',!!(g.tide&&g.tide.spell))
+    el('intent').hidden=!(g.tide&&g.tide.spell&&g.actionable)
+    const scene=el('reveal')
+    scene.hidden=!g.interlude
+    if(g.interlude){
+      const intro=g.phase==='arrival'
+      scene.classList.toggle('ceremony',intro||g.tide.changed)
+      scene.querySelector('strong').textContent=intro?tideText.showdown:g.tide.changed?g.level.name:tideText.routes
+      scene.querySelector('small').textContent=intro?tideText.plan:''
+      scene.querySelector('b').textContent=intro?g.level.name:g.tide.changed?
+        tideText.phase(g.tide.stage+1,tideText.phases[g.tide.stage]):tideText.shifts[g.tide.form]
+      scene.querySelector('button').textContent=intro?tideText.approach:tideText.skip
+    }
     this.beat=0
     this.pulse=0
     el('feedback').classList.remove('pulse')
@@ -241,7 +337,7 @@ export class Hud {
         assist.querySelector('i').style.left=g.salvo.beatTarget*100+'%'
         assist.firstElementChild.src=g.computer?this.art.icon5.src:this.art['mate'+g.port.captain].src
         text(assist.children[1],g.computer?salvoText.guard:salvoText.assist)
-        text(assist.lastElementChild,page.assist)
+        text(assist.lastElementChild,g.computer?salvoText.goldBlock:salvoText.goldHit)
       }
     } else if (g.phase==='settle' || g.phase==='collapse') {
       const s=g.last
@@ -252,26 +348,39 @@ export class Hud {
           ' <span> '+esc(g.port.energy===100?salvoText.surgeReady:salvoText.surgeGain(s.haul.gain))+'</span>'
       }
       const terrain=[s.mined?salvoText.rocks(s.mined):'',s.gems?salvoText.gems(s.gems):'',s.islands?salvoText.islands(s.islands):''].filter(Boolean)
-      const parts=s.parts.filter(p=>p.total).map(p=>g.amount(p.damage)).join(' ＋ ')
+      const parts=s.parts.filter(p=>p.total).map(p=>g.damageDigits(p.damage)).join(' ＋ ')
       el('salvo-stage').textContent=s.hits?(parts.length<=27?gun.name+'  '+parts:salvoText.landed(gun.name,s.parts.filter(p=>p.hits).length)):terrain.join(' · ')
       el('feedback').innerHTML=countHTML(salvoText.shots,s.total)+' · '+esc(salvoText.hits(s.hits))+
-        (s.hits?'<div class="damage-total"></div>':'')
-      if(s.hits)this.showDamage(s.damage)
+        (s.hits||s.spell?'<div class="damage-total"></div>':'')
+      if(s.hits||s.spell)this.showDamage(s)
+      if(g.tide){
+        if(g.level.dragon&&!g.side&&g.phase==='collapse')el('salvo-stage').textContent=tideText.victory
+        else if(s.converted)el('salvo-stage').textContent=tideText.reserve(s.converted)
+        else if(s.lamp)el('salvo-stage').textContent=tideText.extinguish(lampCount-g.tide.extinguished)
+        else if(s.counter)el('salvo-stage').textContent=tideText.broken(g.tide.name)
+        else if(s.spell)el('salvo-stage').textContent=tideText.warning(g.tide.name,s.spell)
+      }
     } else {
       el('feedback').textContent=''
       if(g.phase==='cpu')el('salvo-stage').textContent=salvoText.enemy(gun.name,ammo[g.team.aim.ammo].name)
+      if(g.phase==='cpu'&&g.tide&&g.tide.spell)el('salvo-stage').textContent=
+        g.tide.broken?tideText.stopped(g.tide.name):tideText.cast(g.tide.name,g.tide.threat)
       if(g.actionable&&g.salvo)this.tip(salvoText.remaining(gun.mount-g.salvo.fired),5)
       else if(g.actionable&&g.voyage&&!g.encore&&!g.level.boss)this.tip(salvoText.encore(g.orderDone?salvoText.complete:g.level.order.label),3)
     }
   }
 
-  showDamage(damage){
+  showDamage({damage,over}){
     this.tally=damage
     const total=el('feedback').lastElementChild
-    const digits=this.game.amount(damage)
+    if(over){
+      total.hidden=true
+      el('overdrive').hidden=false
+      return
+    }
+    const digits=this.game.damageDigits(damage)
     total.hidden=false
     total.style.setProperty('--digits',digits.length+4)
-    total.classList.toggle('long-value',digits.length>90)
     text(total,salvoText.damage(digits))
   }
 
@@ -303,12 +412,41 @@ export class Hud {
     const {route,count,body,combo:chain,paths,x}=g.guide
     const combo=route.length>2 ? combat.combo(chain) : route.map(gateLabel).join(' › ')
     const contact=paths.filter(p=>p.body&&p.body.side>=0).length
-    const prefix=contact?contact===paths.length?hud.aim:hud.aimed(contact,paths.length):
+    let prefix=contact?contact===paths.length?hud.aim:hud.aimed(contact,paths.length):
       body?hud.rock:(g.side?x:g.level.width-x)>360?hud.near:hud.far
     const forecast=el('forecast')
     forecast.dataset.route=contact?'clear':body?'rock':'miss'
-    forecast.innerHTML=(combo?'<small>'+esc(combo)+'</small>':'')+icon('aim')+countHTML(hud.forecast(prefix),count)
     forecast.title=hud.forecastTip(contact,paths.length)
+    if(g.raid&&contact){
+      const hit=paths.find(p=>p.body&&p.body.side===1)
+      const correct=paths.some(p=>p.body&&p.body.side===1&&g.raid.contains(p.y))
+      forecast.dataset.route=correct?'gold':'miss'
+      prefix=correct?treasureText.hit:hit.y<g.raid.top?treasureText.high:treasureText.low
+      forecast.title=treasureText.preview(g.raid.target.name,count)
+    }
+    const d=g.tide
+    if(d&&d.spell){
+      const intent=el('intent')
+      const ready=paths.some(p=>d.preview(p,aim.ammo))
+      const align=d.door&&!d.broken
+      intent.classList.toggle('ready',!!ready||d.broken)
+      intent.classList.toggle('align',!!align)
+      text(intent.children[1],d.broken?tideText.broken(d.name):tideText.warning(d.name,d.threat))
+      const left=d.goal-d.hits
+      let action
+      if(d.broken)action=tideText.boost
+      else if(align){
+        const name=gateTypes[d.door].label
+        action=d.hits?tideText.aligned(name,left):tideText.target(name,left)
+      }else action=d.hits?tideText.aligned(d.instruction,left):tideText.condition(d.instruction,left)
+      text(intent.children[2],action)
+      intent.title=align?tideText.align(gateTypes[d.door].label):tideText.focus
+      if(ready&&!d.broken){
+        prefix=tideText.aim
+        forecast.dataset.route='gold'
+      }
+    }
+    forecast.innerHTML=(combo?'<small>'+esc(combo)+'</small>':'')+icon('aim')+countHTML(hud.forecast(prefix),count)
   }
 
   frame(dt) {
@@ -339,13 +477,31 @@ export class Hud {
         }else if(cursor>1)assist.hidden=true
         else{
           assist.querySelector('b').style.left=cursor*100+'%'
-          assist.classList.toggle('in-zone',Math.abs(cursor-beatTarget)<=.106)
+          const perfect=g.salvo.inZone
+          const early=cursor<beatTarget
+          assist.classList.toggle('in-zone',perfect)
+          text(assist.children[1],perfect?salvoText.tap:g.computer?salvoText.guard:salvoText.assist)
+          text(assist.lastElementChild,g.computer?
+            (perfect?salvoText.guardGain:early?salvoText.goldBlock:salvoText.blockGain):
+            (perfect?salvoText.hitGain:early?salvoText.goldHit:salvoText.power))
         }
       }
       const progress=stats.parts.map((part,i)=>part.hits?'✓ ':i<launched?'● ':'○ ').join('')
       const stage=ending==='whale'?salvoText.whale:ending==='eclipse'?salvoText.eclipse:ending==='thunder'?salvoText.thunder:ending==='paw'?salvoText.paw:stats.weak?salvoText.weak:g.salvo.rewound?salvoText.rewind:
         (launched?progress:salvoText.charging)+'  '+guns[load.gun].name+' · '+(load.awakened?evolutions[load.kind].name:ammo[load.kind].name)
-      text(el('salvo-stage'),g.salvo.surge>=0&&!ending?surges[g.salvo.surge].name+' · '+stage:stage)
+      const opened=g.raid&&stats.prize
+      const banner=el('salvo-stage')
+      const d=g.tide
+      let label=opened?treasureText.unlock(g.raid.factor):g.salvo.surge>=0&&!ending?progress+' '+surges[g.salvo.surge].name:stage
+      if(d&&d.spell&&!ending){
+        if(g.computer){
+          if(!d.broken&&!d.cast)label=tideText.cast(d.name,d.threat)
+          else if(stats.drain)label=tideText.drained(stats.drain)
+          else if(d.lamp&&g.salvo.tap===2)label=tideText.parry
+        }else label=d.broken?tideText.result(d.name):tideText.progress(d.name,d.hits,d.goal)
+      }
+      if(opened||stats.counter)banner.classList.add('unsealed')
+      text(banner,label)
       const feedback=el('feedback')
       if(g.salvo.beat>this.beat){
         this.beat=g.salvo.beat
@@ -357,7 +513,7 @@ export class Hud {
       const combo=stats.combo>1 ? ' · '+combat.combo(stats.combo) : ''
       const effect=stats.route.length ? gateLabel(stats.route[stats.route.length-1]) : hud.salvo
       text(feedback.children[1],combo+' · '+(stats.hits ? salvoText.hits(stats.hits) : effect))
-      if(stats.damage!==this.tally)this.showDamage(stats.damage)
+      if(stats.damage!==this.tally)this.showDamage(stats)
     }
   }
 }

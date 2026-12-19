@@ -402,12 +402,7 @@ input[type=range]::-moz-range-thumb{width:22rem;height:22rem;border-radius:50%;b
   #mount{min-width:238rem;height:71rem}
   #salvo-stage{font-size:23rem}
 }
-#dialog.dialog-draft{width:min(1230rem,97vw);padding:21rem 33rem 25rem}
 #dialog.dialog-armory{width:min(1120rem,96vw);padding:38rem}
-.draft-head,.draft-section{display:flex;align-items:center;justify-content:space-between;gap:12rem}
-#dialog .draft-head h1{font-size:33rem;letter-spacing:1.4rem}
-.dialog-draft .secondary{font-size:19rem;padding:8rem 17rem;line-height:1.18;border-radius:15rem;white-space:nowrap}
-.dialog-draft .secondary:disabled{filter:grayscale(.76);opacity:.74}
 .gun-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14rem;margin-top:19rem}
 .gun-list.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .guncard{text-align:left;gap:11rem;min-height:86rem;padding:6rem 9rem;border-radius:19rem;border:3rem solid #112246;box-shadow:inset 0 3rem #5475b1,0 4rem #0c1636;background:linear-gradient(#2b477e,#10214c);white-space:nowrap}
@@ -421,28 +416,9 @@ input[type=range]::-moz-range-thumb{width:22rem;height:22rem;border-radius:50%;b
 .guncard[aria-pressed=true] b,.guncard[aria-pressed=true] small{color:#5c2c14;text-shadow:0 2rem #ffe97b}
 .gun-list.four .guncard img{width:78rem}
 .gun-detail,.gift{color:#d6f1ff;margin-top:13rem;padding:8rem 15rem;font-size:19rem;font-weight:700;line-height:1.46;text-align:center;border-radius:12rem;background:#0c254f97}
-.gun-detail b,.draft-section b{color:var(--gold)}
+.gun-detail b{color:var(--gold)}
 .gift{display:flex;align-items:center;justify-content:center;gap:9rem;margin-top:7rem;color:#fff2ad;padding:4rem 12rem;background:#48134278}
 .gift img{width:41rem;height:41rem}
-.draft-section{margin:16rem 0 15rem;gap:20rem;text-shadow:var(--pop)}
-.draft-section b{font-size:25rem}
-.draft-section span{margin-right:auto;font-size:18rem;color:#b6e2ff}
-.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14rem;align-items:stretch}
-.choice{--top:#4eb8ff;--bg:#2761bd;--base:#112f80;--trim:#89d7fe;min-height:180rem;display:grid;grid-template-columns:69rem 1fr;grid-template-rows:auto auto 1fr;column-gap:8rem;place-items:center start;padding:14rem 16rem 15rem;text-align:left;border-radius:21rem;background:linear-gradient(127deg,var(--top),var(--bg) 38%,var(--base));border:3rem solid #081a36;box-shadow:inset 0 0 0 3rem var(--trim),inset 0 6rem 2rem #fff9c39c,0 4rem #081634;overflow:hidden;animation:cards .23s ease-out backwards}
-.choice:nth-child(n+5){animation-delay:.05s}
-.choice.red{--top:#ffa955;--bg:#be3429;--base:#64204b;--trim:#ffb482}
-.choice.teal{--top:#82fcd7;--bg:#007f86;--base:#074576;--trim:#67edcf}
-.choice.violet{--top:#fea6ff;--bg:#8439d8;--base:#422171;--trim:#f9bcff}
-.choice.gold{--top:#ffed80;--bg:#c16a0b;--base:#702c27;--trim:#ffda69}
-.choice.prism{--top:#47f2ff;--bg:#4c45c0;--base:#872580;--trim:#ffdd98}
-.choice .ordinal{position:absolute;top:9rem;right:10rem;background:#0b1e4796;font-size:15rem;color:#fffbca;border:1.5rem solid #fff6bd80;width:24rem;height:24rem;border-radius:50%;display:grid;place-items:center}
-.illustration{grid-row:1/3;display:grid;place-items:center;width:66rem;height:66rem;position:relative;isolation:isolate}
-.illustration:before{position:absolute;content:"";inset:-30rem;z-index:-1;background:repeating-conic-gradient(#ffffff42 0 12deg,transparent 12deg 24deg);mask-image:radial-gradient(white 10%,transparent 67%)}
-.illustration img{width:100%;height:100%;filter:drop-shadow(0 3rem 2rem #20112b86);transition:transform .22s}
-.choice:hover .illustration img{transform:translateY(-3rem) rotate(4deg) scale(1.08)}
-.choice b{align-self:end;font-size:23rem;color:#fffced;paint-order:stroke fill;-webkit-text-stroke:4rem #261b36;text-shadow:0 3rem #261b36;font-weight:1000;margin-top:4rem}
-.choice em{align-self:start;display:inline-block;font-style:normal;font-weight:800;white-space:nowrap;font-size:15rem;color:#fff0a1;background:#0e113963;padding:2rem 9rem;margin-top:5rem;border-radius:14rem}
-.choice .description{grid-column:1/-1;align-self:start;font:600 18rem/1.41 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;margin-top:7rem;text-shadow:0 1.5rem 1.5rem #131735c2;overflow-wrap:anywhere;text-wrap:pretty}
 .description strong{white-space:nowrap;color:#fff3a0;font-weight:900;text-shadow:0 1.6rem #392443,0 0 4rem #2c12288a}
 .dialog-help .first-steps,.topics{margin-top:18rem}
 .topics{text-align:left}
@@ -459,14 +435,33 @@ input[type=range]::-moz-range-thumb{width:22rem;height:22rem;border-radius:50%;b
 @media (max-height:480px) and (orientation:landscape){
   .topics summary,#dialog .topics .level-tip,.dialog-help .manual p{font-size:max(24rem,12px)}
 }
-.dialog-inventory .manual{margin-top:22rem}
+.report table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.report th,.report td{padding:5rem 6rem;text-align:right;overflow-wrap:anywhere}
+.report th:first-child{text-align:left}
+.report th:last-child{width:34%}
+.report thead{color:#9abfeb;font-size:.88em}
+.report tbody tr{border-top:1rem solid #7bb8ff38}
+.report td:last-child{color:#ffea89}
+.buff-list{display:grid;gap:9rem;margin-top:16rem}
+.buff-list details{border-radius:15rem;background:#081d42a8;text-align:left}
+.buff-list summary{display:flex;align-items:center;gap:14rem;font-size:max(21rem,12px);padding:10rem 14rem;cursor:pointer}
+.buff-list summary::-webkit-details-marker{display:none}
+.buff-list summary img{width:2.4em;height:2.4em}
+.buff-list summary svg{width:1em;height:1em;flex:none}
+.buff-list [open] summary svg{transform:rotate(180deg)}
+.buff-list summary small{display:block;color:#cce3ff;font-weight:600;font-size:max(.86em,11px)}
+.buff-list summary strong{color:#ffea88}
+.buff-list summary em{margin-left:auto;font-style:normal;color:#a0ffe2;white-space:nowrap;font-size:.83em}
+#dialog .buff-list details p{font-size:max(18rem,12px);color:#deedff;font-weight:600;line-height:1.52;padding:0 17rem 13rem;overflow-wrap:anywhere}
+@media(max-aspect-ratio:9/10){
+  .buff-list summary{font-size:max(30rem,14px);padding:14rem 17rem}
+  #dialog .buff-list details p{font-size:max(26rem,13px)}
+}
 .map-tabs{display:flex;gap:10rem;padding:5rem;margin:0 auto 13rem;background:#091f43;border-radius:16rem}
 .map-tabs button{flex:1;font-size:20rem;border-radius:12rem;color:#abdbff;min-height:39rem}
 .map-tabs button[aria-pressed=true]{color:#452714;background:linear-gradient(#fff393,#ffb63b);box-shadow:inset 0 2rem #fff5d3,inset 0 -3rem #da6a25}
 @media (max-aspect-ratio:9/10){
-  #dialog.dialog-draft,#dialog.dialog-armory{width:min(96vw,899rem);padding:28rem 20rem 34rem}
-  .dialog-draft .secondary{font-size:24rem;padding:11rem 16rem}
-  #dialog .draft-head h1{font-size:31rem;letter-spacing:0}
+  #dialog.dialog-armory{width:min(96vw,899rem);padding:28rem 20rem 34rem}
   .gun-list{gap:10rem}
   .gun-list.four{grid-template-columns:1fr 1fr}
   .guncard{flex-direction:column;gap:5rem;padding:8rem;text-align:center;border-radius:21rem}
@@ -477,52 +472,15 @@ input[type=range]::-moz-range-thumb{width:22rem;height:22rem;border-radius:50%;b
   .gun-list.four .guncard img{width:97rem}
   .gun-detail,.gift{font-size:24rem;text-align:left;line-height:1.41}
   .gift img{width:63rem;height:63rem}
-  .draft-section{margin:18rem 4rem;gap:11rem}
-  .draft-section b{font-size:29rem}
-  .draft-section span{font-size:21rem}
-  .choices{grid-template-columns:1fr 1fr;gap:13rem}
-  .choice{min-height:199rem;grid-template-columns:75rem 1fr;column-gap:12rem;padding:15rem}
-  .choice .ordinal{font-size:19rem;top:11rem;width:29rem;height:29rem}
-  .choice b{font-size:28rem}
-  .choice em{font-size:20rem}
-  .choice .description{font-size:23rem;line-height:1.35;margin-top:7rem}
-  .illustration{width:76rem;height:76rem}
   .map-tabs button{font-size:24rem;min-height:57rem}
   .route>b{font-size:25rem}
   .bar-title b{letter-spacing:0}
 }
 @media (aspect-ratio > 9/10) and (max-height:580px){
-  #dialog.dialog-draft{width:min(96vw,1460rem);padding:18rem 25rem 23rem}
-  #dialog .draft-head h1{font-size:34rem}
   .gun-list{margin-top:13rem}
   .guncard{min-height:88rem}
   .guncard small{font-size:21rem}
   .guncard b{font-size:27rem}
-  .gift,.gun-detail,.draft-section span{font-size:max(22rem,10px)}
-  .draft-section{margin:12rem 0}
-  .draft-section b,.dialog-draft .secondary{font-size:24rem}
-  .choice{padding:13rem 15rem;column-gap:6rem;min-height:183rem}
-  .choice b{font-size:max(26rem,11px)}
-  .choice em,.choice .ordinal{font-size:19rem}
-  .choice .description{font-size:max(22rem,10px);line-height:1.26}
+  .gift,.gun-detail{font-size:max(22rem,10px)}
   .map-tabs button{font-size:24rem;min-height:49rem}
-}
-@media (aspect-ratio>9/10){
-  .dialog-draft .gun-list{margin-top:13rem}
-  .dialog-draft .gun-detail{margin-top:10rem;padding:6rem 13rem}
-  .dialog-draft .gift{padding-block:2rem}
-  .draft-section{margin-block:12rem}
-  .choice{min-height:174rem}
-}
-@media (max-aspect-ratio:9/10) and (min-aspect-ratio:1/2){
-  #dialog.dialog-draft{padding:21rem 19rem 23rem}
-  .dialog-draft .guncard{padding:6rem}
-  .dialog-draft .gun-list{margin-top:13rem}
-  .dialog-draft .gun-detail,.dialog-draft .gift{padding:4rem 10rem;font-size:23rem;line-height:1.28}
-  .draft-section{margin-block:12rem}
-  .choices{gap:11rem}
-  .choice{min-height:173rem;padding:9rem 14rem 12rem;grid-template-columns:61rem 1fr}
-  .choice b{margin-top:0}
-  .illustration{width:61rem;height:61rem}
-  .choice .description{margin-top:5rem;line-height:1.26}
 }

@@ -21,38 +21,41 @@
 #payout b,#payout span{font-variant-numeric:tabular-nums}
 #payout b+span{color:#fff5bf}
 #wind.quiet{display:none}
-.draft-head h1{margin-right:auto!important;flex:1}
 .berth{height:43rem;gap:5rem}
 .berth b,.ignite b{color:#fff}
 .berth small{font-size:.9em;margin-left:6rem;color:#aaffd5}
 .dialog-pause .berth{margin-top:20rem}
 .haul{margin-top:17rem;display:flex;align-items:center;justify-content:center;gap:16rem;color:#ffea87;font-size:21rem}
 .haul .berth small{display:none}
-#dialog.dialog-port{width:min(1070rem,96vw);padding:26rem 37rem 30rem}
+#dialog.dialog-port{width:min(1070rem,96vw);padding:19rem 37rem 23rem}
 .dock-head,.crew-heading,.balance,.facility strong{display:flex;align-items:center;justify-content:center}
 .dock-head{gap:25rem}
 .balance{font-size:28rem;background:#081f45d9;box-shadow:inset 0 3rem #081632,0 2rem #7ddfff7d;padding-right:18rem;border-radius:28rem;color:#ffda71;gap:7rem}
 .balance img{width:50rem;height:50rem}
 .dock-caption{color:#c2dffb;font-size:17rem;line-height:1.35;font-weight:700;margin:11rem auto 14rem}
-.shipyard,.crew{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14rem}
+.shipyard,.crew{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11rem 14rem}
+#dialog.dialog-port>.dock-caption{margin-block:7rem}
 .facility,.crew button{min-width:0;background:linear-gradient(145deg,#325a9c,#142c58 72%);border:3rem solid #07193a;box-shadow:inset 0 2rem #629ad3,0 3rem #091435;border-radius:22rem;padding:10rem;text-shadow:var(--pop)}
 .facility{display:grid;grid-template-columns:70rem 1fr;text-align:left;column-gap:9rem;min-height:119rem;justify-items:start}
 .facility>img{width:70rem;height:70rem;grid-row:1/4;filter:drop-shadow(0 4rem 3rem #061537)}
 .facility b,.crew b{font-size:22rem;white-space:nowrap}
 .facility small{color:#b4dcff;font-size:17rem}
 .facility span,.crew span{font-size:17rem;line-height:1.45;font-weight:700;color:#c3e9ff}
+.facility span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.facility em{font-style:normal;color:#96ffb5;font-weight:950}
 .facility strong{background:#0c1e45;border-radius:18rem;gap:3rem;font-size:18rem;min-width:99rem;color:#c1c9d9;min-height:32rem;margin-top:4rem;padding:0 12rem}
 .facility strong img{width:29rem;height:29rem}
 .facility:enabled{background:linear-gradient(135deg,#1780ac,#1b4281);box-shadow:inset 0 0 0 2rem #8cfcfb,0 3rem #08193b}
 .facility:enabled strong{background:linear-gradient(#fff595,#ffa126);box-shadow:0 3rem #782813;color:#612d1a;text-shadow:0 1rem #ffe070}
-.crew-heading{gap:13rem;font-size:20rem;color:#a6f7ff;margin:14rem 0}
+.crew-heading{gap:13rem;font-size:20rem;color:#a6f7ff;margin:9rem 0}
 .crew-heading b{color:#ffe385;font-size:24rem}
 .crew-heading div{width:214rem;height:17rem;border-radius:16rem;border:3rem solid #061638;background:#091c47;overflow:hidden}
 .crew-heading i{height:100%;background:linear-gradient(#fff7f9,#49ebff 39%,#006bf7);border-radius:10rem}
-.crew button{display:grid;grid-template-columns:95rem 1fr;justify-items:start;gap:4rem;text-align:left;padding:12rem 13rem 13rem 7rem}
+.crew button{display:grid;grid-template-columns:95rem 1fr;justify-items:start;gap:4rem;text-align:left;padding:7rem 13rem 7rem 7rem}
 .crew img{width:94rem;height:102rem;grid-row:1/3;filter:drop-shadow(0 4rem 2rem #0d134a88)}
 .crew b{color:var(--tint);align-self:end}
 .crew span{align-self:start;color:#e4eeff}
+.crew strong{color:#ffea8a}
 .crew [aria-pressed=true]{background:radial-gradient(at 15% 15%,#d781ff,#7338a2 47%,#302668);box-shadow:inset 0 0 0 3rem var(--tint),0 3rem #071736}
 .crew [aria-pressed=true]:after{content:'✓';position:absolute;right:10rem;top:8rem;border-radius:50%;background:var(--tint);color:#142143;text-shadow:none;width:24rem;height:24rem;text-align:center;font-size:18rem}
 #dialog.dialog-port .actions{margin-top:14rem}
@@ -66,9 +69,6 @@
   #payout{left:50%;transform:translateX(-50%);font-size:30rem;white-space:nowrap}
   #payout img{width:50rem;height:50rem}
   .berth small{display:none}
-  .draft-head .berth{font-size:22rem}
-  #dialog .draft-head:has(.berth) h1{font-size:26rem}
-  .draft-section:has(.ignite) span{font-size:0}
   .haul{font-size:26rem}
   #dialog.dialog-port{padding:36rem 22rem 30rem;width:min(96vw,920rem)}
   #dialog.dialog-port h1{font-size:41rem}
@@ -89,15 +89,15 @@
   .crew [aria-pressed=true]:after{width:32rem;height:32rem;font-size:24rem}
 }
 @media (aspect-ratio>9/10) and (max-height:580px){
-  #dialog.dialog-port{width:min(1350rem,97vw);padding-block:19rem 24rem}
+  #dialog.dialog-port{width:min(1450rem,97vw)}
   .dock-caption,.crew-heading{margin-block:8rem}
   .facility{min-height:109rem;padding-block:6rem}
   #dialog.dialog-port .actions{margin-top:9rem}
   .dock-caption,.facility span,.crew span,.facility strong{font-size:max(21rem,10px)}
   .facility b,.crew b{font-size:26rem}
   #dock button,.berth,.ignite{font-size:23rem;height:56rem}
-  .crew button{grid-template-columns:104rem 1fr}
-  .crew img{width:101rem}
+  .crew button{grid-template-columns:85rem 1fr}
+  .crew img{width:85rem;height:85rem}
 }
 @media (prefers-reduced-motion:no-preference){
   .bought{animation:upgrade .34s ease-out}
@@ -119,7 +119,7 @@
 #assist i{background:linear-gradient(#fffb85,#ffbe24);border-radius:6rem;position:absolute;top:0;width:21.2%;transform:translateX(-50%);box-shadow:0 0 11rem #ffd62e}
 #assist b{position:absolute;left:0;top:-4rem;width:7rem;height:30rem;border-radius:6rem;background:white;box-shadow:0 0 0 2rem #351632,0 0 7rem 2rem #fff;transform:translateX(-50%)}
 #assist small{font-size:18rem;color:#fff1be;white-space:nowrap}
-#assist.in-zone{border-color:#fff49b}
+#assist.in-zone:not(.struck){color:#fffbd4;border-color:#fffbbb;box-shadow:inset 0 0 0 3rem #ffe78c,0 0 18rem #ffba18}
 #assist.struck{pointer-events:none;cursor:default}
 #assist.struck .track{visibility:hidden;height:3rem}
 #assist.perfect{background:linear-gradient(#fa9a09,#df470c);box-shadow:inset 0 0 0 3rem #ffe692,0 0 25rem #ffba18}
@@ -210,16 +210,8 @@
   .dialog-port .foundry img{width:53rem;height:53rem}
   .dialog-port:has(.foundry) .crew button{padding-block:7rem}
   .dialog-port:has(.foundry) .crew img{height:86rem}
-  .dialog-draft:has(.order) .order{margin-top:9rem;padding-block:1rem}
-  .dialog-draft:has(.order) .guncard{min-height:78rem;padding-block:3rem}
-  .dialog-draft:has(.order) .gun-list{margin-top:10rem}
-  .dialog-draft:has(.order) .choice{min-height:154rem;padding-block:11rem}
-  .dialog-draft:has(.order) .description{margin-top:4rem;line-height:1.3}
-  .dialog-draft:has(.order) .gift{padding-block:0}
 }
 @media (max-aspect-ratio:9/10){
-  .draft-head:has(.berth) .secondary{padding-inline:12rem}
-  .draft-head:has(.berth) .secondary svg{display:none}
   #hud.voyage #turn{padding-inline:18rem}
   .dialog-port:has(.foundry) .facility{min-height:145rem;padding-block:8rem}
   .dialog-port .foundry small{white-space:normal}
@@ -238,10 +230,6 @@
   #forecast svg{width:25rem;height:25rem}
   #forecast b{font-size:26rem}
   #forecast{right:0;min-width:100%}
-  .dialog-draft .draft-section:has(.ignite) span{display:none}
-  .dialog-draft:has(.order) .draft-section:has(.ignite){flex-wrap:wrap}
-  .dialog-draft:has(.order) .draft-section:has(.ignite) span{display:block;order:1;width:100%;font-size:22rem;color:#fff7d4}
-  .dialog-draft:has(.order [data-act=cruise]) .draft-section:has(.ignite) span{display:none}
 }
 @media (aspect-ratio>9/10) and (max-height:580px){
   #forecast{font-size:21rem}
@@ -278,6 +266,8 @@
 .banner b{font-size:23rem;color:#fff6b4;text-shadow:var(--pop)}
 .banner svg{display:inline-block;margin-left:12rem;width:20rem;height:20rem}
 .banner span{display:block;color:#ffcc59;font-size:18rem}
+.banner small{grid-column:1/-1;text-align:center;color:#c7e1fc;font-size:max(17rem,11px);font-weight:650}
+#dialog .banner p{color:#fff;font-weight:900}
 .banner p,.banner strong{font-weight:700;font-size:17rem;line-height:1.4;color:#d0e7ff}
 .flag-controls,.banner strong{grid-column:1/-1;display:flex;gap:9rem;justify-content:center;align-items:center;height:43rem}
 .banner button{height:100%;background:linear-gradient(#41a4fb,#1852ad);box-shadow:inset 0 2rem #aefaff,0 3rem #0a103b;border-radius:12rem;font-size:19rem;width:45%;text-shadow:var(--pop)}
@@ -295,8 +285,10 @@
   .dock-head{gap:16rem}
   .flag-tab{font-size:26rem;padding:10rem 13rem}
   #dialog.dialog-flags{width:96vw;padding:29rem 19rem}
-  .flag-book{grid-template-columns:1fr 1fr}
-  .banner{grid-template-columns:107rem 1fr;padding:14rem}
+  .flag-book{grid-template-columns:1fr 1fr;gap:12rem;margin-block:14rem}
+  .banner{grid-template-columns:95rem 1fr;padding:10rem;gap:5rem}
+  .banner img{width:94rem;height:94rem}
+  .banner small{font-size:max(22rem,11px)}
   .banner b{font-size:28rem}
   .banner p,.banner strong{font-size:22rem}
   .banner span{font-size:23rem}
@@ -338,11 +330,94 @@
 .ammo.boosted b:before{content:'↑';position:absolute;bottom:243%;left:-7rem;display:grid;place-items:center;width:25rem;height:25rem;font:bold 22rem/1 system-ui;color:#0a3151;border:2rem solid #0d2846;-webkit-text-stroke:0;text-shadow:none;box-shadow:0 1rem 3rem #13305888;border-radius:50%;background:linear-gradient(#fffcaf,#68ffb9)}
 .ammo.boosted.cool b:before{filter:saturate(.2)}
 .dialog-radio button:disabled{filter:grayscale(.9);opacity:.6}
+.audition{display:grid;grid-template-columns:repeat(4,1fr);gap:9rem}
+.audition button{display:flex;align-items:center;gap:5rem;padding:7rem 4rem;border:2rem solid #10244f;background:linear-gradient(#366cc6,#16437e);border-radius:15rem;box-shadow:inset 0 2rem #89c3fb,0 3rem #08193e;font-size:18rem;text-shadow:var(--pop)}
+.audition img{width:39rem;height:42rem;border-radius:50%}
+@media(max-aspect-ratio:9/10){
+  .audition{grid-template-columns:1fr 1fr;gap:12rem}
+  .audition button{font-size:27rem;gap:12rem;padding:10rem}
+  .audition img{width:60rem;height:60rem}
+}
+@media(aspect-ratio>9/10){
+  #dialog.dialog-radio{width:min(852rem,96vw)}
+  .dialog-radio .playlist{grid-template-columns:1fr 1fr}
+  .dialog-radio .playlist button{padding-inline:12rem;gap:10rem}
+  #dialog.dialog-radio .map-note{margin-top:13rem;line-height:1.35}
+  #dialog.dialog-radio .actions{margin-top:15rem}
+}
+@media(aspect-ratio>9/10) and (max-height:540px){
+  #dialog.dialog-radio{width:min(1010rem,96vw)}
+  .audition button{font-size:23rem}
+  .dialog-radio .playlist button{padding-inline:9rem;gap:9rem}
+}
 
-/* Show the entire integer, including high-rank expedition damage. */
+.dialog-archive .secondary[download]{display:inline-flex;align-items:center;text-decoration:none;color:white;cursor:pointer}
+.dialog-archive .secondary[download]:hover{filter:brightness(1.1)}
+.archive-stats{width:100%;table-layout:fixed;border-collapse:collapse;border-radius:18rem;overflow:hidden;margin-top:18rem;color:#c7e4ff;background:#0c214b;font-size:20rem}
+.archive-stats :is(td,th){padding:8rem 13rem;overflow-wrap:anywhere;text-align:center;font-variant-numeric:tabular-nums}
+.archive-stats tr:nth-child(even){background:#174078}
+.archive-stats th[scope=row]{text-align:left;padding-left:26rem}
+.archive-stats tr>:last-child{color:#ffdf74;background:#6a41831f}
+.archive-stats thead{background:#132d59;color:white}
+.archive-undo{margin-top:22rem;gap:7rem;padding:7rem;font-size:18rem;color:#b7ebff}
+.dialog-pause [data-act=archive]{align-self:center}
+@media(max-aspect-ratio:9/10){
+  .archive-stats{font-size:max(26rem,12px)}
+  .archive-stats :is(td,th){padding-block:13rem}
+  .archive-undo{font-size:max(23rem,12px);margin-top:28rem}
+  #dialog:is(.dialog-archive,.dialog-review) .actions>*{padding-inline:18rem}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .archive-stats,.archive-undo{font-size:max(22rem,11px)}
+  .archive-stats :is(td,th){padding-block:5rem}
+}
+
+/* Overflow is visual only. The receipt still exposes the full damage. */
 .damage-total{position:absolute;bottom:100%;width:86vw;text-align:center;line-height:1.24;font-size:clamp(24rem,calc(107vw / var(--digits)),52rem);color:#ffdf60;letter-spacing:.01em;font-variant-numeric:tabular-nums;-webkit-text-stroke:.14em #5c231e;text-shadow:0 .09em #85280c;white-space:normal;overflow-wrap:anywhere;max-height:3.85em;overflow:auto;scrollbar-width:none}
 .settled .damage-total{color:#fff78e}
+#overdrive{position:absolute;bottom:max(145rem,calc(env(safe-area-inset-bottom) + 116rem));left:50%;transform:translateX(-50%);pointer-events:none}
+.hit-cap{position:relative;display:grid;place-items:center;width:9.55em;height:3.22em;font-size:54rem;isolation:isolate;transform:rotate(-3deg);white-space:nowrap}
+.hit-cap img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1;filter:drop-shadow(0 .075em .045em #47122e87)}
+.cap-digits{display:flex;align-items:center;font-size:1.1em;letter-spacing:-.025em;line-height:1;font-family:"Arial Black",Impact,system-ui,sans-serif;font-weight:1000;font-variant-numeric:tabular-nums;transform:translateY(-.025em) skewX(-8deg);filter:drop-shadow(0 .06em #d84507) drop-shadow(0 .045em #341021)}
+.cap-digits span{color:#ffeb56;background:linear-gradient(#fff 9%,#fff9ad 34%,#ffe038 45%,#ff9905 65%,#ffe956 84%);background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:.026em #fffdbd}
+.damage-receipt summary{cursor:pointer;display:grid;justify-items:center;gap:2rem}
+.damage-receipt summary::-webkit-details-marker{display:none}
+.damage-receipt summary>span:last-child{display:flex;align-items:center;color:#ffedb4;font-size:max(17rem,11px)}
+.damage-receipt[open] svg{transform:rotate(180deg)}
+.damage-receipt .hit-cap{font-size:39rem}
+#dialog .damage-receipt p{background:#0a224f9c;color:#fff1aa;font-size:max(20rem,13px);overflow-wrap:anywhere;padding:10rem;margin-top:8rem;border-radius:12rem;font-variant-numeric:tabular-nums}
+@media(max-aspect-ratio:9/10){
+  #overdrive{bottom:max(188rem,calc(env(safe-area-inset-bottom) + 166rem))}
+  #overdrive .hit-cap{font-size:61rem}
+  #hud:has(#assist:not([hidden])) #overdrive{bottom:max(410rem,calc(env(safe-area-inset-bottom) + 395rem))}
+  #hud:has(#assist:not([hidden])) .damage-total{bottom:calc(100% + 260rem)}
+  .damage-receipt .hit-cap{font-size:50rem}
+}
+@media(prefers-reduced-motion:no-preference){
+  :root:not(.still) #overdrive .hit-cap{animation:blast-in .54s cubic-bezier(.16,.78,.37,1) both}
+  :root:not(.still) #overdrive .cap-digits span{animation:hit-nine .37s ease-out backwards;animation-delay:calc(.023s * var(--i))}
+}
+@keyframes blast-in{
+  from{scale:.34;opacity:0;filter:brightness(1.65)}
+  23%{scale:1.19;opacity:1;filter:brightness(1.34)}
+  47%{scale:.94}
+  75%{scale:1.04}
+  to{scale:1;filter:brightness(1)}
+}
+@keyframes hit-nine{
+  from{opacity:0;transform:scale(.54) translateY(-.7em)}
+  40%{opacity:1;transform:scale(1.34) translateY(.04em)}
+  70%{transform:scale(.94)}
+  to{transform:scale(1)}
+}
 .damage-row{color:#ffe7a2;font-size:max(19rem,12px);margin-top:13rem}
+@media(aspect-ratio>9/10){
+  #dialog.dialog-result:has(.damage-receipt){width:min(765rem,96vw);padding-block:15rem 23rem}
+  #dialog.dialog-result:has(.damage-receipt) .winner{height:86rem;width:86rem}
+  #dialog.dialog-result:has(.damage-receipt) .kicker{margin-block:6rem}
+  #dialog.dialog-result:has(.damage-receipt) .summary{margin-block:11rem;padding-block:10rem}
+  #dialog.dialog-result:has(.damage-receipt) :is(.dock-caption,.actions){margin-block:10rem}
+}
 .damage-row b{display:block;color:#ffea65;font-size:max(33rem,17px);line-height:1.22;overflow-wrap:anywhere;text-shadow:var(--pop)}
 .haul-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
 .report,.manual p,.foundry span{min-width:0;overflow-wrap:anywhere}
@@ -401,24 +476,31 @@
   #dialog.dialog-map{padding-bottom:17rem}
 }
 @media(max-aspect-ratio:9/10) and (min-aspect-ratio:1/2){
-  #dialog.dialog-port:has(.foundry){padding-block:24rem}
-  .dialog-port:has(.foundry) :is(.dock-caption,.crew-heading){margin-block:9rem}
-  .dialog-port:has(.foundry) .crew img{width:105rem;height:105rem}
-  .dialog-port:has(.foundry) .facility{min-height:135rem;padding-block:6rem}
-  .dialog-draft:has(.order) .choice{min-height:172rem;padding:11rem}
-  .dialog-draft:has(.order) .choice .description{line-height:1.26}
-  .dialog-draft:has(.order) .guncard img{height:54rem;width:86rem}
-  .dialog-draft:has(.order) .gun-list.four .guncard{min-height:78rem}
-  .dialog-draft .order{padding-block:7rem;row-gap:2rem}
-  .dialog-draft:has(.order) .illustration{width:64rem;height:64rem}
+  #dialog.dialog-port{padding-block:19rem 23rem}
+  .dialog-port .dock-mid,.dialog-port .crew-heading{margin-block:6rem}
+  .dialog-port .shipyard{row-gap:9rem}
+  .dialog-port .crew button{padding-block:9rem}
+  .dialog-port .crew img{width:84rem;height:84rem}
+  .dialog-port .foundry{margin-bottom:10rem}
+  #dialog.dialog-port .facility{min-height:135rem;padding-block:6rem}
   .tiles button{height:89rem}
   #dialog.dialog-book{padding-block:18rem}
 }
+@media(max-aspect-ratio:9/10) and (min-aspect-ratio:1/2) and (max-height:760px){
+  .dialog-port .crew button{display:grid;grid-template-columns:56rem 1fr;grid-template-rows:auto 1fr;padding-block:6rem;column-gap:2rem}
+  .dialog-port .crew img{height:64rem;width:58rem;grid-row:1}
+  .dialog-port .crew span{grid-column:1/3}
+  .dialog-port .crew [aria-pressed=true]:after{top:-10rem;right:1rem}
+}
+@media(aspect-ratio>9/10) and (max-height:580px) and (min-width:560px){
+  #dialog.dialog-port:has(.foundry){width:min(1450rem,97vw);padding-block:12rem 20rem}
+  .dialog-port .foundry{padding-block:4rem;margin-bottom:7rem}
+  #dialog.dialog-port .facility{min-height:86rem;padding-block:4rem;grid-template-columns:64rem auto 1fr;column-gap:6rem}
+  .facility>img{width:62rem;height:62rem;grid-row:1/3}
+  .facility span{grid-row:2;grid-column:2/4}
+  .facility strong{grid-column:3;grid-row:1;justify-self:end;margin-top:0;padding-inline:8rem;min-width:93rem}
+}
 @media(aspect-ratio>9/10) and (max-height:580px){
-  .dialog-port:has(.foundry) .shipyard{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .dialog-port:has(.foundry) .facility{min-height:89rem}
-  .dialog-port:has(.foundry) .crew img{width:85rem;height:75rem}
-  .dialog-port:has(.foundry) .crew button{grid-template-columns:85rem 1fr}
   .tiles button{height:70rem}
   .mix-board,.playlist{margin-block:12rem;gap:8rem}
   .playlist button{padding-block:5rem}
@@ -428,25 +510,19 @@
   .dialog-map .modes{margin-top:12rem}
 }
 
-/* Keep descriptions legible on a phone. The sheet scrolls vertically
-   when all eight cards and a rare loadout cannot fit at this size. */
+/* Keep descriptions legible on a phone. */
 @media (max-aspect-ratio:9/10) and (max-width:599px){
-  .dialog-draft .choice .description{font-size:max(26rem,13px);line-height:1.4}
-  .dialog-draft .choice b{font-size:max(30rem,14px)}
-  .dialog-draft .choice em{font-size:max(20rem,10.5px)}
-  .dialog-draft .choice .ordinal{display:none}
-  .dialog-draft .choice{grid-template-columns:64rem minmax(0,1fr);padding:15rem}
-  .dialog-draft .illustration{width:65rem;height:65rem}
   #dialog .gun-detail,#dialog .gift,.crew span,.banner p,.entry-detail p,
   .entry-detail strong,#dialog .manual p,#dialog .topics .level-tip{font-size:max(25rem,12.5px);line-height:1.42}
   .crew button{padding-inline:11rem}
   #dialog .topics summary{font-size:max(29rem,14px)}
   #dialog .manual b{font-size:max(29rem,14px)}
   .dock-caption{font-size:max(22rem,11.5px)}
-  .draft-section span{font-size:max(22rem,11.5px)}
 }
 @media (aspect-ratio > 9/10) and (max-height:480px){
-  .dialog-draft .choice .description,#dialog .gun-detail,#dialog .gift,.crew span,.banner p{font-size:max(22rem,11.5px)}
-  .dialog-draft .choice .ordinal{display:none}
-  .dialog-draft .choice em{font-size:max(19rem,9px)}
+  #dialog .gun-detail,#dialog .gift,.crew span,.banner p{font-size:max(22rem,11.5px)}
+}
+@media (aspect-ratio>9/10) and (max-height:350px){
+  #dialog.dialog-port>.dock-caption{line-height:1.2;margin-block:4rem}
+  .crew span{line-height:1.32}
 }

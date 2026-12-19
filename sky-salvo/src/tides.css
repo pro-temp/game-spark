@@ -1,0 +1,149 @@
+/* The third chart page and the nine pennants. */
+.route:nth-child(7){background:linear-gradient(90deg,#05738980,#153b51d9),var(--place) center/cover;border-color:#4dfbd5}
+.route:nth-child(8){background:linear-gradient(90deg,#73491a47,#0d214cd6),var(--place) center/cover;border-color:#ffbc4d}
+.route:nth-child(9){background:linear-gradient(90deg,#3019375c,#430c39cb),var(--place) center/cover;border-color:#ff7963}
+.route .stages .dragon-stage:enabled{background:linear-gradient(#c53b30,#75102e);box-shadow:inset 0 2rem #ffed7d,0 3rem #4e1724,0 0 0 2rem #ffb237}
+.stages .dragon-stage b img{width:40rem;height:40rem}
+.map-tabs button{white-space:nowrap;font-size:19rem}
+.banner:nth-child(7):not(.sealed){background:linear-gradient(140deg,#0b9396,#12397f)}
+.banner:nth-child(8):not(.sealed){background:linear-gradient(140deg,#be781c,#2a245d)}
+.banner:nth-child(9):not(.sealed){background:linear-gradient(140deg,#c74132,#501440)}
+
+/* Intent, conditions and remaining lives, available before choosing a card. */
+.tide-order,#intent{background:linear-gradient(106deg,#391e57,#751732 62%,#9e4321);box-shadow:inset 0 0 0 2rem #ffc85a,0 3rem #142144;border-radius:19rem;color:#fff;gap:16rem;text-shadow:var(--pop)}
+.tide-order{width:100%;margin-top:12rem;padding:4rem 22rem;min-height:55rem;font-size:19rem}
+.tide-order span{font-size:1.03em}
+.tide-order img{width:55rem;height:55rem;margin-block:-3rem;filter:drop-shadow(0 3rem 2rem #28134189)}
+.tide-order b{display:flex;gap:12rem;align-items:center;color:#94f4ff}
+.tide-order b small{color:#ffefe4;font-size:.92em}
+.tide-order strong,#intent b{color:#ffda72;white-space:nowrap}
+.tide-order svg{color:#fff1c0}
+.dialog-pause .tide-order{flex-wrap:wrap;padding-block:8rem;gap:7rem 14rem}
+.dialog-pause .tide-order span{width:100%;order:2}
+.tactics-crown{display:flex;align-items:center;justify-content:center;gap:10rem;font-size:20rem;margin:15rem auto;padding:9rem 15rem;background:linear-gradient(110deg,#681639,#32195f);border:2rem solid #ffb641;border-radius:18rem}
+.tactics-crown>img{width:80rem;height:80rem}
+.tactics-crown b{color:#ffe674;white-space:nowrap}
+.tactics-crown small{color:#f8ebff;display:block;margin-top:5rem}
+.lanterns{display:flex;gap:3rem}
+.lanterns img{width:29rem;height:48rem}
+.lanterns img:nth-child(3n+1){margin-left:8rem}
+.lanterns .out{filter:grayscale(1);opacity:.4}
+.dialog-tactics .manual small{display:block;color:#84eee8;font-size:.95em}
+.dialog-tactics .manual strong,.tactic-stats dd{color:#ffe188}
+.tactic-stats{display:grid;gap:5rem;margin:12rem 0 0;font-size:max(19rem,12px)}
+.tactic-stats div{display:flex;align-items:center;justify-content:space-between;gap:8rem;background:#0c1e4396;border-radius:12rem;padding:11rem 19rem}
+.tactic-stats dd{margin:0;text-align:right}
+@media(max-aspect-ratio:9/10){.tactic-stats{font-size:max(26rem,13px)}}
+.dragon .red .shield{color:#fffb99;white-space:nowrap;letter-spacing:0}
+.dragon .red .shield img{width:21rem;height:29rem;margin:0 3rem}
+.dragon .red .rank{background:linear-gradient(#e3382f,#730f34)}
+.dragon .red .hp{--bar:#ff6631;--bar2:#ffe279;--bar3:#e81640}
+.dragon .red .hp strong{letter-spacing:0;right:16rem;font-size:16rem}
+.dragon .red .hp .loss{transition:transform .16s}
+.dragon .red .medal img,.tactics-crown>img,.tide-order img,.stages .dragon-stage b img,.banner:nth-child(9) img{border-radius:50%}
+#intent{position:absolute;bottom:max(calc(env(safe-area-inset-bottom) + 210rem),242rem);left:50%;translate:-50% 0;min-height:50rem;max-width:82vw;padding:6rem 16rem 6rem 10rem;font-size:19rem;gap:12rem;white-space:nowrap;border:3rem solid #25123f}
+#intent img{width:55rem;height:35rem}
+#intent i{width:1.25em;height:1.25em;color:#fff7c0}
+#intent.align [data-icon=info],#intent:not(.align) [data-icon=aim]{display:none}
+#intent.ready{background:linear-gradient(115deg,#06375b,#007566 80%,#0ca890);box-shadow:inset 0 0 0 2rem #7dffdc,0 3rem #142144,0 0 12rem #5fffe267}
+.abyss #forecast[data-route=gold]{color:#49301d;background:linear-gradient(#fff698,#ffbd33);border-color:#fff8ce}
+#hud.abyss:not(.busy):has(#intent:not([hidden])) #tip{bottom:max(calc(env(safe-area-inset-bottom) + 271rem),303rem);font-size:18rem}
+#salvo-stage.omen{color:#fff7cc;background:linear-gradient(90deg,transparent,#321026e0 13%,#882029dc 63%,#511439de 87%,transparent)}
+#salvo-stage.omen.unsealed{color:#ffff97;background:linear-gradient(90deg,transparent,#00566aee 13%,#007061ea 82%,transparent);font-size:22rem}
+
+/* Let players skip the reveal. No aiming or defense time elapses here. */
+#reveal{position:absolute;inset:0;background:linear-gradient(#0b062272,transparent 23%,transparent 72%,#0b0622a8)}
+#reveal>div{position:absolute;bottom:21%;left:50%;translate:-50% 0;display:flex;align-items:center;flex-direction:column;padding:16rem 48rem;min-width:399rem;background:linear-gradient(90deg,transparent,#170a309c 18%,#321128b8 49%,#170a309c 82%,transparent);text-shadow:0 4rem #240f29}
+#reveal strong{font-size:20rem;letter-spacing:4rem;color:#ffed99;white-space:nowrap}
+#reveal small{font-size:20rem;color:#ffeed6;margin-top:17rem;text-shadow:var(--pop);white-space:nowrap}
+#reveal small:empty{display:none}
+#reveal b{font-size:43rem;letter-spacing:6rem;line-height:1.43;white-space:nowrap;color:#fffdfa;paint-order:stroke fill;-webkit-text-stroke:8rem #311031;text-shadow:0 7rem #9b291d,0 11rem 20rem #520624}
+#reveal b:after{content:"";display:block;height:4rem;margin:5rem -22rem 0;background:linear-gradient(90deg,transparent,#ffc34e 20%,#fff7aa,#ffc34e 80%,transparent)}
+#reveal.ceremony>div{left:28%;bottom:31%;padding:29rem 88rem;background:linear-gradient(90deg,transparent,#170a30c9 14%,#391024ed 49%,#170a30c9 86%,transparent)}
+#reveal.ceremony b{font-size:78rem;letter-spacing:7rem;color:#fff2ba;-webkit-text-stroke:12rem #311031}
+#reveal.ceremony strong{font-size:26rem;letter-spacing:9rem}
+#reveal button{position:absolute;bottom:7%;right:5%;padding:12rem 33rem;border-radius:27rem;color:#fff2bc;background:#15203be8;border:3rem solid #ffda62;box-shadow:0 3rem #1b143d;font-size:22rem}
+.abyss:has(#reveal:not([hidden])) #scout{visibility:hidden}
+.abyss:has(#reveal.ceremony:not([hidden])) :is(#stage,#speed,#left,#right){visibility:hidden}
+.abyss:has(#reveal.ceremony:not([hidden])) .toolbar{transform:none;top:6rem;left:auto;right:max(37rem,env(safe-area-inset-right))}
+.dialog-result:has(.final-title) .unlocked-flag img{border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+  :root:not(.still) #reveal.ceremony>div{animation:sea-king .48s .19s cubic-bezier(.14,.65,.22,1) backwards}
+  :root:not(.still) #reveal:not(.ceremony)>div{animation:open .17s ease-out}
+  :root:not(.still) #intent.ready img{animation:eye-glint 1.27s ease-in-out infinite}
+}
+@keyframes sea-king{from{transform:translateX(-86rem);opacity:0}to{transform:none;opacity:1}}
+@keyframes eye-glint{50%{filter:drop-shadow(0 0 7rem #fffb7b);transform:scale(1.12)}}
+
+/* Campaign epilogue and passage to the saved expedition. */
+#dialog.dialog-result:has(.final-title){width:min(801rem,96vw);padding:18rem 33rem 24rem}
+.final-title{background-size:cover;background-position:center;position:relative;min-height:152rem;margin-inline:-17rem;border-radius:22rem 22rem 9rem 9rem;display:flex;flex-direction:column;justify-content:center;padding-left:20%;box-shadow:inset 0 -44rem 22rem -11rem #16295a}
+.final-title>img{position:absolute;height:151rem;width:176rem;left:7%;bottom:0;filter:drop-shadow(1rem 4rem 3rem #1c092a)}
+#dialog .final-title h1{color:#ffe690;font-size:49rem;letter-spacing:8rem}
+.dialog-result .final-title .stars{font-size:43rem;margin:14rem auto 0}
+#dialog .final-title+.kicker{font-size:20rem;color:#e3dfff;margin:9rem auto}
+.dialog-result:has(.final-title) .summary{margin-block:10rem;padding:12rem 0}
+.dialog-result:has(.final-title) .damage-row{margin-top:4rem}
+.beyond{font-size:20rem;border-radius:16rem;background:linear-gradient(120deg,#43266f,#273176);border:2rem solid #9c89eb;margin:15rem auto 0;padding:12rem 9rem}
+.beyond b{color:#fff3b4}
+.beyond strong{color:#f8d87e;display:block}
+#dialog .beyond p{color:#dbebff;font-size:.91em;line-height:1.52;margin-top:6rem;font-weight:600}
+@media(max-aspect-ratio:9/10){
+  .map-tabs button{font-size:22rem}
+  .tide-order{padding:10rem 9rem;gap:7rem 14rem;flex-wrap:wrap;border-radius:16rem;font-size:23rem}
+  .tide-order img{height:47rem;width:47rem}
+  .tide-order span{order:2;width:100%}
+  .tide-order b{gap:8rem}
+  .tide-order svg{width:28rem;height:28rem}
+  .tactics-crown{font-size:25rem;flex-wrap:wrap}
+  .tactics-crown>img{width:89rem;height:89rem}
+  .lanterns img{width:34rem;height:52rem}
+  .dragon .red .shield{font-size:19rem}
+  .dragon .red .bar-title b{font-size:23rem}
+  .dragon .red .hp strong{font-size:19rem}
+  #intent{bottom:max(480rem,calc(env(safe-area-inset-bottom) + 463rem));font-size:24rem;padding:12rem 20rem;min-height:67rem;max-width:96vw;gap:12rem}
+  #hud.abyss:not(.busy):has(#intent:not([hidden])) #tip{bottom:max(567rem,calc(env(safe-area-inset-bottom) + 548rem));font-size:23rem}
+  #salvo-stage.omen.unsealed{font-size:27rem}
+  #reveal>div,#reveal.ceremony>div{left:50%;bottom:13%;padding:15rem 34rem;min-width:560rem}
+  #reveal.ceremony b{font-size:65rem}
+  #reveal b{font-size:48rem}
+  #reveal strong{font-size:26rem}
+  #reveal small{font-size:23rem}
+  #reveal button{font-size:28rem;bottom:5%;right:50%;translate:50% 0;padding:15rem 50rem;border-radius:36rem}
+  #dialog .final-title+.kicker{font-size:26rem}
+  .final-title{min-height:203rem}
+  .final-title>img{height:187rem;left:4%}
+  #dialog .final-title h1{font-size:58rem}
+  .dialog-result .final-title .stars{font-size:56rem}
+  .beyond{font-size:max(24rem,13px);margin-top:21rem;padding:19rem}
+}
+@media(max-aspect-ratio:9/10) and (max-height:745px){
+  .tide-order{gap:5rem 11rem;padding:7rem}
+}
+@media(min-aspect-ratio:9/10) and (max-height:540px){
+  #intent{bottom:257rem;font-size:max(21rem,10px)}
+  #hud.abyss:not(.busy):has(#intent:not([hidden])) #tip{bottom:max(323rem,calc(env(safe-area-inset-bottom) + 306rem))}
+  .tide-order{font-size:22rem;margin-top:7rem;padding:4rem;min-height:44rem}
+  .tide-order img{width:46rem;height:46rem}
+  .final-title{min-height:126rem}
+  .final-title>img{height:124rem}
+  #dialog.dialog-result:has(.final-title){width:min(982rem,96vw)}
+  #reveal button{font-size:27rem}
+  .map-tabs button{font-size:23rem}
+}
+@media(min-aspect-ratio:9/10){
+  #dialog.dialog-tactics{width:min(813rem,96vw);padding:21rem 33rem 26rem}
+  .tactic-stats{grid-template-columns:1fr 1fr;gap:7rem}
+  .tactic-stats div{font-size:max(17rem,11px);padding:10rem;justify-content:center;gap:12rem}
+  .tactic-stats div:last-child:nth-child(odd){grid-column:1/-1}
+  .dialog-tactics .manual:has(>div+div){display:grid;grid-template-columns:1.4fr 1fr}
+  .dialog-tactics .manual p{line-height:1.38}
+}
+@media(min-aspect-ratio:9/10) and (max-height:540px){
+  #dialog.dialog-tactics{width:min(1020rem,96vw)}
+}
+@media(max-aspect-ratio:9/10){
+  #hud:is(.abyss,.treasure) #forecast{padding-inline:6rem;font-size:22rem;gap:3rem}
+  #hud:is(.abyss,.treasure) #forecast b{font-size:25rem}
+  #hud:is(.abyss,.treasure) #forecast svg{display:none}
+}

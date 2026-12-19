@@ -118,6 +118,7 @@ export class Effects {
     this.recoil=[0,0]
     this.blink=[0,0]
     this.tremor=0
+    this.shock=null
     this.nextBurst=0
     this.nextSmoke=0
     this.nextSpark=0
@@ -161,7 +162,7 @@ export class Effects {
     if(!this.pending)return
     const {x,y,shield,heavy}=this.pending
     const delta=this.damage-this.shownDamage
-    if(delta>0)this.message(x,y,'−'+this.battle.amount(delta),shield?'#98ffff':'#fff0a4',heavy?39:28)
+    if(delta>0)this.message(x,y,'−'+this.battle.damageDigits(delta),shield?'#98ffff':'#fff0a4',heavy?39:28)
     this.pending=null
     this.shownDamage=this.damage
   }
@@ -169,12 +170,50 @@ export class Effects {
     const {side}=game
     this.show.event(game,type,p,detail)
     switch(type) {
+      case 'over':
+        this.shock={x:p.x,y:p.y,t:0}
+        this.slow=Math.max(this.slow,.105)
+        this.tremor=Math.max(this.tremor,9)
+        this.bitsAt(p.x,p.y,72,561,['#ff984a','#fff975','#fff','#fc5311'])
+        this.burst(p.x,p.y,149,'fire')
+        break
+      case 'dispel':
+        this.burst(p.x,p.y,152,'star')
+        this.bitsAt(p.x,p.y,58,414,['#32edff','#baffff','#edfff2','#ffe09b'])
+        this.slow=.071
+        this.tremor=6
+        break
+      case 'extinguish':
+        this.scatterCoins(p,12)
+        this.bitsAt(p.x,p.y,72,509,['#ff7317','#ffe841','#fff7cd','#f32c50'],true)
+        this.burst(p.x,p.y,135,'fire')
+        this.tremor=9
+        break
+      case 'spell':
+        this.message(p.x,p.y-132,'−'+game.damageDigits(detail),'#ffdf78',43)
+        this.burst(p.x,p.y,178,'star')
+        this.bitsAt(p.x,p.y,81,505,['#fff','#ffecc1','#fb602e','#f43477'])
+        this.blink[0]=1
+        this.slow=.095
+        this.tremor=11
+        // Spell damage has its own readout. The next pellet starts fresh.
+        this.flush()
+        this.shownDamage=game.salvo.stats.damage
+        this.damage=this.shownDamage
+        break
       case 'weak':
         this.message(p.x-88,p.y-147,combat.weak,'#ffdf55',40)
         this.burst(p.x,p.y,134,'star')
         this.bitsAt(p.x,p.y,51,430,['#ffc028','#ffe4a2','#ff718f','#fff'],true)
         this.slow=.095
         this.tremor=8
+        break
+      case 'unlock':
+        this.scatterCoins(p,22)
+        this.burst(p.x,p.y,118,'star')
+        this.bitsAt(p.x,p.y,55,424,['#ffffe8','#ffb22b','#ffef3d','#ff7610'],true)
+        this.tremor=7
+        this.slow=.086
         break
       case 'treasure':
         this.scatterCoins(p,6)
@@ -207,7 +246,7 @@ export class Effects {
         this.message(p.x,p.y-65,detail,'#ffc6f1',28)
         break
       case 'bonus':
-        if(detail>=100)this.message(p.x,p.y-115,combat.bonus(game.amount(Math.floor(detail))),'#ffc68b',25)
+        if(detail>=100)this.message(p.x,p.y-115,combat.bonus(game.damageDigits(Math.floor(detail))),'#ffc68b',25)
         break
       case 'crack':
         this.tremor=7.5
@@ -224,7 +263,7 @@ export class Effects {
         this.flush()
         const amount=game.salvo.stats.damage-this.shownDamage
         if(amount>0){
-          const damage=game.amount(amount)
+          const damage=game.damageDigits(amount)
           const title=type==='thunderHit'?combat.thunder(damage):type==='pawHit'?combat.paw(damage):'−'+damage
           this.message(p.x-18*game.dir,p.y-90,title,type==='breaker'?'#85faff':'#ffe164',43)
         }
@@ -313,6 +352,10 @@ export class Effects {
         break
       case 'phase':
         if(p!=='flight')this.flush()
+        if(p==='tide'){
+          this.tremor=game.tide.changed?10:6
+          this.bitsAt(game.level.tide.x,SEA,48,502,['#a4fff9','#fff','#99678f'],true)
+        }
         if (p==='flight'&&game.salvo.launched===0) {
           this.battle=game
           this.gates=game.gates.map(()=>0)
@@ -339,6 +382,7 @@ export class Effects {
 
   step(dt) {
     this.t+=dt
+    if(this.shock&&(this.shock.t+=dt)>.53)this.shock=null
     this.show.step(dt)
     this.slow=decay(this.slow,dt)
     this.nextBurst=decay(this.nextBurst,dt)
@@ -476,6 +520,19 @@ export class Effects {
   }
 
   drawFront(c,motion,left,right) {
+    if(motion&&this.shock){
+      const {x,y,t}=this.shock
+      const f=t/.53,r=35+Math.sqrt(f)*203
+      c.save()
+      c.globalAlpha=(1-f)**2
+      oval(c,x,y,r,r*.9,null,'#fff9a8',13)
+      oval(c,x,y,r+19,r*.9+17,null,'#ffae32',4)
+      for(let i=0;i<16;i++){
+        const a=TAU*i/16+.21,d=r*(1.02+.17*(i%3))
+        star(c,x+Math.cos(a)*d,y+Math.sin(a)*d,16+6*(i%3),4,'#fff9c1',a+f,.27,'#ff9905',3)
+      }
+      c.restore()
+    }
     for (const p of this.flashes) {
       const f=p.t/p.life
       const s=p.r*(Math.min(1,.28+f*4))*(1-f*.13)

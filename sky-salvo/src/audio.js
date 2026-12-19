@@ -1,15 +1,12 @@
 import { errors } from './copy.js'
 import { clips, tracks } from 'virtual:audio'
+import { bytes } from './embedded.js'
 
 // Playback gain relative to the quietest master. The three loops measure
 // -17.1, -9.9 and -12.8 LUFS before mixing.
 const levels={voyage:1,hope:.44,pursuit:.61}
 const playlist=['','voyage','hope','pursuit']
-const decode=(ctx,data)=>{
-  const raw=atob(data),bytes=new Uint8Array(raw.length)
-  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
-  return ctx.decodeAudioData(bytes.buffer)
-}
+const decode=(ctx,data)=>ctx.decodeAudioData(bytes(data).buffer)
 
 export class Sound {
   constructor(log) {
@@ -51,9 +48,11 @@ export class Sound {
 
   wake() {
     if(!this.ctx||document.hidden)return
+    const intro=!this.engaged&&this.game&&this.game.phase==='arrival'
     this.engaged=true
     if(this.ctx.state==='suspended')this.ctx.resume()
     this.score()
+    if(intro)this.play('arrival')
   }
 
   mix() {
@@ -192,6 +191,50 @@ export class Sound {
       case 'listen-impact':
         wait(.55);this.explosion(3,false,true)
         break
+      case 'over':
+        this.duck()
+        this.clip('thud',.47,.76,.04)
+        this.clip('cash',.34,1.25,.15)
+        this.clip('chime',.27,1.12,.28)
+        break
+      case 'unlock':
+        this.clip('bell',.27,1.13)
+        this.clip('coin',.26,1.08,.075)
+        this.clip('cash',.24,1.2,.19)
+        break
+      case 'listen-roar':
+      case 'arrival':
+        wait(1.45)
+        this.duck()
+        play('rumble',.28,.68,0,0,1.82)
+        play('splash',.37,.66,.2)
+        play('roar',.54,.91,.36,1.68,1.74)
+        play('bass',.26,.75,.54)
+        play('chime',.16,.75,1.1)
+        break
+      case 'listen-bolt':
+        wait(1.25)
+        this.duck()
+        play('clap',.76,.96,0,.19,2.25)
+        play('crack',.29,.92,.03)
+        break
+      case 'dispel':
+        play('glass',.44,.82)
+        play('pair',.28,1.2,.08)
+        break
+      case 'extinguish':
+        play('thud',.44,.78)
+        play('bell',.34,.84+.036*detail,.078)
+        break
+      case 'spell':{
+        this.duck()
+        const spell=this.game.tide.spell
+        if(spell==='bolt')play('clap',.76,.96,0,.19,2.25)
+        else play('detonate',.48,.74)
+        play('bass',.24,.9,.06)
+        play(spell==='swell'?'splash':spell==='stone'?'rubble':'crack',.44,.8,.09)
+        break
+      }
       case 'whale': play('warp',.37,.72);play('splash',.19,.54);break
       case 'breaker':
         play('boom',.69,.78);play('crash',.62,.74,.08);play('splash',.28,.65,.23)
@@ -204,7 +247,10 @@ export class Sound {
       case 'paw':play('whoosh',.28,.74);break
       case 'pawHit':play('thud',.52,.78);play('cash',.19,1.12,.08);break
       case 'awaken':play('chime',.38);play('rise',.25,1,.16);break
-      case 'thunderHit':play('crack',.54);play('boom',.58,.77);play('glass',.3,.72,.09);break
+      case 'thunderHit':
+        play('clap',.62,1.08,.02,.19,1.72)
+        play('crack',.38);play('boom',.4,.77);play('glass',.2,.72,.09)
+        break
       case 'breach':wait(.34);play('splash',.29,.63);break
       case 'lightning': wait(.18);play('crack',.34,1.31);play('stone',.22,1.22);break
       case 'bridge':case 'crown': play('chime',.42);break
@@ -255,12 +301,26 @@ export class Sound {
       case 'perk': play('pair',.21,1.04);break
       case 'phase':
         if(value==='draft')play('beads',.4)
+        if(value==='tide'){
+          play('rubble',.39,.76)
+          play('splash',.29,.8,.17)
+          if(this.game.tide.changed){
+            play('roar',.42,.95,.24,0,1.65)
+            play('rise',.3,.72,.51)
+          }
+        }
+        if(value==='cpu'&&this.game.tide&&this.game.tide.spell&&!this.game.tide.broken)play('warp',.34,.72)
         if(value==='collapse'){
           this.duck()
           this.clip('detonate',.52,.81,.065,0,2.23)
           this.clip('bass',.27,1.08,.11,0,1.4)
           this.clip('rubble',.48,.74,.28)
           this.clip('crack',.32,.69,.35)
+          if(this.game.level.dragon&&!this.game.side){
+            play('glass',.32,.58,.8)
+            play('splash',.57,.69,1.34)
+            play('chime',.27,.91,1.83)
+          }
         }
         break
       case 'win':play('rise',.32);play('mew',.38,1,.61);break
@@ -273,8 +333,15 @@ export class Sound {
         if(detail){play('rise',.24,1.15,.04);play('mew',.3,1.1,.41)}
         break
       case 'upgrade':play('perk',.23);play('cash',.28,1,.08);break
-      case 'charge':play('swirl',.37);play('mew',.3,1.15,.12);break
-      case 'perfect':play('cash',.32);play('pair',.22,1.18);break
+      case 'charge':
+        play('swirl',.31,[1.19,.83,1.05][value])
+        play(['chime','splash','crack'][value],.26,[1.24,1.15,.78][value],.03)
+        play('mew',.34,[1.19,1.04,.91][value],.13)
+        break
+      case 'perfect':
+        play('cash',.32);play('pair',.22,1.18)
+        if(this.game.computer)play('glass',.21,1.26,.08)
+        break
       case 'assist':play('wood',.22,1.2);break
     }
   }
