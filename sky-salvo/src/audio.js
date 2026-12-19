@@ -1,3 +1,4 @@
+import { errors } from './copy.js'
 import { clips, tracks } from 'virtual:audio'
 
 // Playback gain relative to the quietest master. The three loops measure
@@ -44,7 +45,7 @@ export class Sound {
     this.mix()
     for(const [id,data] of Object.entries(clips)){
       decode(ctx,data).then(buffer=>{this.bank[id]=buffer})
-        .catch(error=>console.warn('音效解码失败',id,error))
+        .catch(error=>console.warn(errors.decode,id,error))
     }
   }
 
@@ -98,7 +99,7 @@ export class Sound {
       source.start(t,start)
       this.song={source,gain}
     }catch(error){
-      console.warn('配乐载入失败',name,error)
+      console.warn(errors.music,name,error)
     }
   }
 

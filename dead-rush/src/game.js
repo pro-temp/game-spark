@@ -1,5 +1,6 @@
+import { battleText, statueText } from './copy.js'
 import { expedition, campaignOffer, decide, fireSupport, chooseChapter, rollDeity, campaignLength, activeQuest } from './campaign.js'
-import { advanceField, animateField, fieldRoute, crossNodes, openingPack, fieldChapter } from './battlefield.js'
+import { advanceField, animateField, fieldRoute, fieldHorde, crossNodes, openingPack, fieldChapter } from './battlefield.js'
 import { advanceUnit, unitDamage, unitFall, blocksArmor } from './horde.js'
 import { startEncounter, advanceEncounter, primeReactor, recoilHit } from './encounters.js'
 import { Flow } from './flow.js'
@@ -224,7 +225,7 @@ export class Game {
       this.supplyHealth=podHealth[w]
       this.eliteChance=0
       this.bossWave=r.final||r.leg%3===0
-      this.horde=[this.route.desc[0],this.bossWave?'boss':'wave']
+      this.horde=fieldHorde(this)
       this.picks=campaignOffer(this)
       if(r.final)this.charge=Math.max(50,this.charge)
     }else{
@@ -274,7 +275,7 @@ export class Game {
       if (link) {
         this.fx.banner(link.name,link.effect,'#68fff1')
         this.fx.sound('ascend')
-      } else if (!this.gauntlet) this.fx.banner(this.route.sector.name,this.horde[0])
+      } else if (!this.gauntlet) this.fx.banner(this.route.sector.name,this.horde[0],undefined,'wave')
     }
     if (this.gauntlet) return
     if(r&&r.final){
@@ -387,7 +388,7 @@ export class Game {
     }
     this.fx.sound(complete?'ascend':'streak')
     this.fx.pickups.push({x:m.x,s:Math.min(m.s,10),t:1.13,color:'#ffdc57',
-      title:complete?(this.run&&this.wave>=19?'悬赏完成 · 充能 +30':'悬赏完成 · 换牌 +1'):'追猎者击破 '+road.claimed+' / '+road.hunts.length})
+      title:complete?(this.run&&this.wave>=19?battleText.charge:battleText.redraw):battleText.bounty(road.claimed,road.hunts.length)})
   }
   sidestep() {
     this.dodges++
@@ -398,7 +399,7 @@ export class Game {
     this.score+=750
     this.fx.ring(this.hero.x,.4,3.8,0x4effeb)
     this.fx.sound('evade')
-    this.fx.pickups.push({x:this.hero.x,s:3.4,t:1.13,title:'精准闪避 · 反击',color:'#61ffe7'})
+    this.fx.pickups.push({x:this.hero.x,s:3.4,t:1.13,title:battleText.dodge,color:'#61ffe7'})
   }
   spawnBoss(rank=this.bossRank) {
     if(this.run){startEncounter(this);return}
@@ -412,7 +413,7 @@ export class Game {
       this.bunch=0
     }
     this.targets.push(this.boss)
-    this.fx.banner('首领出现',this.boss.name,'#ff7253')
+    this.fx.banner(battleText.boss,this.boss.name,'#ff7253')
     this.fx.sound('roar')
     this.fx.shake(1)
   }
@@ -437,7 +438,7 @@ export class Game {
     if (!b.enraged && b.hp < b.max * .46) {
       b.enraged=true
       this.fx.sound('roar')
-      this.fx.banner('狂怒阶段','避开红色区域','#ff7253')
+      this.fx.banner(battleText.rage,battleText.avoid,'#ff7253')
     }
     if (b.follow) {
       b.follow.wait-=dt
@@ -612,7 +613,7 @@ export class Game {
     if(this.run&&this.run.final&&this.run.aid==='aid'&&h.hp<35){
       this.run.aid=null
       h.hp+=25
-      this.fx.banner('终战支援','急救 · 生命 +25','#70ffd6')
+      this.fx.banner(battleText.support,battleText.aid,'#70ffd6')
     }
     h.immune=this.wave<=3 ? 1.35 : 1
     h.flash=.45
@@ -622,7 +623,7 @@ export class Game {
       h.immune=1.5
       h.flash=0
       this.skillLeft=STEP
-      this.fx.banner('逆时续命','回到开大时的生命','#ffda78')
+      this.fx.banner(battleText.rewind,battleText.restore,'#ffda78')
       return
     }
     if(!h.hp && this.operator==='phoenix' && !this.reviveUsed) {
@@ -642,7 +643,7 @@ export class Game {
       h.flash=0
       this.fx.ring(h.x,0,6,0x60ffbd,.65)
       this.fx.sound('ascend')
-      this.fx.banner('复活核心触发','生命回满 · 无敌 3 秒','#60ffbd')
+      this.fx.banner(battleText.rebirth,battleText.revived,'#60ffbd')
       return
     }
     this.fx.hurt(amount)
@@ -714,7 +715,7 @@ export class Game {
         this.charge=100
         this.fx.sound('ready')
         this.fx.ring(this.hero.x,0,4,0xee96ff)
-        this.fx.banner('充能电池','大招已重新充满','#ee96ff')
+        this.fx.banner(statueText.cell.name,battleText.charged,'#ee96ff')
       }
       if (this.operator==='frost') {
         this.fx.shatter(this.hero.x)
@@ -752,7 +753,7 @@ export class Game {
     let title = perks[t].title
     if (t==='amp' || t==='haste') {
       this[t]=6
-      title=t==='amp'?'威力 +50%':'射速 +25%'
+      title=t==='amp'?battleText.power:battleText.rate
     } else if (t==='battery') {
       this.charge=Math.min(100,this.charge+50)
       if (this.charge===100) this.fx.sound('ready')
@@ -760,10 +761,10 @@ export class Game {
       const delta = Math.min(30,100-this.hero.hp)
       if (delta) {
         this.hero.hp += delta
-        title = '回血 +'+delta
+        title = battleText.heal(delta)
       } else {
         this.hero.immune = Math.max(this.hero.immune,3)
-        title='护盾 3 秒'
+        title=battleText.immune
       }
     } else this.level[t]++
     if (this.build.has('clock')) this.hero.immune=Math.max(1,this.hero.immune)

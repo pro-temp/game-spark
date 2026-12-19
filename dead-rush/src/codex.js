@@ -1,3 +1,4 @@
+import { page, common, numberText, codexText, godGuideText, flowGuideText, escapeHTML as esc } from './copy.js'
 import { chapters, rivals, gods } from './atlas.js'
 import { arts } from './arts.js'
 import { schools, families } from './schools.js'
@@ -10,10 +11,10 @@ import { icon } from './icons.js'
 import { sceneArt, enemyArt, deityArt, flowArt, flowInk, pad } from './ui-art.js'
 
 const tabs=[
-  ['enemy','敌情','aim'],['final','终战','skull'],['god','古神','crown'],
-  ['flow','流派','thunder'],['pair','双卡','swap'],['quest','专精','trophy']
+  ['enemy',codexText.enemy,'aim'],['final',common.finale,'skull'],['god',codexText.god,'crown'],
+  ['flow',codexText.flow,'thunder'],['pair',codexText.pair,'swap'],['quest',codexText.quest,'trophy']
 ]
-const familyGroups=[...families,['隐藏路线',...Object.keys(schools).filter(k=>!schools[k].branches.length)]]
+const familyGroups=[...families,[codexText.hidden,...Object.keys(schools).filter(k=>schools[k].hidden)]]
 const allSchools=familyGroups.flatMap(g=>g.slice(1))
 const state={
   tab:'enemy', arena:0, units:[7,7,7,7], rival:0, god:0,
@@ -22,58 +23,57 @@ const state={
 const root=()=>document.getElementById('codex')
 const text=k=>cards[k][0]
 const countDone=(list,got)=>list.filter(k=>got.includes(k)).length
-const title=(head,content)=>'<section class="infoBlock"><h3>'+head+'</h3><p>'+content+'</p></section>'
-const mark=(yes,a,b)=>'<span class="intelMark'+(yes?' found':'')+'">'+(yes?icon('trophy'):'')+(yes?a:b)+'</span>'
-const button=(prop,value,name,active)=>'<button data-'+prop+'="'+value+'" aria-pressed="'+active+'">'+name+'</button>'
-const number=n=>n.toLocaleString('en-US')
+const title=(head,content)=>'<section class="infoBlock"><h3>'+esc(head)+'</h3><p>'+esc(content)+'</p></section>'
+const mark=(yes,a,b)=>'<span class="intelMark'+(yes?' found':'')+'">'+(yes?icon('trophy'):'')+esc(yes?a:b)+'</span>'
+const button=(prop,value,name,active,glyph)=>'<button data-'+prop+'="'+value+'" aria-pressed="'+active+'">'+(glyph?icon(glyph):'')+esc(name)+'</button>'
 const progress=(n,total)=>'<span class="intelNum">'+n+'<small> / '+total+'</small></span>'
-const action=(key,ico,label)=>'<button data-action="'+key+'">'+icon(ico)+label+'</button>'
+const action=(key,ico,label)=>'<button data-action="'+key+'">'+icon(ico)+esc(label)+'</button>'
 const trial=label=>action('try','play',label)
-const sound=()=>action('sound','sound','试听登场音')
+const sound=()=>action('sound','sound',codexText.listen)
 let prefs,callbacks,lab,origin
 
 function unitButton(i,name,sprite,selected,seen){
   return '<button data-unit="'+i+'" aria-pressed="'+selected+'">'+sprite+
-    '<span>'+name+'</span>'+(seen?'<i title="已遭遇"></i>':'')+'</button>'
+    '<span>'+esc(name)+'</span>'+(seen?'<i title="'+esc(codexText.seen)+'"></i>':'')+'</button>'
 }
 function enemyGuide(final){
   const a=final?4:state.arena
   const i=final?state.rival:state.units[a]
   const chapter=chapters[a],entries=final?rivals:chapter.units
   const unit=entries[i],elite=!final&&i===6,boss=!final&&i===7
-  const kind=final?'终极首领':boss?'章末首领':elite?'精英':'感染者'
-  const group=final?'零点天井':chapter.name
+  const kind=final?common.ultimate:boss?common.guardian:elite?codexText.elite:codexText.infected
+  const group=final?common.well:chapter.name
   const ids=entries.map(u=>u.id)
   const filters=final?'':chapters.map((ch,j)=>button('arena',j,ch.name,a===j)).join('')
   const roster=entries.map((u,j)=>unitButton(j,u.name,enemyArt(a,j),j===i,prefs.sightings.includes(u.id))).join('')
   let info=''
   if(final){
-    info=title(unit.mechanic,unit.strategy)+phases(unit.phases)+title('战前信物',unit.clue)+
-      title('登场',unit.show)+title('声音线索',unit.sound)+title('应对',unit.fair)
+    info=title(unit.mechanic,unit.strategy)+phases(unit.phases)+title(codexText.clue,unit.clue)+
+      title(codexText.entrance,unit.show)+title(codexText.sound,unit.sound)+title(codexText.counter,unit.fair)
   }else{
     info=title(unit.move,unit.tip)
     if(elite)info+=title(chapter.elite[0],chapter.elite.slice(1).join(''))
-    if(boss)info+=phases(chapter.phases)+title('破招要领',chapter.beat)+title('登场',chapter.boss.join(''))
-    if(!elite&&!boss)info+='<div class="unitStats"><span>相对生命 <b>×'+unit.hp+'</b></span>'+
-      '<span>冲到防线 <b>约 '+unit.seconds+' 秒</b></span></div>'
-    info+=title('场地信号',chapter.cue)+title('利用地形',chapter.relief)
+    if(boss)info+=phases(chapter.phases)+title(codexText.strategy,chapter.beat)+title(codexText.entrance,chapter.boss.join(''))
+    if(!elite&&!boss)info+='<div class="unitStats"><span>'+esc(codexText.hp)+' <b>×'+unit.hp+'</b></span>'+
+      '<span>'+esc(codexText.reach)+' <b>'+esc(codexText.seconds(unit.seconds))+'</b></span></div>'
+    info+=title(codexText.signal,chapter.cue)+title(codexText.help,chapter.relief)
   }
-  const subtitle=final?unit.title:'第 '+(a*6+unit.from)+' 波首次登场'
+  const subtitle=final?unit.title:codexText.debut(a*6+unit.from)
   return {
     arena:a,ink:final?unit.accent:chapter.palette,art:enemyArt(a,i),
-    group,serial:(final?'F':'0'+(a+1))+' / '+pad(i+1),
+    group,serial:(final?codexText.finalCode:'0'+(a+1))+' / '+pad(i+1),
     kind,heading:unit.name,subtitle,filters,roster,
-    read:info,stamp:mark(prefs.sightings.includes(unit.id),'已遭遇','未遭遇'),
-    indexTitle:group+' '+progress(countDone(ids,prefs.sightings),entries.length),
-    controls:(boss||final?sound():'')+trial(final||boss||elite?'挑战试射':'试射此敌')
+    read:info,stamp:mark(prefs.sightings.includes(unit.id),codexText.seen,codexText.unseen),
+    indexTitle:esc(group)+' '+progress(countDone(ids,prefs.sightings),entries.length),
+    controls:(boss||final?sound():'')+trial(final||boss||elite?codexText.challenge:codexText.enemyTrial)
   }
 }
 
 function phases(rows){
   return '<div class="intelPhases">'+rows.map((row,i)=>{
     const [name,tip]=row.slice(-2)
-    const practice='<button data-phase="'+i+'" aria-label="从第 '+(i+1)+' 阶段开始试射">'+icon('play')+'练习</button>'
-    return '<div><b>'+pad(i+1)+'</b><div>'+practice+'<h3>'+name+(row.length===3?'<small>'+row[0]+'</small>':'')+'</h3><p>'+tip+'</p></div></div>'
+    const practice='<button data-phase="'+i+'" aria-label="'+esc(codexText.phase(i+1))+'">'+icon('play')+esc(codexText.practice)+'</button>'
+    return '<div><b>'+pad(i+1)+'</b><div>'+practice+'<h3>'+esc(name)+(row.length===3?'<small>'+esc(row[0])+'</small>':'')+'</h3><p>'+esc(tip)+'</p></div></div>'
   }).join('')+'</div>'
 }
 
@@ -82,17 +82,17 @@ function godGuide(){
   const seen=prefs.sightings.includes(entry.id)
   const broken=prefs.sightings.includes('broken/'+entry.id)
   const roster=gods.map((v,i)=>unitButton(i,v.name,deityArt(i),i===index,prefs.sightings.includes(v.id))).join('')
-  const quotas=sealQuotas.map((n,j)=>'<div>第 '+(j+1)+' 章<b>'+number(n)+'</b></div>').join('')
+  const quotas=sealQuotas.map((n,j)=>'<div>'+esc(godGuideText.chapter(j+1))+'<b>'+numberText(n)+'</b></div>').join('')
   return {
-    arena:4,ink:entry.ink,art:deityArt(index),serial:'G / '+pad(index+1),group:'古神档案',
-    kind:'古神像',heading:entry.name,subtitle:entry.legend,roster,filters:'',
-    stamp:mark(seen,broken?'已破封':'已遇见','未遇见'),
-    indexTitle:'六尊古神像 '+progress(countDone(gods.map(g=>g.id),prefs.sightings),6),
-    read:title(entry.move,entry.action)+title('后续效果',entry.follow)+title('对首领',entry.boss)+title('用法提示',entry.tactic)+
-      '<section class="infoBlock"><h3>打破封印</h3><p>前四章第 2 波各有 1.5% 概率遇见（每局最多 1 尊）。三路火力共享计数且跨章保留，所需命中次数随出现章节递减：</p>'+
-      '<div class="godQuotas">'+quotas+'</div><p>每打满 1/3 封印，全局伤害加成依次升至 10%、25%、50%。完全破封后可释放 3 次神力（冷却 10 秒，突围模式最后 1 次留给终战）。</p></section>'+
+    arena:4,ink:entry.ink,art:deityArt(index),serial:codexText.godCode+' / '+pad(index+1),group:godGuideText.archive,
+    kind:godGuideText.statue,heading:entry.name,subtitle:entry.legend,roster,filters:'',
+    stamp:mark(seen,broken?godGuideText.broken:godGuideText.seen,godGuideText.unseen),
+    indexTitle:esc(godGuideText.list)+' '+progress(countDone(gods.map(g=>g.id),prefs.sightings),6),
+    read:title(entry.move,entry.action)+title(godGuideText.next,entry.follow)+title(godGuideText.boss,entry.boss)+title(godGuideText.tip,entry.tactic)+
+      '<section class="infoBlock"><h3>'+esc(godGuideText.breakSeal)+'</h3><p>'+esc(godGuideText.rule)+'</p>'+
+      '<div class="godQuotas">'+quotas+'</div><p>'+esc(godGuideText.bonus)+'</p></section>'+
       questSummary(entry,index),
-    controls:(broken?action('replay','retry','破封回放'):'')+trial('试用神力')
+    controls:(broken?action('replay','retry',godGuideText.replay):'')+trial(godGuideText.try)
   }
 }
 
@@ -105,52 +105,51 @@ function questSummary(entry,key){
     const gun=arsenal[award.weapon||'base']
     if(hero&&school&&gun&&Number.isSafeInteger(award.wave)){
       const weapon=school.weapon===award.weapon?school.gear:gun.name
-      record='<div class="firstWin"><strong>首次达成 · 第 '+award.wave+' 波</strong><span>'+
-        hero.name+'　/　'+school.name+'流　/　'+weapon+'</span></div>'
+      record='<div class="firstWin"><strong>'+esc(flowGuideText.first(award.wave))+'</strong><span>'+
+        esc(hero.name)+'　/　'+esc(common.school(school.name))+'　/　'+esc(weapon)+'</span></div>'
     }
   }
-  return '<div class="intelGoal"><h3>'+icon('trophy')+entry.title+
-    '<small>'+(completed?'已完成':'专精挑战')+'</small></h3><p>'+entry.quest+'</p>'+record+'</div>'
+  return '<div class="intelGoal"><h3>'+icon('trophy')+esc(entry.title)+
+    '<small>'+esc(completed?flowGuideText.completed:flowGuideText.quest)+'</small></h3><p>'+esc(entry.quest)+'</p>'+record+'</div>'
 }
 
 function branchEntry(id,path){
   const route=schools[id],pair=branchPairs[path]
   const label=pair.map(j=>text(route.combo[j])).join(' + ')
   const known=prefs.discoveries.includes(id+'/'+path)
-  if(!route.branches.length)return '<div class="branchEntry"><h3>隐藏配方 '+mark(known,'已发现','未发现')+'</h3><strong>'+label+'</strong>'+
-    '<p>第 8 波持有这两张普通牌，放弃稀有牌可转入此流派。第三张配套为「'+text(route.combo[2])+'」。</p></div>'
+  if(route.hidden)return '<div class="branchEntry"><h3>'+esc(flowGuideText.recipe)+' '+mark(known,flowGuideText.discovered,flowGuideText.unknown)+'</h3><strong>'+esc(label)+'</strong>'+
+    '<p>'+esc(flowGuideText.pivot(text(route.combo[2])))+'</p></div>'
   return '<div class="branchEntry"><div class="branchSelect">'+route.branches.map(([name],i)=>
-    button('branch',i,name,i===path)).join('')+'</div><h3>'+label+mark(known,'已发现','未发现')+'</h3><p>'+route.branches[path][1]+'</p></div>'
+    button('branch',i,name,i===path)).join('')+'</div><h3>'+esc(label)+mark(known,flowGuideText.discovered,flowGuideText.unknown)+'</h3><p>'+esc(route.branches[path][1])+'</p></div>'
 }
 
 function flowGuide(){
   const {family,flow:id,path}=state,p=schools[id]
   const row=familyGroups[family],group=row[0],move=arts[id]
-  const secret=!p.branches.length
+  const secret=p.hidden
   const filters=familyGroups.map(([label],i)=>button('family',i,label,i===family)).join('')
   const roster=row.slice(1).map(k=>{
     const school=schools[k]
     return '<button data-flow="'+k+'" style="--tile:'+flowInk(k)+'" aria-pressed="'+(id===k)+'">'+
-      flowArt(k)+'<span>'+school.name+'流</span>'+(prefs.completed.includes(k)?'<i title="专精完成"></i>':'')+'</button>'
+      flowArt(k)+'<span>'+esc(common.school(school.name))+'</span>'+(prefs.completed.includes(k)?'<i title="'+esc(flowGuideText.mastered)+'"></i>':'')+'</button>'
   }).join('')
   const stone=cores[p.relic],gun=arsenal[p.weapon]
-  const from=secret?'由「'+gun.name+'」和「'+stone.name+'」转化，已有装备和印记仍然生效。':''
+  const from=secret?flowGuideText.convert(gun.name,stone.name):''
   const known=secret?prefs.discoveries.includes(id+'/0'):p.branches.filter((_,j)=>prefs.discoveries.includes(id+'/'+j)).length
-  const stamp=secret?mark(known,'已发现','未发现'):mark(known===3,'分支齐全','已发现 '+known+'/3')
-  const keyList=p.combo.map((k,i)=>'<span><b>'+String.fromCharCode(65+i)+'</b>'+text(k)+'</span>').join('')
+  const stamp=secret?mark(known,flowGuideText.discovered,flowGuideText.unknown):mark(known===3,flowGuideText.all,flowGuideText.known(known))
+  const keyList=p.combo.map((k,i)=>'<span><b>'+esc(codexText.cardLetters[i])+'</b>'+esc(text(k))+'</span>').join('')
   return {
-    arena:family%4,ink:flowInk(id),art:flowArt(id),serial:'S / '+p.id,group,kind:secret?'隐藏流派':'主流派',heading:p.name+'流',
-    subtitle:p.hook,roster,filters,stamp,indexTitle:group+' '+progress(countDone(row.slice(1),prefs.completed),row.length-1),
-    read:title('流派大招 · '+move.name,move.formed)+title('满配进化',move.full)+
-      title('充能加速',move.trigger+'。首招就绪后，视野内有怪即自动充能、满格自动放招。'+
-        '基础周期 '+move.cycle+' 秒，雕像印记提速 15%，满配再提速 35%；专武让流派大招增伤 12%。')+
-      title('核心 · '+p.core,p.intro)+'<div class="comboNames">'+keyList+'</div>'+
-      branchEntry(id,path)+title('成型效果',p.formed)+
-      title('专武 · '+p.gear,gun.note+'。'+p.bonus)+
-      title('雕像 · '+p.monument,stone.description)+title('雕像印记',p.token+from)+
-      title('满配特效',p.final)+'<p class="intelFine">集齐 3 张配套、装备专武并打破对应雕像即满配；换走专武会暂停专武联动与满配，印记保留至本局结束。</p>'+
+    arena:family%4,ink:flowInk(id),art:flowArt(id),serial:codexText.schoolCode+' / '+p.id,group,kind:secret?flowGuideText.hidden:flowGuideText.main,heading:common.school(p.name),
+    subtitle:p.hook,roster,filters,stamp,indexTitle:esc(group)+' '+progress(countDone(row.slice(1),prefs.completed),row.length-1),
+    read:title(flowGuideText.ultimate(move.name),move.formed)+title(flowGuideText.evolve,move.full)+
+      title(flowGuideText.charge,flowGuideText.trigger(move.trigger,move.cycle))+
+      title(flowGuideText.core(p.core),p.intro)+'<div class="comboNames">'+keyList+'</div>'+
+      branchEntry(id,path)+title(flowGuideText.formed,p.formed)+
+      title(flowGuideText.gun(p.gear),flowGuideText.weaponEffect(gun.note,p.bonus))+
+      title(flowGuideText.statue(p.monument),stone.description)+title(flowGuideText.imprint,p.token+from)+
+      title(flowGuideText.effect,p.final)+'<p class="intelFine">'+esc(flowGuideText.full)+'</p>'+
       questSummary(p,id),
-    controls:'<div class="labLevels" role="group" aria-label="试射强度">'+['基础','成型','满配'].map((v,i)=>button('level',i+1,v,state.level===i+1)).join('')+'</div>'+trial('试用流派')
+    controls:'<div class="labLevels" role="group" aria-label="'+esc(flowGuideText.strength)+'">'+[page.basic,page.formed,page.full].map((v,i)=>button('level',i+1,v,state.level===i+1)).join('')+'</div>'+trial(flowGuideText.trial)
   }
 }
 
@@ -158,11 +157,11 @@ function guideScreen(data){
   return '<aside class="intelRail">'+(data.filters?'<div class="railTabs">'+data.filters+'</div>':'')+
     '<div class="railIndex">'+data.indexTitle+'</div><div class="intelRoster">'+data.roster+'</div></aside>'+
     '<div class="codexFigure"><div class="orbitDisc"></div>'+data.art+
-      '<div class="frameNumber">'+data.serial+'</div><span class="figureCaption">'+data.group+'</span></div>'+
-    '<article class="intelInfo"><div class="intelHead"><div class="intelType">'+data.kind+data.stamp+
+      '<div class="frameNumber">'+esc(data.serial)+'</div><span class="figureCaption">'+esc(data.group)+'</span></div>'+
+    '<article class="intelInfo"><div class="intelHead"><div class="intelType">'+esc(data.kind)+data.stamp+
       '<button data-action="page" hidden>'+icon('chevron')+'</button></div>'+
-      '<h2>'+data.heading+'</h2><div>'+data.subtitle+'</div></div>'+
-      '<div class="intelRead" tabindex="0" aria-label="详细说明">'+data.read+'</div></article>'+
+      '<h2>'+esc(data.heading)+'</h2><div>'+esc(data.subtitle)+'</div></div>'+
+      '<div class="intelRead" tabindex="0" aria-label="'+esc(codexText.details)+'">'+data.read+'</div></article>'+
     '<div class="codexCta">'+data.controls+'</div>'
 }
 
@@ -170,48 +169,48 @@ function pairScreen(){
   const pair=state.pair
   const choices=ordinaryCards.map(k=>{
     const [title,glyph,color]=cards[k]
-    return '<button data-pair="'+k+'" style="--tile:'+color+'" aria-pressed="'+pair.includes(k)+'">'+icon(glyph)+title+'</button>'
+    return '<button data-pair="'+k+'" style="--tile:'+color+'" aria-pressed="'+pair.includes(k)+'">'+icon(glyph)+esc(title)+'</button>'
   }).join('')
   const a=pair[0],b=pair[1]
   const result=pair.length===2?routeFor(a,b):null
   const combo=links.find(l=>l.keys.every(k=>pair.includes(k)))
   const selected=pair.map(k=>title(text(k),cards[k][3])).join('')+
-    (combo?title('双卡联动 · '+combo.name,combo.effect):'')
-  let target='<div class="emptyPair">'+icon('swap')+'<strong>'+(a?'再选一张普通牌':'先选两张普通牌')+'</strong>'+
-    '<p>任意两张不同的牌都有归属。第 8 波之后才拿到的组合仍可点亮图鉴。</p></div>'
+    (combo?title(flowGuideText.link(combo.name),combo.effect):'')
+  let target='<div class="emptyPair">'+icon('swap')+'<strong>'+esc(a?flowGuideText.chooseOne:flowGuideText.chooseTwo)+'</strong>'+
+    '<p>'+esc(flowGuideText.hint)+'</p></div>'
   if(result){
-    const {id,path}=result,entry=schools[id],secret=!entry.branches.length
+    const {id,path}=result,entry=schools[id],secret=entry.hidden
     const [name,desc]=secret?[entry.core,entry.formed]:entry.branches[path]
     target='<div class="pairResult" style="--tone:'+flowInk(id)+'"><div class="pairPortrait">'+flowArt(id)+'</div>'+
-      '<div class="pairReveal"><div class="intelType">'+(secret?'隐藏转流':'流派分支')+
-      mark(prefs.discoveries.includes(id+'/'+path),'已发现','未发现')+'</div>'+
-      '<h2>'+entry.name+'流 · '+name+'</h2><p>'+desc+'</p><div class="pairGear">'+entry.gear+'　/　'+entry.monument+'</div>'+
-      action('inspect','chevron','查看流派与试射')+'</div></div>'
+      '<div class="pairReveal"><div class="intelType">'+esc(secret?flowGuideText.secret:flowGuideText.branch)+
+      mark(prefs.discoveries.includes(id+'/'+path),flowGuideText.discovered,flowGuideText.unknown)+'</div>'+
+      '<h2>'+esc(common.school(entry.name))+' · '+esc(name)+'</h2><p>'+esc(desc)+'</p><div class="pairGear">'+esc(entry.gear)+'　/　'+esc(entry.monument)+'</div>'+
+      action('inspect','chevron',flowGuideText.inspect)+'</div></div>'
   }
-  return '<section class="pairDesk"><div class="pairHand"><h2>双卡检索 '+progress(prefs.discoveries.length,66)+'</h2>'+
-    '<p>从十二张普通牌中任选两张，查看对应的核心和分支。</p><div class="ordinaryPool">'+choices+'</div>'+
-    '<button data-action="clear" '+(a?'':'disabled')+'>'+icon('retry')+'清空选择</button></div>'+
-    '<div class="pairRead">'+target+selected+'<p class="intelFine">同一流派的两张配套会自动激活分支。第 8 波可以放弃稀有牌转流，之后只记录新发现。</p></div></section>'
+  return '<section class="pairDesk"><div class="pairHand"><h2>'+esc(flowGuideText.search)+' '+progress(prefs.discoveries.length,66)+'</h2>'+
+    '<p>'+esc(flowGuideText.pair)+'</p><div class="ordinaryPool">'+choices+'</div>'+
+    '<button data-action="clear" '+(a?'':'disabled')+'>'+icon('retry')+esc(flowGuideText.clear)+'</button></div>'+
+    '<div class="pairRead">'+target+selected+'<p class="intelFine">'+esc(flowGuideText.summary)+'</p></div></section>'
 }
 
 function questScreen(){
   const group=state.quest
   const keys=allSchools.concat(gods.map((_,j)=>j))
   const done=countDone(keys,prefs.completed)
-  const modes=[['all','全部'],['open','未完成'],['done','已完成']]
+  const modes=[['all',flowGuideText.allQuests],['open',flowGuideText.open],['done',flowGuideText.completed]]
   const row=(key,i)=>{
     const deity=typeof key==='number'
     const p=deity?gods[key]:schools[key], earned=prefs.completed.includes(key)
     if(group==='done'&&!earned||group==='open'&&earned)return ''
     return '<button data-quest="'+i+'" style="--tile:'+(deity?p.ink:flowInk(key))+'">'+
       '<span class="goalPortrait">'+(deity?deityArt(key):flowArt(key))+'</span><span class="goalWords">'+
-      '<small>'+(deity?'古神 · '+p.name:!p.branches.length?'隐藏 · '+p.name+'流':p.name+'流')+'</small>'+
-      '<strong>'+p.title+'</strong><span>'+p.quest+'</span></span><i class="'+(earned?'questDone':'')+'" aria-label="'+(earned?'已完成':'未完成')+'">'+icon(earned?'trophy':'chevron')+'</i></button>'
+      '<small>'+esc(deity?common.deity(p.name):p.hidden?flowGuideText.secretSchool(p.name):common.school(p.name))+'</small>'+
+      '<strong>'+esc(p.title)+'</strong><span>'+esc(p.quest)+'</span></span><i class="'+(earned?'questDone':'')+'" aria-label="'+esc(earned?flowGuideText.completed:flowGuideText.open)+'">'+icon(earned?'trophy':'chevron')+'</i></button>'
   }
-  return '<section class="questDesk"><div class="questHead"><h2>专精挑战 '+progress(done,keys.length)+'</h2>'+
+  return '<section class="questDesk"><div class="questHead"><h2>'+esc(flowGuideText.quest)+' '+progress(done,keys.length)+'</h2>'+
     '<div>'+modes.map(([k,n])=>button('filter',k,n,k===group)).join('')+'</div></div>'+
-    '<p>选择一项挑战即可查看对应的打法。试射不计入正式进度。</p><div class="questGrid">'+
-    (keys.map(row).join('')||'<p>这里暂时没有挑战记录。</p>')+'</div></section>'
+    '<p>'+esc(flowGuideText.questTip)+'</p><div class="questGrid">'+
+    (keys.map(row).join('')||'<p>'+esc(flowGuideText.empty)+'</p>')+'</div></section>'
 }
 
 function readHint(){
@@ -222,7 +221,7 @@ function readHint(){
   const last=read.scrollTop>=end-1
   turn.hidden=end<=1
   turn.toggleAttribute('data-last',last)
-  const label=last?'返回说明开头':'向下翻阅说明'
+  const label=last?codexText.top:codexText.down
   turn.title=label
   turn.setAttribute('aria-label',label)
   read.classList.toggle('more',!last)
@@ -237,14 +236,14 @@ function render(keepScroll=false){
   const data=tab==='enemy'||tab==='final'?enemyGuide(tab==='final'):
     tab==='flow'?flowGuide():tab==='god'?godGuide():null
   const body=data?guideScreen(data):tab==='pair'?pairScreen():questScreen()
-  const stats=lab?'试射不会计入正式进度':'<span>双卡发现 '+prefs.discoveries.length+' / 66</span><span>专精 '+prefs.completed.length+' / 32</span>'
+  const stats=lab?esc(codexText.disclaimer):'<span>'+esc(codexText.discoveries(prefs.discoveries.length))+'</span><span>'+esc(codexText.challenges(prefs.completed.length))+'</span>'
   book.dataset.page=tab
   book.style.setProperty('--tone',data?data.ink:'#ffca70')
   book.innerHTML='<div class="codexScene" aria-hidden="true">'+sceneArt(data?data.arena:4)+'</div>'+
-    '<header class="codexTop"><button data-action="back" aria-label="返回">'+icon('chevron')+'返回</button>'+
-    '<h1>'+(lab?'自选试射':'战役图鉴')+'</h1><span class="codexStats">'+stats+'</span></header>'+
-    '<nav class="codexNav" aria-label="选择图鉴分类">'+tabs.map(([key,label,glyph])=>
-      button('tab',key,icon(glyph)+label,key===tab)).join('')+'</nav>'+
+    '<header class="codexTop"><button data-action="back" aria-label="'+esc(codexText.back)+'">'+icon('chevron')+esc(codexText.back)+'</button>'+
+    '<h1>'+esc(lab?page.lab:page.codex)+'</h1><span class="codexStats">'+stats+'</span></header>'+
+    '<nav class="codexNav" aria-label="'+esc(codexText.choose)+'">'+tabs.map(([key,label,glyph])=>
+      button('tab',key,label,key===tab,glyph)).join('')+'</nav>'+
     '<div class="codexContent">'+body+'</div>'
   if(keepScroll)book.querySelector('.codexContent').scrollTop=pageTop
   if(data){
@@ -255,7 +254,7 @@ function render(keepScroll=false){
 
 function viewSchool(id,path=0) {
   state.tab='flow'
-  state.family=familyGroups.findIndex(row=>row.includes(id))
+  state.family=familyGroups.findIndex(row=>row.includes(id,1))
   state.flow=id
   state.path=path
 }
@@ -347,7 +346,7 @@ export function openCodex(profile,testing,actions){
   lab=testing
   const book=root()
   origin=document.activeElement
-  book.setAttribute('aria-label',lab?'自选试射':'战役图鉴')
+  book.setAttribute('aria-label',lab?page.lab:page.codex)
   book.hidden=false
   book.onclick=select
   render()

@@ -1,3 +1,4 @@
+import { notices } from './copy.js'
 import { el } from './hud.js'
 import { ammo } from './content.js'
 import { cooldown } from './armory.js'
@@ -40,7 +41,7 @@ export class Controls {
     const {team}=this.game
     const cd=cooldown(team,i)
     if (cd>0) {
-      this.hud.tip(ammo[i].name+'还要冷却 '+cd+' 轮')
+      this.hud.tip(notices.cooldown(ammo[i].name,cd))
       return
     }
     this.setAim(team.aim.height,team.aim.reach,i)
@@ -79,7 +80,7 @@ export class Controls {
     const {guide}=this.game
     if (!guide.route.some(g=>g.id===gate.id)) {
       const blocked=guide.body && guide.body.side<0
-      this.hud.tip(blocked ? '岩层挡路，试试钻地弹或爆破弹' : '当前射程难以穿过这扇门，请调整射程')
+      this.hud.tip(blocked ? notices.blocked : notices.outOfRange)
     } else this.hud.tip(gateInfo(this.game,gate),3.8)
     this.sound.play('click')
   }

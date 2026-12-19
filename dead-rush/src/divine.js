@@ -1,3 +1,4 @@
+import { common, divineText } from './copy.js'
 import { gods } from './atlas.js'
 import { activeQuest, sight } from './campaign.js'
 import { lane, centers } from './gates.js'
@@ -59,14 +60,14 @@ export class Divinity {
     g.fx.ring(0,sealDepth,6.2,m.color,.63)
     if(this.stage<3){
       g.fx.sound('stoneCrack',this.stage===1?.94:1.22)
-      g.fx.banner('古神·'+m.name,'封印 '+this.stage+' / 3　全伤害 +'+[0,10,25][this.stage]+'%',m.ink)
+      g.fx.banner(common.divine(m.name),divineText.seal(this.stage,[0,10,25][this.stage]),m.ink)
       return
     }
     this.fracture=0
     if(this.id===4)g.hero.hp=100
     this.remaining=3;this.cool=.74
     g.fx.sound('seal'+this.id)
-    g.fx.banner('古神·'+m.name,'全伤害 +50%　'+m.move,m.ink)
+    g.fx.banner(common.divine(m.name),divineText.move(m.move),m.ink)
     sight(g,'broken/'+m.id)
   }
   canCast(g){
@@ -82,7 +83,7 @@ export class Divinity {
     if(this.id===4){this.shield=50;c.timer=2;c.shattered=false}
     if(this.id===5)c.deadline=0
     g.fx.sound(['thunder','blast','whiteout','prism','ascend','soar'][this.id],.83)
-    g.fx.banner(this.god.move,'剩余神力 ×'+this.remaining,this.god.ink)
+    g.fx.banner(this.god.move,divineText.power(this.remaining),this.god.ink)
   }
   get frozen(){
     const t=this.prayer

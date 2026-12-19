@@ -1,3 +1,4 @@
+import { common } from './copy.js'
 import { heroes } from './heroes.js'
 import { difficulties, isDifficulty } from './difficulty.js'
 import { schools } from './schools.js'
@@ -5,7 +6,7 @@ import { cards } from './loot.js'
 import { coreKeys } from './cores.js'
 import { weapons } from './arsenal.js'
 import { campaignLength, chapterWaves, validOffer } from './campaign.js'
-import { fieldRoute } from './battlefield.js'
+import { fieldRoute, fieldHorde } from './battlefield.js'
 
 export const checkpointKey='dead-rush-expedition-1'
 const gameKeys=[
@@ -13,7 +14,7 @@ const gameKeys=[
   'flight','flightId','tide','chrono','fox','pulseLock','counterPending','deflectPending','reviveUsed','mount','redraws','medals',
   'completed','dodges','counterTime','arcTime','endlessPower','amp','haste','shields','shot','gunTime',
   'droneTime','score','kills','time','combo','comboTime','maxCombo','stage','overtime','threat','pace',
-  'resistance','pattern','bossWave','scale','supplyHealth','interval','eliteChance','horde'
+  'resistance','pattern','bossWave','scale','supplyHealth','interval','eliteChance'
 ]
 const read=(obj,keys)=>Object.fromEntries(keys.map(key=>[key,obj[key]]))
 const flowKeys=['id','path','stamps','stats','bank','shield']
@@ -24,7 +25,7 @@ const equipment=['bag','cool','lock','autoLock']
 // Objects tied to one battlefield (including spatial hash links) never load
 // into a different wave. Ongoing powers keep their own clocks and targets.
 export function checkpoint(g){
-  if(!g.safePoint)throw Error('请在波次整备时保存')
+  if(!g.safePoint)throw Error(common.checkpointError)
   const data={version:1,game:read(g,gameKeys),build:[...g.build],side:g.route.side,hunt:g.route.hunt,
     flow:read(g.flow,flowKeys),armory:read(g.armory,equipment),cores:g.cores,divine:g.divine}
   return JSON.stringify(data,(key,value)=>{
@@ -70,6 +71,7 @@ export function restore(g,data){
   g.build=new Set(build)
   const field=g.run.field
   g.route=fieldRoute(g)
+  g.horde=fieldHorde(g)
   g.run.field=field
   g.route.side=data.side
   g.route.hunt=data.hunt===true
@@ -89,8 +91,8 @@ export function restore(g,data){
 
 export const recordType=g=>g.mode==='story'?g.difficulty.score:g.run.won?'carried':'direct'
 export const runScore=g=>g.run?g.score-g.run.endlessScore:g.score
-export const runLabel=g=>g.mode==='endless'?(g.run.won?'续战':'无尽')+' · '+g.wave+' 波':
-  difficulties[g.run.difficulty].name+' · '+(g.run.final?'零点天井':'第 '+g.wave+' 波')
+export const runLabel=g=>g.mode==='endless'?(g.run.won?common.carried:common.endless)+' · '+common.waves(g.wave):
+  difficulties[g.run.difficulty].name+' · '+(g.run.final?common.well:common.wave(g.wave))
 export function addDiscoveries(prefs,run){
   let changed=false
   for(const key of ['completed','discoveries','sightings']){

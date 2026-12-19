@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { markers } from './copy.js'
 import { Model } from './mesh.js'
 import { wheelCount,wheelX,wheelTravel } from './legend-skills.js'
 import { skillReach } from './combat-range.js'
@@ -39,7 +40,7 @@ function enamel(){
   c.font='bold 80px Georgia,"Times New Roman",serif'
   c.textAlign='center'
   c.textBaseline='middle'
-  for(const hour of ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI']){
+  for(const hour of markers.hours){
     c.fillRect(-5,-501,10,38)
     c.save()
     c.translate(0,-406)

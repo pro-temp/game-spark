@@ -1,17 +1,19 @@
-const titles=['巨颚屠夫','熔核暴君','百眼疫母','深渊司祭','裂界之喉','沉星古神']
+import { bossText } from './copy.js'
+
+const titles=bossText.titles
 const colors=['#ff9522','#ff4b15','#abfd54','#27ffed','#ff459e','#ffda65']
 export function profile(rank) {
   if (rank<=6) return {rank,name:titles[rank-1],form:rank,color:colors[rank-1]}
   // After the first six creatures the abyss recombines limbs, skins and attacks.
   const n=rank-7
   const form=4+n%3
-  const prefix=['噬梦','溺星','渊火','万相','腐月','无光','逆潮','血雾'][n%8]
-  const title=['母巢','吞世者','先知','孽龙','织魂者','冥王','神使'][Math.floor(n/8)%7]
+  const prefix=bossText.prefix[n%8]
+  const title=bossText.title[Math.floor(n/8)%7]
   const color='hsl('+Math.round((rank*137.508)%360)+',95%,65%)'
-  return {rank,name:prefix+title,form,color}
+  return {rank,name:bossText.name(prefix,title),form,color}
 }
 const lanes=[-4.1,0,4.1]
-const moves=['','裂地重拳','熔岩喷发','孵化狂潮','深渊鞭笞','巨口吞噬','群星坠落']
+const moves=bossText.moves
 export function attack(g,b) {
   const angry=b.enraged
   const x=g.hero.x

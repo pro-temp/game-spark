@@ -1,3 +1,4 @@
+import { notices, errors } from './copy.js'
 import sources from 'virtual:art'
 import { Battle } from './battle.js'
 import { View } from './view.js'
@@ -45,10 +46,10 @@ async function boot() {
       const card=cards[value]
       const kind=value==='K11'?game.team.fast:card.ammo
       if(kind>=0){
-        const next=kind===game.team.aim.ammo?'已选中'+ammo[kind].name:'点下方'+ammo[kind].name+'即可使用'
-        hud.tip('获得「'+card.name+'」· '+next,4.4)
-      }else if(value==='I10')hud.tip('已换装「'+guns[game.team.gun].name+'」',3)
-      else hud.tip('获得「'+card.name+'」',2.3)
+        const next=kind===game.team.aim.ammo?notices.selected(ammo[kind].name):notices.available(ammo[kind].name)
+        hud.tip(notices.received(card.name,next),4.4)
+      }else if(value==='I10')hud.tip(notices.equipped(guns[game.team.gun].name),3)
+      else hud.tip(notices.acquired(card.name),2.3)
     }
     if (type!=='phase') return
     if ((value==='settle' || value==='collapse') && !game.computer) {
@@ -90,7 +91,7 @@ async function boot() {
     if(game.cruise){
       if(value==='result'){
         wait=1.25
-        hud.tip('第 '+(game.index+1)+' 岛夺取 · 星砂 +'+game.dust+' · 鱼币 +'+game.loot,1.25)
+        hud.tip(notices.conquest(game.index+1,game.dust,game.loot),1.25)
       }
       if(value==='aim')wait=0
     }else if (value==='result' || value==='draft')dialogs.open(value,game)
@@ -120,7 +121,7 @@ async function boot() {
     game.cruise=false
     hud.sync()
     if(['draft','result'].includes(game.phase))dialogs.open(game.phase,game)
-    else hud.tip('已接管航线',1.4)
+    else hud.tip(notices.takeover,1.4)
   }
 
   function pilot(dt){
@@ -273,7 +274,7 @@ async function boot() {
         hud.sync()
         if(dialogs.current==='port')dialogs.back()
         if(dialogs.current)dialogs.draw()
-        else hud.tip(game.team.surge<0?'已取消星潮，能量保留':surges[port.captain].desc)
+        else hud.tip(game.team.surge<0?notices.cancelSurge:surges[port.captain].desc)
         break
       case 'bonus':
         if(!game.openDraft())dialogs.open('inventory',game)
@@ -289,7 +290,7 @@ async function boot() {
         if(mount(game.team.gun)>1){
           game.toggleMode()
           hud.sync()
-          hud.tip(game.team.manual?'每炮可单独瞄准':'剩余炮次将自动连开')
+          hud.tip(game.team.manual?notices.manual:notices.automatic)
         }
         break
       case 'gun':
@@ -346,7 +347,7 @@ async function boot() {
   if(catchUp){
     dialogs.catchUp=catchUp
     if(dialogs.current)dialogs.draw()
-    else hud.tip('渔船返航 · 鱼币 +'+catchUp,4)
+    else hud.tip(notices.catchUp(catchUp),4)
   }
   el('loading').remove()
   view.canvas.addEventListener('contextrestored',()=>view.restore(settings.motion))
@@ -393,5 +394,5 @@ async function boot() {
 boot().catch(error=>{
   console.error(error)
   const loader=el('loading')
-  if (loader) loader.lastElementChild.textContent='载入失败，请使用新版浏览器重新打开。'
+  if (loader) loader.lastElementChild.textContent=errors.load
 })

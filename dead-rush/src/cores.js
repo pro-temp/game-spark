@@ -1,3 +1,4 @@
+import { statueText, common } from './copy.js'
 import { associated, draw, pick } from './campaign.js'
 import { ringDepth, ringOffset, ringWidth } from './combat-range.js'
 import { highSeconds, pulseRelic, tickRituals } from './relics.js'
@@ -6,26 +7,26 @@ import { highSeconds, pulseRelic, tickRituals } from './relics.js'
 // survivor can leave a lane or clear a wave without losing a single hit.
 const monumentX=9.7
 export const cores={
-  overload:{art:'warden',name:'超载弹幕',color:'#ffab35',brief:'伤害翻倍 · 穿透 +2',description:'20 秒内伤害翻倍，常规子弹额外穿透 2 次。'},
-  tempest:{art:'warden',name:'雷暴信标',color:'#82c5ff',brief:'每秒劈 4 道雷',description:'持续 20 秒，每秒雷击最多 4 名敌人，优先劈首领。'},
-  rebirth:{art:'reaper',name:'复活核心',color:'#60ffbd',brief:'致命伤满血复活',description:'储备道具：受致命伤时自动消耗，满血复活并无敌 3 秒（赤鸾优先用自身复活）。'},
-  cell:{art:'reaper',name:'充能电池',color:'#ee96ff',brief:'满能 · 再送一次大招',description:'立即充满大招；下次大招结束时自动消耗，再充满一次。'},
-  lion:{name:'狮王战像',color:'#ffb95b',brief:'震伤并击退近敌',description:'每 2.5 秒震击前方中近距，击退普通敌人、重创首领。'},
-  gale:{name:'疾风战像',color:'#65ffdf',brief:'射速 +55%',description:'常规射击射速提升 55%，可与技能、精准闪避叠加。'},
-  glacier:{name:'冰川战像',color:'#89e9ff',brief:'定时大范围冰封',description:'每 4 秒释放寒潮，冻结前方大范围普通敌人 1.55 秒。'},
-  jackal:{name:'护卫壁垒',color:'#80ffad',brief:'格挡 3 次并反震',description:'自动抵挡 3 次伤害，每次反震并获 2 秒无敌。'},
-  raven:{name:'鸦医战像',color:'#c1f669',brief:'立刻回 15 · 5 杀回 2',description:'激活立刻回 15 生命，此后每击杀 5 名敌人回复 2 生命。'},
-  eye:{name:'必暴之眼',color:'#ff6e56',brief:'子弹必定暴击',description:'所有子弹必定暴击，搭配「致命暴击」可打 3 倍暴伤。'},
-  sun:{high:true,name:'烈阳神皇',color:'#ffbf43',brief:'太阳光柱横扫三路',description:'召唤烈阳，在三路间来回扫射贯穿尸群的太阳光柱。'},
-  abyss:{high:true,name:'黑洞女皇',color:'#ce94ff',brief:'聚怪 · 定时坍缩',description:'旋涡持续聚怪，每 4 秒坍缩一次，额外削去首领 2.5% 最大生命。'},
-  dragon:{high:true,name:'双龙战尊',color:'#4aeaff',brief:'双龙交错横扫',description:'每 2 秒放出两条雷龙交错扫过全场，重创首领。'},
-  seraph:{high:true,name:'绯翼天使',color:'#ff759a',brief:'降刃攻击 · 回血',description:'每 1.2 秒向各路降下光刃（优先锁首领），命中回复 3 生命。'},
-  hive:{name:'蜂巢战像',color:'#ffe473',brief:'6 枚导弹护两翼',description:'每 2 秒放出 6 枚追踪导弹，优先拦截两翼，再追首领。'},
-  furnace:{name:'烈焰熔炉',color:'#ff7341',brief:'灼烧最挤一路',description:'每 3 秒点燃敌人最多的一路，持续灼烧 2 秒。'},
-  twins:{name:'双刃剑圣',color:'#ffbc9a',brief:'左右两路交叉斩',description:'每 2 秒在左右两路各落一记交叉斩，无侧敌时转向首领。'},
-  flower:{name:'莲雷母像',color:'#ff9cce',brief:'三路自动埋雷',description:'在三路各埋 1 枚莲雷，触敌爆炸，每 4 秒补齐空位。'},
-  titan:{high:true,name:'陨星泰坦',color:'#ffdf80',brief:'轰最高血 · 二次爆',description:'每 3 秒向血量最高目标砸落星核，1 秒后原地复爆。'},
-  rainbow:{high:true,name:'彩虹先知',color:'#8efffa',brief:'七彩激光横扫全场',description:'每 3 秒从一侧横扫七彩光束，下次从另一侧扫回。'}
+  overload: { ...statueText.overload, art: 'warden', color: '#ffab35' },
+  tempest: { ...statueText.tempest, art: 'warden', color: '#82c5ff' },
+  rebirth: { ...statueText.rebirth, art: 'reaper', color: '#60ffbd' },
+  cell: { ...statueText.cell, art: 'reaper', color: '#ee96ff' },
+  lion: { ...statueText.lion, color: '#ffb95b' },
+  gale: { ...statueText.gale, color: '#65ffdf' },
+  glacier: { ...statueText.glacier, color: '#89e9ff' },
+  jackal: { ...statueText.jackal, color: '#80ffad' },
+  raven: { ...statueText.raven, color: '#c1f669' },
+  eye: { ...statueText.eye, color: '#ff6e56' },
+  sun: { ...statueText.sun, high: true, color: '#ffbf43' },
+  abyss: { ...statueText.abyss, high: true, color: '#ce94ff' },
+  dragon: { ...statueText.dragon, high: true, color: '#4aeaff' },
+  seraph: { ...statueText.seraph, high: true, color: '#ff759a' },
+  hive: { ...statueText.hive, color: '#ffe473' },
+  furnace: { ...statueText.furnace, color: '#ff7341' },
+  twins: { ...statueText.twins, color: '#ffbc9a' },
+  flower: { ...statueText.flower, color: '#ff9cce' },
+  titan: { ...statueText.titan, high: true, color: '#ffdf80' },
+  rainbow: { ...statueText.rainbow, high: true, color: '#8efffa' }
 }
 export const coreKeys=Object.keys(cores)
 const tierPools=[false,true].map(high=>coreKeys.filter(k=>!!cores[k].high===high))
@@ -131,8 +132,9 @@ export class Statues {
     g.fx.ring(m.x,m.s,4.5,meta.color,.6)
     g.fx.sparks(m.x,3.3,m.s,meta.color,65,9)
     g.fx.shake(.55)
-    const time=this[m.type]===true?'已储备':seconds(m.type)+' 秒'
-    g.fx.banner((meta.high?'黄金雕像 · ':'')+ (g.flow.title(m.type)||meta.name),meta.brief+' · '+time,meta.color)
+    const time=this[m.type]===true?common.reserved:common.seconds(seconds(m.type))
+    const name=g.flow.statueName(m.type,meta.name)
+    g.fx.banner(meta.high?common.gold(name):name,meta.brief+' · '+time,meta.color)
   }
   activate(g,key) {
     if (key==='cell') {this.cell=true;g.charge=100;return}

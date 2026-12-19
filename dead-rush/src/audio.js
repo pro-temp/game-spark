@@ -1,3 +1,4 @@
+import { common } from './copy.js'
 import { artSounds } from './art-audio.js'
 import { bossCall } from './voices.js'
 
@@ -546,7 +547,7 @@ export class Sound {
     let buffer
     try {buffer=await bossCall(this.ctx,index)}
     catch(error){
-      console.warn('无法解码首领登场音',error)
+      console.warn(common.audioError,error)
       if(serial===this.callId)this.play('roar')
       return
     }

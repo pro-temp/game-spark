@@ -1,19 +1,20 @@
+import { sectorNames, supportText } from './copy.js'
 import { lane } from './gates.js'
 
 // Each wave defends a fixed stretch of the bridge.
 export const sectors = [
-  {name:'东岸引桥', light:[1.08,1,.9], fog:[.62,.53,.42]},
-  {name:'风暴车道', weather:'rain', hazard:'strike', light:[.76,.93,1.13], fog:[.31,.48,.62]},
-  {name:'封锁哨站', hazard:'strike', light:[1.15,.79,.67], fog:[.63,.33,.24]},
-  {name:'午夜港区', weather:'rain', hazard:'block', light:[.59,.75,1.04], fog:[.18,.27,.48]},
-  {name:'余烬长廊', weather:'ash', hazard:'fire', light:[1.07,.85,.69], fog:[.64,.39,.25]},
-  {name:'熔炉出口', weather:'ash', hazard:'fire', light:[1.19,.67,.58], fog:[.69,.26,.18]}
+  {name:sectorNames[0], light:[1.08,1,.9], fog:[.62,.53,.42]},
+  {name:sectorNames[1], weather:'rain', hazard:'strike', light:[.76,.93,1.13], fog:[.31,.48,.62]},
+  {name:sectorNames[2], hazard:'strike', light:[1.15,.79,.67], fog:[.63,.33,.24]},
+  {name:sectorNames[3], weather:'rain', hazard:'block', light:[.59,.75,1.04], fog:[.18,.27,.48]},
+  {name:sectorNames[4], weather:'ash', hazard:'fire', light:[1.07,.85,.69], fog:[.64,.39,.25]},
+  {name:sectorNames[5], weather:'ash', hazard:'fire', light:[1.19,.67,.58], fog:[.69,.26,.18]}
 ]
 
 export const supports = [
-  {id:'charge',name:'满能开局',cost:2,icon:'bolt',desc:'开局大招能量直接满格'},
-  {id:'escort',name:'初始僚机',cost:4,icon:'drone',desc:'开局自带 1 架僚机'},
-  {id:'armor',name:'每波护盾',cost:6,icon:'shield',desc:'每波额外获得 1 层护盾'}
+  {id:'charge',...supportText.charge,cost:2,icon:'bolt'},
+  {id:'escort',...supportText.escort,cost:4,icon:'drone'},
+  {id:'armor',...supportText.armor,cost:6,icon:'shield'}
 ]
 
 // Leave stretches free of deliveries so the player can work on the statues.

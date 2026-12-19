@@ -1,3 +1,4 @@
+import { combat } from './copy.js'
 import { MAX_VIEW, H, SEA, themes, clamp, gateTypes } from './content.js'
 import { PaintedBody, makeGate, drawGate, panel, dot, oval, shape, label } from './paint.js'
 import { gateLabel } from './aim.js'
@@ -98,7 +99,7 @@ export class View {
     const h=list.length===2 ? 79 : 51
     panel(c,-50,-h/2,100,h,16,'#112857d9','#ffde77',3)
     shape(c,[22*dir,-11,39*dir,0,22*dir,11],'#ffda58')
-    if (!next) label(c,'敌堡',-10*dir,1,24,'#fff')
+    if (!next) label(c,combat.enemy,-10*dir,1,24,'#fff')
     for (const [i,g] of list.entries()) {
       label(c,gateLabel(g),-10*dir,(i-(list.length-1)/2)*33+2,25,gateTypes[g.type].color)
     }

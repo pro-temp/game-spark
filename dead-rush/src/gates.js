@@ -1,3 +1,4 @@
+import { markers } from './copy.js'
 import { supplyRandom } from './random.js'
 export const lane=x=>x<-2.05?0:x>2.05?2:1
 export const centers=[-4.1,0,4.1]
@@ -63,7 +64,7 @@ export class Gates {
       if(g.baseShots>=7) {
         if (g.hero.hp<=75) g.hero.hp+=25
         else g.shields++
-        g.fx.pickups.push({x,s:this.s,t:1.13,title:'三倍门 · 防护补给',color:prism})
+        g.fx.pickups.push({x,s:this.s,t:1.13,title:markers.guard,color:prism})
       }
     }
     const add=gate.sign==='+'
@@ -132,9 +133,9 @@ export function drawGates(view,g) {
     c.fillStyle='#081a26f2'
     c.fillRect(label,y-size*.67,size*1.94,size*1.34)
     view.text(gate.sign+gate.value,x,y,size,color)
-    if(gate.cut>0)view.text('断流 '+gate.cut.toFixed(1)+'s',l+width*(i===0?.33:.67),y,size*.47,'#ffde84',true)
+    if(gate.cut>0)view.text(markers.cut(gate.cut.toFixed(1)),l+width*(i===0?.33:.67),y,size*.47,'#ffde84',true)
     else if (red) {
-      view.text('还差 '+gate.hp+' 击',l+width*(i===0?.33:.67),y,size*.47,'#ffde84',true)
+      view.text(markers.missing(gate.hp),l+width*(i===0?.33:.67),y,size*.47,'#ffde84',true)
       c.fillStyle='#321413';c.fillRect(l,a-6*u,width,6*u)
       c.fillStyle='#ffd339';c.fillRect(l,a-6*u,width*(1-gate.hp/gate.max),6*u)
     }

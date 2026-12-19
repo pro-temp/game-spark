@@ -1,3 +1,4 @@
+import { common, markers } from './copy.js'
 import { AscendantCast } from './ascendant-cast.js'
 import { AscendantField } from './ascendant-field.js'
 import { AscendantEdge } from './ascendant-edge.js'
@@ -122,7 +123,7 @@ export class View {
       c.fillRect(x-w/2,y,w,6*u)
       c.fillStyle=color
       c.fillRect(x-w/2,y,w*a.time/a.total,5*u)
-      this.text((Math.ceil(a.time*10)/10).toFixed(1)+'s',x,y-12*u,18*u,inside?'#fff':color)
+      this.text(common.timer((Math.ceil(a.time*10)/10).toFixed(1)),x,y-12*u,18*u,inside?'#fff':color)
     }
   }
   mark(m) {
@@ -139,7 +140,7 @@ export class View {
     c.fillRect(x-w/2-2*u,y-15*u,w+4*u,10*u)
     c.fillStyle='#ffd44f'
     c.fillRect(x-w/2,y-13*u,w*m.hp/m.max,6*u)
-    this.text('追猎者',x,y-26*u,17*u,'#ffdc72',true)
+    this.text(markers.hunter,x,y-26*u,17*u,'#ffdc72',true)
   }
   statueLabel(m,g) {
     const c=this.ctx, meta=cores[m.type]
@@ -191,7 +192,7 @@ export class View {
       c.lineWidth=u
       c.fillRect(x-26*u,y-19*u,52*u,17*u)
       c.strokeRect(x-26*u,y-19*u,52*u,17*u)
-      this.text('黄 金',x,y-10*u,13*u,'#ffdf84',true)
+      this.text(markers.gold,x,y-10*u,13*u,'#ffdf84',true)
     }
     c.fillStyle=meta.high?'#25180efa':'#060f18ed'
     c.strokeStyle=meta.high?'#ffd978':meta.color
@@ -200,9 +201,9 @@ export class View {
     c.roundRect(x-w/2,y,w,h,5*u)
     c.fill()
     c.stroke()
-    const name=g.flow.title(m.type)||meta.name
+    const name=g.flow.statueName(m.type,meta.name)
     this.text(name,x,y+13*u,Math.min(17*u,w/(name.length+.5)),meta.color,true)
-    this.text((m.max-m.hp)+' / '+m.max+' 击',x,y+32*u,15*u,'#fff',true)
+    this.text(common.progress(m.max-m.hp,m.max),x,y+32*u,15*u,'#fff',true)
     c.fillStyle='#454951'
     c.fillRect(x-w/2+4*u,y+h-10*u,w-8*u,6*u)
     c.fillStyle=meta.color
@@ -235,7 +236,7 @@ export class View {
         c.stroke()
         this.text(m.mount?(g.flow.plan&&m.type===g.flow.plan.weapon?g.flow.plan.gear:item.name):item.title,x,ty,title,color,true)
         if(m.mount) {
-          this.text(g.armory.lock?'已锁装':(m.max-m.hp)+' / '+m.max+' 击',this.px(m.x,m.s-.3,.49),this.py(m.s-.3,.49),title*1.08,'#fffdf2',true)
+          this.text(g.armory.lock?markers.locked:common.progress(m.max-m.hp,m.max),this.px(m.x,m.s-.3,.49),this.py(m.s-.3,.49),title*1.08,'#fffdf2',true)
         } else {
           const n=String(Math.ceil(m.hp)), y=height*.5
           this.text(n,this.px(m.x,m.s-.83,y),this.py(m.s-.83,y),number*(n.length>3?.73:.98)*(1+m.flash*.115),'#fffdf2')
@@ -245,7 +246,7 @@ export class View {
         c.fillRect(x-number,sy,number*2,5*u)
         c.fillStyle=color
         c.fillRect(x-number,sy,number*2*(m.mount ? 1-m.hp/m.max : m.hp/m.max),4*u)
-        if (m.ttl<2.5) this.text((Math.ceil(m.ttl*10)/10).toFixed(1)+'s',x,sy+15*u,16*u,'#ffda78')
+        if (m.ttl<2.5) this.text(common.timer((Math.ceil(m.ttl*10)/10).toFixed(1)),x,sy+15*u,16*u,'#ffda78')
       } else if (!m.marked && !m.boss && m.hp<m.max && (m.heavy||m.type==='tank'||m.type==='spitter')) {
         const w=this.scale(m.s,1.8)*1.29
         c.fillStyle='#172138'

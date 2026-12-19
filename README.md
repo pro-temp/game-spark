@@ -20,6 +20,18 @@
 
 《尸潮突围》和《锈湾防线》需要支持 WebGL 2 的浏览器。角色、波次和局域网启动方式见游戏说明。[宣传片目录](pv/README.md)保留了两套独立工程。新片《高阶觉醒》穿插三维角色动作与实机战斗，可看 [1080p 完整版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension.mp4) 或 [720p 分享版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension-720p.mp4)。
 
+## 修改游戏文案
+
+打开对应游戏的中文文案文件，搜索当前显示的文字，修改后重新构建并刷新页面。只改文字时保留左边的键、`${...}` 中的变量名以及 `{keys}`、`{count}` 等占位符。首次构建前先按[本地构建](#在本地构建)安装依赖。
+
+| 游戏 | 中文文案 | 在仓库根目录重新构建 |
+| --- | --- | --- |
+| 尸潮突围 | [dead-rush/src/locales/zh-CN.js](dead-rush/src/locales/zh-CN.js) | `npm --prefix dead-rush run build` |
+| 喵堡齐射 | [sky-salvo/src/locales/zh-CN.js](sky-salvo/src/locales/zh-CN.js) | `npm --prefix sky-salvo run build` |
+| 锈湾防线 | [rust-bay/src/locales/zh-CN.js](rust-bay/src/locales/zh-CN.js) | `npm --prefix rust-bay run build` |
+
+喵堡齐射的开发版另运行 `npm --prefix sky-salvo run build:dev`。新增语言时复制本游戏的文案文件，翻译内容并更新 `page.lang`，再将该游戏 `src/copy.js` 的导出路径指向新文件。详见[文案约定](AGENTS.md#游戏文案)。
+
 ## 用 AI 开发
 
 先看[仓库协作指引](AGENTS.md)。支持项目技能的助手可使用 [`$game-spark-iterate`](.agents/skills/game-spark-iterate/SKILL.md)。也可以直接把指引路径放进任务里。给出目标目录、想改善的体验和验收方式，能减少来回确认。

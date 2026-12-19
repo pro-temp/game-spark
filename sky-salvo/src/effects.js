@@ -1,3 +1,4 @@
+import { combat } from './copy.js'
 import { Spectacle } from './spectacle.js'
 import { sample } from './fans.js'
 import { SEA, clamp, gateTypes, ammo } from './content.js'
@@ -169,7 +170,7 @@ export class Effects {
     this.show.event(game,type,p,detail)
     switch(type) {
       case 'weak':
-        this.message(p.x-88,p.y-147,'弱点击破！','#ffdf55',40)
+        this.message(p.x-88,p.y-147,combat.weak,'#ffdf55',40)
         this.burst(p.x,p.y,134,'star')
         this.bitsAt(p.x,p.y,51,430,['#ffc028','#ffe4a2','#ff718f','#fff'],true)
         this.slow=.095
@@ -181,7 +182,7 @@ export class Effects {
       case 'fortune':
         this.scatterCoins(p,detail?22:8)
         this.bitsAt(p.x,p.y,detail?46:19,308,['#ffac1e','#fff9cc','#ff6161','#fff'])
-        this.message(p.x+110,p.y+(detail?108:-69),detail?'三响招财！ ×1.5':'招财铃 +12','#ffe25f',detail?38:29)
+        this.message(p.x+110,p.y+(detail?108:-69),detail?combat.lucky:combat.bell,'#ffe25f',detail?38:29)
         if(detail)this.slow=.085
         break
       case 'release':
@@ -194,19 +195,19 @@ export class Effects {
         this.tremor=Math.max(this.tremor,detail===1?5.5:detail===2?3.4:2.8)
         break
       case 'break':
-        this.message(p.x-40*game.dir,p.y-83,'破盾！','#88fcff',37)
+        this.message(p.x-40*game.dir,p.y-83,combat.shieldBreak,'#88fcff',37)
         this.bitsAt(p.x,p.y,40,338,['#51dcff','#fff','#abfcff'],true)
         this.tremor=7
         this.slow=.068
         break
       case 'saved':
-        this.message(p.x-30*game.dir,p.y-75,'绝境保命','#ffef8e',31)
+        this.message(p.x-30*game.dir,p.y-75,combat.survive,'#ffef8e',31)
         break
       case 'boon':
         this.message(p.x,p.y-65,detail,'#ffc6f1',28)
         break
       case 'bonus':
-        if(detail>=100)this.message(p.x,p.y-115,'追击 '+game.amount(Math.floor(detail)),'#ffc68b',25)
+        if(detail>=100)this.message(p.x,p.y-115,combat.bonus(game.amount(Math.floor(detail))),'#ffc68b',25)
         break
       case 'crack':
         this.tremor=7.5
@@ -222,9 +223,12 @@ export class Effects {
         this.blink[1-side]=1
         this.flush()
         const amount=game.salvo.stats.damage-this.shownDamage
-        const title=type==='thunderHit'?'落雷 ':type==='pawHit'?'金爪 ':''
-        if(amount>0)this.message(p.x-18*game.dir,p.y-90,title+'−'+game.amount(amount),type==='breaker'?'#85faff':'#ffe164',43)
-        if(type==='breaker'&&detail>0)this.message(p.x-game.dir*182,p.y+33,'回盾 +'+detail,'#cfffff',29)
+        if(amount>0){
+          const damage=game.amount(amount)
+          const title=type==='thunderHit'?combat.thunder(damage):type==='pawHit'?combat.paw(damage):'−'+damage
+          this.message(p.x-18*game.dir,p.y-90,title,type==='breaker'?'#85faff':'#ffe164',43)
+        }
+        if(type==='breaker'&&detail>0)this.message(p.x-game.dir*182,p.y+33,combat.shield(detail),'#cfffff',29)
         this.bitsAt(p.x,p.y,82,470,type==='breaker'?['#e6ffff','#89f5ff','#fffbc1']:['#fff6c7','#ff9639','#e83125'],true)
         this.shownDamage=game.salvo.stats.damage
         break
@@ -267,7 +271,7 @@ export class Effects {
         break
       }
       case 'combo':
-        this.message(p.x+game.dir*74,p.y+104,detail+' 连穿',gateTypes[p.type].color,33)
+        this.message(p.x+game.dir*74,p.y+104,combat.combo(detail),gateTypes[p.type].color,33)
         this.bitsAt(p.x,p.y,30,256,[gateTypes[p.type].color,'#fff','#ffde34'])
         break
       case 'gate': {

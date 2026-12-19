@@ -47,8 +47,8 @@ export class Flow {
     const n=Math.min(6,Math.floor((100-this.g.hero.hp)/10))
     return 1+.04*(this.until('berserk')?6:this.until('memory')?Math.max(n,this.state.memory):n)
   }
-  title(key) {
-    return this.plan&&this.plan.relic===key?this.plan.monument:null
+  statueName(key,baseName) {
+    return this.plan&&this.plan.relic===key?this.plan.monument:baseName
   }
   begin(){
     this.state={count:0,turn:0,casts:0,mask:0,combo:0,charges:0,clock:0,heal:0,

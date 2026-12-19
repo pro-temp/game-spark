@@ -1,3 +1,5 @@
+import { fieldText } from './copy.js'
+import { chapters } from './atlas.js'
 import { fieldUnit, fieldWarning, fieldBonus, fieldCharge, intercept, zone } from './battlefield.js'
 import { centers,lane } from './gates.js'
 
@@ -11,7 +13,7 @@ const mates=(m,n)=>m!==n&&m.type===n.type&&n.hp>0&&
 function beacon(g,m){
   m.stage=2;m.action=0
   g.fx.sparks(m.x,2.04,m.s,amber,9,3)
-  if(g.run&&g.run.support===1)fieldCharge(g,m.x,10,'击落补能')
+  if(g.run&&g.run.support===1)fieldCharge(g,m.x,10,chapters[0].support[1].title)
   if(!g.route.beacon){
     g.route.beacon=true
     g.pod('battery',m.x,Math.min(18,m.s),Math.max(4,g.power*3))
@@ -27,7 +29,7 @@ function releaseGate(g,m) {
   if(g.run&&g.run.support===1&&g.hero.hp<100){
     const hp=Math.min(4,100-g.hero.hp)
     g.hero.hp+=hp
-    fieldBonus(g,m.x,'拆钳回血 +'+Math.ceil(hp))
+    fieldBonus(g,m.x,fieldText.ticketHeal(Math.ceil(hp)))
   }
 }
 function dropGroup(g,m){
@@ -52,7 +54,7 @@ function fan(g,m,time) {
   for(let j=1;j<=2;j++){
     const x=centers[(m.gap+j)%3]
     const a=g.warn(x,2.05,time,Math.round(11*g.threat))
-    a.description='铆钉扇面 '+(m.stage+1)+'/3'
+    a.description=fieldText.rivet(m.stage+1)
     a.origin=m;a.color=amber
   }
   m.stage++;m.action=time
@@ -148,7 +150,7 @@ const moves={
   diver(g,m){
     if(m.stage===0&&m.s<16){
       const aim=Math.sign(m.x||1)*4.1
-      if(fieldWarning(g,aim,1.97,1.3,16,'回收锚链',amber,m)){
+      if(fieldWarning(g,aim,1.97,1.3,16,fieldText.anchor,amber,m)){
         m.stage=1;m.target=aim;m.action=1.3
       }
     }
@@ -184,7 +186,7 @@ const moves={
     if(g.route.power[lane(m.x)]){m.altitude=0;return .42}
     if(!m.stage&&m.s<15&&m.s>7){
       const target=centers[1+(lane(m.x)===1?m.turn:0)]
-      if(g.route.power[lane(target)]||!fieldWarning(g,target,1.68,1.27,11,'水痕放电',blue,m))return
+      if(g.route.power[lane(target)]||!fieldWarning(g,target,1.68,1.27,11,fieldText.shock,blue,m))return
       m.stage=1;m.origin=m.x
       m.target=target
       m.action=1.27
@@ -345,7 +347,7 @@ const moves={
       if(!m.stage&&g.route.interference>0)return
       m.stage++;m.target=m.x;m.action=1.38-.13*m.stage
       const a=g.warn(m.target,1.32,m.action,Math.round(12*g.threat))
-      a.origin=m;a.description='浮碑坠落 '+m.stage+'/3';a.color=snow
+      a.origin=m;a.description=fieldText.stone(m.stage);a.color=snow
       g.route.interference=m.action+1.43
     }
     return m.action>0?.55:1
@@ -365,11 +367,11 @@ const moves={
       m.second=g.hero.x;m.stage=2
       zone(g,m.second,3.56,1.51,1.1+extra,'trace',snow,{owner:m,order:2,extra})
     }
-    if(m.stage===2&&fieldWarning(g,m.target,1.51,1.15,13,'第一颗陨石',snow,m)){
+    if(m.stage===2&&fieldWarning(g,m.target,1.51,1.15,13,fieldText.firstMeteor,snow,m)){
       m.action=1.15;m.stage=3
     }else if(m.stage===3&&!m.action&&!g.danger.length&&!g.boss&&!g.finishing){
       const a=g.warn(m.second,1.51,1.1,Math.round(13*g.threat))
-      a.description='第二颗陨石';a.origin=m;a.color=snow
+      a.description=fieldText.secondMeteor;a.origin=m;a.color=snow
       q.interference=2.53;m.stage=4
     }
   }
@@ -490,7 +492,7 @@ export function unitFall(g,m){
     }else{
       zone(g,m.x,m.s,1.68,2,'melt',0xff4a1a)
       if(m.s<2.14){
-        const a=fieldWarning(g,m.x,1.52,1.34,9,'炽热钢水',0xff702e)
+        const a=fieldWarning(g,m.x,1.52,1.34,9,fieldText.steel,0xff702e)
         if(a)a.melt=true
       }
     }

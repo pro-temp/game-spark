@@ -1,4 +1,5 @@
-import { rivals, gods } from './atlas.js'
+import { common } from './copy.js'
+import { chapters, rivals, gods } from './atlas.js'
 import { draw } from './random.js'
 import { schools, families } from './schools.js'
 import { applyCard, cards, rare } from './loot.js'
@@ -9,8 +10,9 @@ export const supplyWaves=[2,7,13,19]
 export const branchPairs=[[0,1],[0,2],[1,2]]
 export const ordinaryCards=Object.keys(cards).filter(key=>!rare.includes(key)&&!['stack','fuel','aid'].includes(key))
 export { draw }
-export const arenaNames=['断潮大桥','沉城地铁','赤炉钢厂','极夜天文台','零点天井']
-export const medalNames=['断潮守卫','沉城猎手','赤炉先锋','极夜观星','天井破晓','无尽远征']
+export const arenaNames=[...chapters.map(c=>c.name),common.well]
+export { medalNames } from './copy.js'
+
 export const chapterWaves=6
 
 
@@ -76,7 +78,7 @@ export function routeFor(a,b) {
     const i=t.combo.indexOf(a),j=t.combo.indexOf(b)
     if(i<0||j<0)continue
     const path=branchPairs.findIndex(pair=>pair.includes(i)&&pair.includes(j))
-    if(t.branches.length || path===0)return {id,path}
+    if(!t.hidden || path===0)return {id,path}
   }
   return null
 }
@@ -133,7 +135,7 @@ export function validOffer(g,flow,build){
   const expected=offerKind(g)
   if(kind==='branch'){
     const plan=schools[flow.id]
-    if(expected!=='normal'||!plan.branches.length||!plan.combo.every(k=>build.includes(k)))return false
+    if(expected!=='normal'||plan.hidden||!plan.combo.every(k=>build.includes(k)))return false
   }else if(kind!==expected)return false
   if(alternate){
     if(kind!=='rare')return false
@@ -189,7 +191,7 @@ export function decide(g,key) {
       if(stage===2 && g.flow.path<0){
         const [a,b]=p.combo.filter(k=>g.build.has(k))
         g.flow.path=routeFor(a,b).path
-      } else if(stage===3 && p.branches.length && matchChoice(g,key)){
+      } else if(stage===3 && !p.hidden && matchChoice(g,key)){
         r.kind='branch'
         g.picks=fixedOffers.branch.slice()
         return false
@@ -231,7 +233,7 @@ export function activeQuest(g,key) {
   const deity=typeof key==='number'
   const q=deity?gods[key]:schools[key]
   g.fx.sound('ascend')
-  g.fx.pickups.push({x:g.hero.x,s:3.5,t:1.13,title:'专精 · '+q.title,color:'#ffe786'})
+  g.fx.pickups.push({x:g.hero.x,s:3.5,t:1.13,title:common.specialty(q.title),color:'#ffe786'})
 }
 export function sight(g,key) {
   if(g.run&&!g.run.sightings.includes(key))g.run.sightings.push(key)

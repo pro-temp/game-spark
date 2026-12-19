@@ -59,7 +59,7 @@ function pool(g){
   }
   return Object.values(cards).filter(({id,max,term})=>{
     if(m[id]>=max || m[conflicts[id]] || eligible[id]===false)return false
-    if(term==='每关一次' && owned.includes(id))return false
+    if(term==='once' && owned.includes(id))return false
     if(door[id]&&!gates.has(door[id]))return false
     if(!rocks.length&&(id[0]==='E'||['F08','F09','F10','F12','G07','G08','G09','G10','L08'].includes(id)))return false
     if(id[0]==='L'){
@@ -126,7 +126,7 @@ function collection(g){
 export function claim(g,id){
   const p=g.team,m=p.mods,c=cards[id]
   p.perks.push(id)
-  if(c.term!=='即时'){
+  if(c.term!=='instant'){
     m[id]=(m[id]||0)+1
     if(c.duration)p.timers[id]=c.duration
   }

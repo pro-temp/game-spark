@@ -212,7 +212,7 @@ export class Monuments {
       u.damage.value=m?1-m.hp/m.max:1
       u.flash.value=m?m.flash:Math.max(0,1-fall.elapsed*6)
       const key=m?m.type:fall.type
-      const variant=g.flow&&g.flow.title(key)&&!g.flow.plan.branches.length
+      const variant=g.flow&&g.flow.plan&&g.flow.plan.hidden&&g.flow.plan.relic===key
       const skin=variant?g.flow.id:key
       if(mesh.userData.key!==skin) {
         const meta=cores[key]

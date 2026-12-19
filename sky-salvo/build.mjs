@@ -1,3 +1,4 @@
+import { page as labels, escapeHTML } from './src/copy.js'
 import { build } from 'esbuild'
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
@@ -105,6 +106,10 @@ const result = await build({
 })
 const css = await read('style.css') + '\n' + await read('harbor.css') + (dev ? '\n' + await read('dev.css') : '')
 const html = (await read('game.html'))
+  .replace(/\{\{(\w+)\}\}/g, (_, key) => {
+    if (typeof labels[key] !== 'string') throw new Error('Missing page.' + key)
+    return escapeHTML(labels[key])
+  })
   .replace('/* STYLE */', () => css)
   .replace('/* SCRIPT */', () => result.outputFiles[0].text)
 await writeFile('.' + entry + '.tmp', html)

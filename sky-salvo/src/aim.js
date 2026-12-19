@@ -1,3 +1,4 @@
+import { combat } from './copy.js'
 import { MUZZLE,PIVOT,BASE,SEA,STEP,clamp,gateTypes } from './content.js'
 import { loadout,wavePlan,mount,splitCount,cooldown } from './armory.js'
 import { targetAt } from './terrain.js'
@@ -59,7 +60,7 @@ export function treasureBell(game){
 
 export function gateLabel(g){
   if(g.type==='add')return '+'+g.value
-  if(g.type==='warp')return g.value>g.y?'传↓':'传↑'
+  if(g.type==='warp')return g.value>g.y?combat.warpDown:combat.warpUp
   return g.factor?'×'+g.factor:gateTypes[g.type].label
 }
 

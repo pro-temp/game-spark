@@ -1,3 +1,4 @@
+import { page, common, saveText, menuText, escapeHTML as esc } from './copy.js'
 import { heroes, heroIds, champions, canDeploy } from './heroes.js'
 import { difficulties, canStart, campaignName } from './difficulty.js'
 import { setupRange, refill, refreshGun, switchGun, cycle, summon, gallery, tryStatue } from './range.js'
@@ -20,7 +21,7 @@ try {
   const saved=localStorage.getItem(key)
   if (saved) Object.assign(prefs,JSON.parse(saved))
 } catch(error) {
-  console.warn('本地存档不可用',error)
+  console.warn(saveText.unavailable,error)
 }
 const records=['high','carried','direct','carriedWave','directWave','victories','hardWins','hellWins','hardHigh','hellHigh']
 for(const field of records){
@@ -39,14 +40,14 @@ if (!canDeploy(prefs.operator,prefs)) prefs.operator='assault'
 
 function save() {
   try { localStorage.setItem(key,JSON.stringify(prefs)) }
-  catch(error) { console.warn('本局纪录仅在当前窗口保留',error) }
+  catch(error) { console.warn(saveText.temporary,error) }
 }
 
 const audio=new Sound(), fx=new Effects(audio)
 let g=new Game(fx), replay=null, remember=0
 // Only replace or remove the snapshot this run last wrote or loaded.
 // A second tab can resume the same game and advance while this one is paused.
-let activeSlot=null, saveError=''
+let activeSlot=null, saveError=null
 let state='menu', view, drag=null
 let previous=0, elapsed=0, lastHud=0, recovering=false, sceneReady
 const held=new Set()
@@ -62,7 +63,7 @@ function refreshSlot(){
   try{
     raw=localStorage.getItem(checkpointKey)
     if(raw)data=parseCheckpoint(raw)
-  }catch(error){console.warn('进度读取失败',error)}
+  }catch(error){console.warn(saveText.read,error)}
   if(data&&(!canStart(data.game.run.difficulty,prefs)||!canDeploy(data.game.operator,prefs)))data=null
   $('resumeRun').hidden=!data
   $('resumeLabel').textContent=data?heroes[data.game.operator].name+' · '+runLabel(data.game):''
@@ -74,8 +75,8 @@ function clearSlot(expected=activeSlot){
     if(localStorage.getItem(checkpointKey)!==expected){refreshSlot();return false}
     localStorage.removeItem(checkpointKey)
   }catch(error){
-    console.warn('无法移除战役进度',error)
-    alert('无法更新进度。请检查浏览器是否允许本地存储。')
+    console.warn(saveText.remove,error)
+    alert(saveText.permissions)
     return false
   }
   activeSlot=null
@@ -83,7 +84,7 @@ function clearSlot(expected=activeSlot){
   return true
 }
 function saveStatus(message,failed=false){
-  saveError=failed?message:''
+  saveError=failed?message:null
   const status=$('saveStatus')
   status.textContent=message
   status.toggleAttribute('data-failed',failed)
@@ -91,26 +92,26 @@ function saveStatus(message,failed=false){
 function saveCheckpoint(){
   try{
     if(localStorage.getItem(checkpointKey)!==activeSlot){
-      saveStatus('其他窗口已更改存档，本局未保存',true)
+      saveStatus(saveText.changed,true)
       return false
     }
     const raw=checkpoint(g)
-    if(!parseCheckpoint(raw))throw Error('无法读取新的战役进度')
+    if(!parseCheckpoint(raw))throw Error(saveText.invalid)
     localStorage.setItem(checkpointKey,raw)
     activeSlot=raw
-    saveStatus('已自动保存')
+    saveStatus(saveText.saved)
     return true
   }catch(error){
-    console.warn('战役进度未保存',error)
-    saveStatus('保存失败，请检查浏览器存储空间和权限',true)
+    console.warn(saveText.failed,error)
+    saveStatus(saveText.quota,true)
     return false
   }
 }
 function saveRun(){
   if(state!=='draft'||!g.safePoint)return
-  if(!saveCheckpoint()){alert(saveError+'。仍停在整备界面。');return}
+  if(!saveCheckpoint()){alert(saveText.stay(saveError));return}
   const {raw,data}=refreshSlot()
-  if(raw!==activeSlot||!data){alert('未能读取新进度，仍停在整备界面。');return}
+  if(raw!==activeSlot||!data){alert(saveText.unreadable);return}
   audio.play('ready')
   menu()
 }
@@ -124,12 +125,12 @@ function resumeRun(){
   const restored=new Game(fx)
   try{restore(restored,data)}
   catch(error){
-    console.warn('战役进度无法恢复',error)
-    alert('这份进度无法继续，原进度已保留。')
+    console.warn(saveText.restore,error)
+    alert(saveText.kept)
     return
   }
   activeSlot=raw
-  saveStatus('已读取存档')
+  saveStatus(saveText.loaded)
   g=restored
   remember=0;pendingUnlock=null
   fx.clear()
@@ -141,13 +142,13 @@ function resumeRun(){
 // A second tab running the range must not overwrite a wave won in this tab.
 window.addEventListener('storage',e=>{
   if(e.key===checkpointKey){
-    if(refreshSlot().raw!==activeSlot&&g.run&&state==='draft')saveStatus('其他窗口已更改存档，本局未保存',true)
+    if(refreshSlot().raw!==activeSlot&&g.run&&state==='draft')saveStatus(saveText.changed,true)
     return
   }
   if(e.key!==key || !e.newValue)return
   let saved
   try { saved=JSON.parse(e.newValue) }
-  catch(error) { console.warn('其他窗口的存档无法读取',error);return }
+  catch(error) { console.warn(saveText.remote,error);return }
   if(!saved)return
   for(const k of records){
     if(Number.isSafeInteger(saved[k]))prefs[k]=Math.max(saved[k],prefs[k])
@@ -249,7 +250,7 @@ function titleIcon(button,name,title) {
 }
 function settings() {
   const audible=prefs.music||prefs.sfx
-  titleIcon($('sound'),audible?'sound':'mute',audible?'关闭声音':'打开声音')
+  titleIcon($('sound'),audible?'sound':'mute',audible?page.soundOff:menuText.soundOn)
   audio.configure(prefs.music,prefs.sfx)
   $('cutin').classList.toggle('still',!prefs.shake)
   if(view) view.motion=prefs.shake
@@ -331,7 +332,7 @@ function detailHint(){
   details.classList.toggle('fadeBottom',!bottom)
   details.classList.toggle('fadeTop',details.scrollTop>2)
   more.classList.toggle('toTop',bottom)
-  const label=bottom?'回到开头':'向下翻阅'
+  const label=bottom?menuText.top:page.readMore
   more.title=label
   more.setAttribute('aria-label',label)
 }
@@ -355,7 +356,8 @@ function modal(type,caption,heading,content,mainAction,other=[]) {
   $('actions').replaceChildren()
   const create=([label,action,name],container)=>{
     const b=document.createElement('button')
-    b.innerHTML=(name ? icon(name):'')+label
+    if(name)b.innerHTML=icon(name)
+    b.append(label)
     b.onclick=action
     container.append(b)
     return b
@@ -390,12 +392,12 @@ function start(mode,trial=prefs.operator,options=null,difficulty=prefs.difficult
   if(mode==='story'||mode==='endless'){
     const {raw,data}=refreshSlot()
     if(data){
-      if(!confirm('新开一局会放弃「'+runLabel(data.game)+'」的进度，确定开始吗？')||!clearSlot(raw))return
+      if(!confirm(saveText.overwrite(runLabel(data.game)))||!clearSlot(raw))return
     }else{
-      if(state==='pause'&&!confirm('放弃本局进度并重新开始？'))return
+      if(state==='pause'&&!confirm(saveText.restart))return
       activeSlot=raw
     }
-    saveStatus('每波结束自动保存')
+    saveStatus(saveText.auto)
   }
   record()
   remember=0
@@ -436,11 +438,11 @@ function fight() {
 function pause() {
   if (state!=='fight') return
   if(replay){endReplay();return}
-  const mode=g.mode==='story'?campaignName(g):'无尽'
-  modal('pause',g.mode==='range'?'武器试射场':g.gauntlet?'首领连战　'+stopwatch(g.duelTime):mode+' · 第 '+g.wave+' 波　/　'+format(runScore(g))+' 分','战斗暂停',
+  const mode=g.mode==='story'?campaignName(g):common.endless
+  modal('pause',g.mode==='range'?page.range:g.gauntlet?menuText.gauntletTime(stopwatch(g.duelTime)):menuText.score(mode,g.wave,format(runScore(g))),menuText.paused,
     '<div class="toggles"></div>'+inventory(g),
-    ['继续战斗',fight,'play'],[['重新开始',()=>start(g.mode,g.operator,g.exercise,g.run&&g.run.difficulty),'retry'],['返回主页',leave,'home']])
-  for (const [prop,name] of [['music','音乐'],['sfx','音效'],['shake','震动与闪光']]) {
+    [menuText.continue,fight,'play'],[[menuText.restart,()=>start(g.mode,g.operator,g.exercise,g.run&&g.run.difficulty),'retry'],[page.home,leave,'home']])
+  for (const [prop,name] of [['music',menuText.music],['sfx',menuText.sfx],['shake',menuText.shake]]) {
     const button=document.createElement('button')
     button.textContent=name
     button.classList.toggle('on',prefs[prop])
@@ -456,23 +458,23 @@ function pause() {
 function finish() {
   const won=g.done==='win'
   const onward=()=>{g.continueEndless();prepareWave()}
-  const retry=['再来一局',()=>start(g.mode,prefs.operator,null,g.run&&g.run.difficulty),'retry']
-  const home=['返回主页',menu,'home']
+  const retry=[menuText.retry,()=>start(g.mode,prefs.operator,null,g.run&&g.run.difficulty),'retry']
+  const home=[page.home,menu,'home']
   if (g.gauntlet) {
-    modal(g.done,'首领连战　/　击破 '+g.cleared+' 位',won?'六战全胜':'挑战结束',result(g,record()),retry,[home])
+    modal(g.done,menuText.gauntletScore(g.cleared),won?menuText.perfect:menuText.over,result(g,record()),retry,[home])
   } else {
     if(!won)clearSlot()
-    const caption=(g.mode==='story'?campaignName(g):'无尽')+(g.run.final?'　/　零点天井':'　/　第 '+g.wave+' 波')
+    const caption=(g.mode==='story'?campaignName(g):common.endless)+('　/　'+(g.run.final?common.well:common.wave(g.wave)))
     const secondary=won?[retry,home]:[home]
     if(g.downfall&&g.downfall.trial){
       const trial=g.downfall.trial
-      secondary.unshift([trial.phase===undefined?'练习此敌':'练习此招',()=>start('range',g.operator,trial),'aim'])
+      secondary.unshift([trial.phase===undefined?menuText.practiceEnemy:menuText.practiceMove,()=>start('range',g.operator,trial),'aim'])
     }
     // Capture the winning operator and persist the victory before offering a swap.
     const stats=result(g,record(),prefs)
     const summary=()=>{
-      modal(g.done,caption,won?'突围成功':g.run.final?'决战失利':'防线失守',
-        stats,won?['继续无尽',onward,'infinity']:retry,secondary)
+      modal(g.done,caption,won?menuText.won:g.run.final?menuText.lostFinal:menuText.lost,
+        stats,won?[menuText.onward,onward,'infinity']:retry,secondary)
       audio.play(g.done)
     }
     if(pendingUnlock)reveal(pendingUnlock,true,summary)
@@ -485,17 +487,17 @@ function finish() {
 function leave(){
   if(g.run&&g.wave>1){
     if(g.canSettle){
-      if(!confirm('无尽挑战已守至第 '+g.cleared+' 波，确定结算？如需继续，可取消后选择保存并退出。'))return
+      if(!confirm(saveText.settle(g.cleared)))return
       clearSlot()
-      const caption=(g.run.won?'续战无尽':'直达无尽')+'　/　本段守住 '+g.runClears+' 波'
-      modal('win',caption,'远征结算',result(g,record(),prefs),['返回主页',menu,'home'])
+      const caption=menuText.defended(g.run.won?menuText.carried:menuText.direct,g.runClears)
+      modal('win',caption,menuText.settled,result(g,record(),prefs),[page.home,menu,'home'])
       return
     }
     const {raw,data}=refreshSlot()
     const saved=raw===activeSlot&&data
-    if(g.safePoint&&saved&&!saveError){menu();return}
-    const msg=saved?'下次可从「'+runLabel(data.game)+'」整备继续，本波战斗将重来。':'当前进度未保存。'
-    if(!confirm(msg+'确定返回主页？'))return
+    if(g.safePoint&&saved&&saveError===null){menu();return}
+    const msg=saved?saveText.leave(runLabel(data.game)):saveText.unsaved
+    if(!confirm(msg))return
   }
   menu()
 }
@@ -573,8 +575,8 @@ $('statueTry').onclick=()=>{
     tryStatue(g,key)
     hud(g,fx)
   }
-  modal('gallery','武器试射场 · 自动瞄准，60 击体验','试用雕像',cards,['返回试射场',fight],[
-    ['清除雕像效果',()=>preview(null)]
+  modal('gallery',menuText.gallery,page.statues,cards,[menuText.back,fight],[
+    [menuText.remove,()=>preview(null)]
   ])
   cards.onclick=e=>{
     const button=e.target.closest('[data-relic]')
@@ -625,7 +627,7 @@ $('cards').onclick=e=>{
   if(button) pick(Number(button.dataset.card))
 }
 function showArchives() {
-  modal('archive','追猎勋章　'+medalCount(prefs.medals)+' / 6','行动档案',archives(prefs),['返回主页',menu,'home'])
+  modal('archive',menuText.medals(medalCount(prefs.medals)),page.log,archives(prefs),[page.home,menu,'home'])
   $('supports').onclick=e=>{
     const item=e.target.closest('button')
     if(!item || item.disabled)return
@@ -658,7 +660,7 @@ $('redraw').onclick=()=>{
 $('help').onclick=()=>{
   audio.unlock()
   audio.play('click')
-  modal('help','生存手册','玩法说明',instruction(),['知道了',menu])
+  modal('help',menuText.manual,page.help,instruction(),[menuText.confirm,menu])
 }
 $('sound').onclick=()=>{
   audio.unlock()
@@ -674,7 +676,7 @@ $('full').onclick=async()=>{
 }
 document.addEventListener('fullscreenchange',()=>{
   const on=!!document.fullscreenElement
-  titleIcon($('full'),on?'exit':'full',on?'退出全屏':'全屏')
+  titleIcon($('full'),on?'exit':'full',on?menuText.exit:page.fullscreen)
 })
 
 const directions=['ArrowLeft','ArrowRight','KeyA','KeyD']
@@ -805,12 +807,12 @@ function init() {
     antialias:devicePixelRatio<1.25,powerPreference:'high-performance',alpha:false
   })
   if (!context) {
-    modal('error','渲染器不可用','无法启动 3D 画面','<p>请用支持 WebGL 2 的浏览器打开游戏，并开启浏览器的图形加速。</p>',['返回主页',menu])
+    modal('error',menuText.renderer,menuText.cannotStart,'<p>'+esc(menuText.webgl)+'</p>',[page.home,menu])
     return
   }
   view=new View(canvas,$('labels'),context)
   view.motion=prefs.shake
-  preparePortraits().catch(error=>console.warn('立绘预加载未完成',error))
+  preparePortraits().catch(error=>console.warn(menuText.artError,error))
   const shaders=view.renderer.compileAsync(view.scene,view.camera)
   sceneReady=Promise.all([view.bridge.ready,view.cast.ready,view.statues.ready,shaders]).then(()=>view.draw(g,fx))
 }

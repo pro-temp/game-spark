@@ -1,3 +1,7 @@
+import {
+  page, common, numberText, battleText, codexText, flowGuideText, draftHeadings, forgeText, aidText,
+  mutations, draftText, buildText, bountyText, draftHints, escapeHTML as esc
+} from './copy.js'
 import { heroes } from './heroes.js'
 import { campaignName } from './difficulty.js'
 import { chapters, rivals } from './atlas.js'
@@ -11,36 +15,24 @@ import { icon } from './icons.js'
 import { sceneArt, enemyArt, flowArt, flowInk, pad } from './ui-art.js'
 
 const el=id=>document.getElementById(id)
-const paths=['AB','AC','BC']
-const labels={
-  core:'选择流派核心',normal:'选择永久强化',rare:'夺取首领战利品',branch:'确定最终分支',
-  support:'选择本章支援',forge:'改造武器位',aid:'预备终战支援',bounty:'高压悬赏',
-  advance:'战区简报',encounter:'迎战强敌',final:'终战简报',resupply:'远征补给'
-}
-const forge=[
-  ['rapid','快装','−12%','专武特效冷却缩短 12%，适合高频触发打法。'],
-  ['power','重铸','+18%','专武特效伤害提升 18%，让每次爆发更痛。']
-]
-const aid=[
-  ['heal','急救','+25','终战首次生命跌破 35 时，立即回复 25 生命。'],
-  ['aim','聚焦','+20%','终战首次打出首领破绽后，额外增伤 20%，持续 5 秒。']
-]
+const paths=branchPairs.map(pair=>pair.map(i=>codexText.cardLetters[i]).join(''))
+const forge=[{image:'rapid',...forgeText.quick},{image:'power',...forgeText.heavy}]
+const aid=[{image:'heal',...aidText.heal},{image:'aim',...aidText.focus}]
 const tones=['#95eeff','#ffc064']
-const mutations=['涌潮提前 3 秒','补给停留缩短 1 秒','悬赏分数翻倍']
 const name=key=>cards[key][0]
-const count=n=>Number(n).toLocaleString('en-US')
-const pathName=(id,path)=>schools[id].branches.length?schools[id].branches[path][0]:schools[id].name+'流'
-const chips=(g,keys)=>keys.map(k=>'<span class="'+(g.build.has(k)?'inHand':'')+'">'+name(k)+'</span>').join('')
+const count=n=>numberText(Number(n))
+const pathName=(id,path)=>schools[id].hidden?common.school(schools[id].name):schools[id].branches[path][0]
+const chips=(g,keys)=>keys.map(k=>'<span class="'+(g.build.has(k)?'inHand':'')+'">'+esc(name(k))+'</span>').join('')
 const ordinary=g=>Array.from(g.build).filter(k=>ordinaryCards.includes(k))
 const lastSupply=g=>g.wave===supplyWaves[supplyWaves.length-1]
-const badge=(key,label)=>'<span class="draftBadge">'+icon(key)+label+'</span>'
+const badge=(key,label)=>'<span class="draftBadge">'+icon(key)+esc(label)+'</span>'
 
 function core(g,id){
   const p=schools[id]
-  const group=families.find(f=>f.includes(id))[0]
+  const group=families.find(f=>f.includes(id,1))[0]
   return {
     color:flowInk(id), art:flowArt(id), label:group,
-    title:p.name+'流', subtitle:p.core+'　→　'+arts[id].name, desc:p.intro,
+    title:common.school(p.name), subtitle:p.core+'　→　'+arts[id].name, desc:p.intro,
     bottom:'<div class="draftChips">'+chips(g,p.combo)+'</div>'+
       '<div class="campGear">'+badge('aim',p.gear)+badge('crown',p.monument)+'</div>'
   }
@@ -56,24 +48,24 @@ function ordinaryCard(g,key){
   const fit=matchChoice(g,key)
   const notes=[]
   if(fit){
-    if(!n)notes.push(lastSupply(g)?'最后一张配套':'后续配套权重 ×1.65')
+    if(!n)notes.push(lastSupply(g)?draftText.last:draftText.weight)
     if(n===1){
       const held=plan.combo.find(k=>g.build.has(k))
-      notes.push('成型 · '+pathName(g.flow.id,routeFor(held,key).path)+'　解锁'+arts[g.flow.id].name)
+      notes.push(draftText.unlock(pathName(g.flow.id,routeFor(held,key).path),arts[g.flow.id].name))
     }
     if(n===2){
-      const result=g.flow.weapon&&g.flow.seal?'达成满配':'配套齐全'
-      notes.push(result+(plan.branches.length?' · 可重选分支':''))
+      const result=g.flow.weapon&&g.flow.seal?draftText.full:draftText.all
+      notes.push(result+(!plan.hidden?draftText.reset:''))
     }
   }
   if(g.wave===7){
     const alt=routeFor(ordinary(g)[0],key)
-    if(alt.id!==g.flow.id)notes.push('第 8 波可转 '+schools[alt.id].name+'流')
+    if(alt.id!==g.flow.id)notes.push(draftText.pivot(schools[alt.id].name))
   }
-  if(combo)notes.push('激活 '+pair.name+' · '+pair.effect)
-  else if(other)notes.push('搭配 '+name(other)+' · '+pair.name)
-  if(!notes.length) notes.push('独立生效 · 保留本系效果')
-  return {title,image,color,desc,label:fit?'本系配套':'跨流派',fit,bottom:notes.join('<br>')}
+  if(combo)notes.push(draftText.link(pair.name,pair.effect))
+  else if(other)notes.push(draftText.pair(name(other),pair.name))
+  if(!notes.length) notes.push(draftText.independent)
+  return {title,image,color,desc,label:fit?draftText.matching:draftText.cross,fit,bottom:notes.map(esc).join('<br>')}
 }
 
 function option(g,key,i) {
@@ -82,31 +74,31 @@ function option(g,key,i) {
   if(run.kind==='normal')return ordinaryCard(g,key)
   if(run.kind==='rare'||run.kind==='resupply'){
     const [title,image,color,desc]=cards[key]
-    return {title,image,color,desc,label:run.kind==='rare'?'首领稀有牌':'远征补给',
-      bottom:run.kind==='rare'?'保留 '+g.flow.plan.core:key==='stack'?'本局永久，可叠加':'立即生效'}
+    return {title,image,color,desc,label:run.kind==='rare'?draftText.rare:draftHeadings.resupply,
+      bottom:esc(run.kind==='rare'?draftText.keep(g.flow.plan.core):key==='stack'?draftText.stack:draftText.instant)}
   }
   if(run.kind==='branch'){
     const p=g.flow.plan, [title,desc]=p.branches[i]
     const pair=branchPairs[i].map(n=>p.combo[n])
-    return {title,desc,image:cards[pair[0]][1],color:flowInk(g.flow.id),label:paths[i]+' 分支',
-      subtitle:i===g.flow.path?'当前分支':'',bottom:'<div class="draftChips">'+chips(g,pair)+'</div>'}
+    return {title,desc,image:cards[pair[0]][1],color:flowInk(g.flow.id),label:draftText.branch(paths[i]),
+      subtitle:i===g.flow.path?draftText.current:'',bottom:'<div class="draftChips">'+chips(g,pair)+'</div>'}
   }
   if(run.kind==='support'){
-    const [title,desc]=chapters[run.arena].support[i].split(/\s*\/\s*/)
-    return {title,desc,image:i?'bolt':'shield',color:tones[i],label:'战区支援',bottom:'本章剩余 3 波生效'}
+    const {title,desc}=chapters[run.arena].support[i]
+    return {title,desc,image:i?'bolt':'shield',color:tones[i],label:draftText.support,bottom:esc(draftText.supportTerm)}
   }
-  const [image,title,subtitle,desc]=(run.kind==='forge'?forge:aid)[i]
+  const {image,title,subtitle,desc}=(run.kind==='forge'?forge:aid)[i]
   return {image,title,subtitle,desc,color:tones[i],
-    label:run.kind==='forge'?'钢厂改造':'终战支援',bottom:run.kind==='forge'?'换枪后依然保留至本局结束':'抵达零点天井终战生效'}
+    label:run.kind==='forge'?draftText.forge:battleText.support,bottom:esc(run.kind==='forge'?draftText.forgeTerm:draftText.finalTerm)}
 }
 
 function choice(g,key,i){
   const o=option(g,key,i)
   return '<button class="campPick'+(o.fit?' matching':'')+'" style="--ink:'+o.color+'" data-card="'+i+'">'+
     '<span class="pickFrame">'+(o.art||'<i>'+icon(o.image)+'</i>')+
-      '<b class="pickIndex">'+(i+1)+'</b><span class="pickLabel">'+o.label+'</span></span>'+
-    '<span class="pickText"><span class="pickTitle"><strong>'+o.title+'</strong>'+(o.subtitle?'<em>'+o.subtitle+'</em>':'')+'</span>'+
-    '<span class="pickDesc">'+o.desc+'</span><span class="pickFoot">'+o.bottom+'</span></span></button>'
+      '<b class="pickIndex">'+(i+1)+'</b><span class="pickLabel">'+esc(o.label)+'</span></span>'+
+    '<span class="pickText"><span class="pickTitle"><strong>'+esc(o.title)+'</strong>'+(o.subtitle?'<em>'+esc(o.subtitle)+'</em>':'')+'</span>'+
+    '<span class="pickDesc">'+esc(o.desc)+'</span><span class="pickFoot">'+o.bottom+'</span></span></button>'
 }
 
 // These waves have no card decision. The briefing itself launches the wave.
@@ -115,16 +107,16 @@ function briefing(g){
   const chapter=chapters[arena]
   const idx=final?finalist:leg===3?6:leg===6?7:leg===5?5:0
   const unit=final?rivals[idx]:chapter.units[idx]
-  const label=final?'终极首领':leg===6?'章末首领':leg===3?'精英战':leg===5?'重点敌人':'战区简报'
+  const label=final?common.ultimate:leg===6?common.guardian:leg===3?draftText.elite:leg===5?draftText.target:draftHeadings.advance
   const title=kind==='advance'?chapter.name:unit.name
   const cue=final?unit.title:kind==='advance'?chapter.sub:unit.move
   const tip=final?unit.fair:kind==='advance'?chapter.relief:leg===3?chapter.elite[1]:leg===6?chapter.beat:unit.tip
-  const cost=final?'进入终战':leg===3||leg===6?'迎战':'开始防守'
+  const cost=final?draftText.final:leg===3||leg===6?draftText.engage:draftText.defend
   const art=kind==='advance'?sceneArt(arena):enemyArt(arena,idx)
   return '<button data-card="0" class="campAction '+(kind==='advance'?'landscapeArt':'')+'">'+
-    '<span class="actionPhoto">'+art+'</span><span class="actionText"><span class="missionKicker">'+label+'</span>'+
-    '<strong>'+title+'</strong><em>'+cue+'</em><span class="pickDesc">'+tip+'</span>'+
-    '<span class="actionGo">'+cost+icon('chevron')+'</span></span></button>'
+    '<span class="actionPhoto">'+art+'</span><span class="actionText"><span class="missionKicker">'+esc(label)+'</span>'+
+    '<strong>'+esc(title)+'</strong><em>'+esc(cue)+'</em><span class="pickDesc">'+esc(tip)+'</span>'+
+    '<span class="actionGo">'+esc(cost)+icon('chevron')+'</span></span></button>'
 }
 
 function pathInfo(g,prefs) {
@@ -133,62 +125,63 @@ function pathInfo(g,prefs) {
   const shifted=endless && g.wave>campaignLength
   const road=(endless?arenaNames.slice(0,4):arenaNames).map((label,i)=>{
     const status=i===arena?'current':g.wave<=campaignLength&&i<arena?'clear':''
-    return '<span class="'+status+'"'+(i===arena?' aria-current="step"':'')+'><i>'+(i<4?pad(i+1):icon('skull'))+'</i>'+label+'</span>'
+    return '<span class="'+status+'"'+(i===arena?' aria-current="step"':'')+'><i>'+(i<4?pad(i+1):icon('skull'))+'</i>'+esc(label)+'</span>'
   })
   el('missionPath').innerHTML=road.join('')
-  el('road').innerHTML=final?'<span class="arenaLast">'+icon('crown')+' 最终决战</span>':
-    Array.from({length:6},(_,j)=>'<span aria-label="本章第 '+(j+1)+' 波"'+(j===leg-1?' aria-current="step"':'')+
+  el('road').innerHTML=final?'<span class="arenaLast">'+icon('crown')+' '+esc(draftText.lastBattle)+'</span>':
+    Array.from({length:6},(_,j)=>'<span aria-label="'+esc(draftText.wave(j+1))+'"'+(j===leg-1?' aria-current="step"':'')+
       ' class="'+(j===leg-1?'current':j<leg?'clear':'')+'">'+
       (j===5?icon('skull'):j===2?icon('aim'):j+1)+'</span>').join('')
-  const tag=endless?'无尽':campaignName(g)
-  const stage=final?tag+'　/　已守住 24 波':tag+'　/　第 '+pad(g.wave)+' 波'
+  const tag=endless?common.endless:campaignName(g)
+  const stage=final?draftText.cleared(tag):draftText.stage(tag,pad(g.wave))
   el('upcoming').textContent=heroes[g.operator].name+'　·　'+stage
   const [title,hint,reward]=g.route.desc
   const omen=!endless && arena===3 && g.wave>=19
   const rival=rivals[g.run.finalist]
-  const mission=omen&&leg===1?'终战情报 · '+rival.mechanic+'。'+rival.strategy:
+  const mission=omen&&leg===1?draftText.intel(rival.mechanic,rival.strategy):
     endless&&arena===3&&(leg===1||leg===6)?chapters[arena].cue:hint
-  const extra=omen?'终敌 · '+rivals[g.run.finalist].name:shifted?'异变 · '+mutations[g.run.mutator]:''
-  el('missionBrief').innerHTML='<span class="missionName">'+title+'</span>'+
-    '<span class="missionTip">'+mission+'</span>'+
-    (omen?'<button class="lastClue" aria-haspopup="dialog" title="查看终敌信物和三个阶段">'+icon('skull')+extra+icon('chevron')+'</button>':
-      extra?'<span class="lastClue">'+icon('bolt')+extra+'</span>':'')
+  const extra=omen?draftText.rival(rival.name):shifted?draftText.change(mutations[g.run.mutator]):''
+  el('missionBrief').innerHTML='<span class="missionName">'+esc(title)+'</span>'+
+    '<span class="missionTip">'+esc(mission)+'</span>'+
+    (omen?'<button class="lastClue" aria-haspopup="dialog" title="'+esc(draftText.reveal)+'">'+icon('skull')+esc(extra)+icon('chevron')+'</button>':
+      extra?'<span class="lastClue">'+icon('bolt')+esc(extra)+'</span>':'')
   if(omen)el('missionBrief').querySelector('button').onclick=()=>previewRival(g.run.finalist)
   el('saveRun').hidden=!g.safePoint
   const leave=el('draftHome')
   const settle=g.canSettle
-  const action=settle?'结算无尽并退出':'返回主页'
-  leave.toggleAttribute('data-settle',settle)
+  const action=settle?draftText.exit:page.home
+  if(settle)leave.dataset.settle=draftText.settle
+  else delete leave.dataset.settle
   leave.setAttribute('aria-label',action)
-  leave.title=action+' (Esc)'
-  el('chooseTitle').textContent=labels[g.run.kind]
+  leave.title=draftText.key(action)
+  el('chooseTitle').textContent=draftHeadings[g.run.kind]
   const track=el('buildTrack')
   track.disabled=!g.flow.plan
   if(g.flow.plan) {
     const {id,plan,formed,full,path,weapon,seal}=g.flow
-    const status=full?'满配':formed?(plan.branches.length?pathName(id,path):'已成型'):'配套 '+buildStage(g)+'/3'
+    const status=full?page.full:formed?(!plan.hidden?pathName(id,path):draftText.formed):draftText.count(buildStage(g))
     const discovered=prefs.completed.includes(id)
-    track.title='查看'+plan.name+'流的本局配套、武器和印记'
+    track.title=draftText.inspect(plan.name)
     track.onclick=()=>showBuild(g)
-    track.innerHTML='<strong style="color:'+flowInk(id)+'">'+(discovered?icon('trophy'):'')+plan.name+'流 · '+status+
-      '<span class="trackHint">详情</span>'+icon('chevron')+'</strong>'+
+    track.innerHTML='<strong style="color:'+flowInk(id)+'">'+(discovered?icon('trophy'):'')+esc(common.school(plan.name))+' · '+esc(status)+
+      '<span class="trackHint">'+esc(draftText.details)+'</span>'+icon('chevron')+'</strong>'+
       '<span class="draftChips">'+chips(g,plan.combo)+'</span>'+
-      '<span class="trackStamps"><i class="'+(weapon?'lit':'')+'" title="'+plan.gear+'">'+icon('aim')+'</i>'+
-      '<i class="'+(seal?'lit':'')+'" title="'+plan.monument+'">'+icon('crown')+'</i></span>'
+      '<span class="trackStamps"><i class="'+(weapon?'lit':'')+'" title="'+esc(plan.gear)+'">'+icon('aim')+'</i>'+
+      '<i class="'+(seal?'lit':'')+'" title="'+esc(plan.monument)+'">'+icon('crown')+'</i></span>'
   }else{
     track.title=''
     track.onclick=null
-    track.textContent='3 选 1　/　第 8 波有机会更换核心'
+    track.textContent=draftText.first
   }
-  if(final)return '战前自动回复 30 生命、大招能量补至至少 50，整备完毕即可开打！'
-  if(g.wave===6)return '下一波可选第 2 张普通强化，第 8 波领取首领战利品。'
-  if(endless && leg===2)return '守住防线，下一波迎战精英。'
-  if(endless && leg===6)return '击败章末首领后，可在下一章开始时结算。'
+  if(final)return draftText.prepare
+  if(g.wave===6)return draftText.second
+  if(endless && leg===2)return draftText.upcoming
+  if(endless && leg===6)return draftText.end
   return reward
 }
 
 const detail=(heading,status,desc,active)=>'<section class="buildItem'+(active?' held':'')+'">'+
-  '<h3>'+heading+'<small>'+status+'</small></h3><p>'+desc+'</p></section>'
+  '<h3>'+esc(heading)+'<small>'+esc(status)+'</small></h3><p>'+esc(desc)+'</p></section>'
 
 function branchForecast(g){
   if(g.run.kind!=='normal')return ''
@@ -200,12 +193,12 @@ function branchForecast(g){
     if(match&&fitted.length===1){
       const {path}=routeFor(fitted[0],k)
       const [title,effect]=plan.branches[path]
-      return detail(name(k),'成型 · '+title,effect+' '+arts[id].name+' · '+arts[id].formed,true)
+      return detail(name(k),buildText.formed(title),effect+' '+arts[id].name+' · '+arts[id].formed,true)
     }
     if(g.wave===7){
       const alt=routeFor(first,k),p=schools[alt.id]
-      const next=p.branches.length?p.branches[alt.path]:[p.core,p.formed]
-      return detail(name(k),'第 8 波可转'+p.name+'流',p.intro+' '+next[0]+' · '+next[1],false)
+      const next=!p.hidden?p.branches[alt.path]:[p.core,p.formed]
+      return detail(name(k),buildText.change(p.name),p.intro+' '+next[0]+' · '+next[1],false)
     }
     return ''
   }).join('')
@@ -223,73 +216,72 @@ function showDetails(title,accent,html){
 }
 function previewRival(index){
   const r=rivals[index]
-  const stamp='<div class="buildHero">'+enemyArt(4,index)+'<div><strong>'+r.title+'</strong><p>'+r.clue+'</p></div></div>'
-  const phases=r.phases.map(([name,desc],i)=>detail(name,['100–65%','65–30%','30% 以下'][i],desc,true))
-  showDetails('终敌信物 · '+r.name,r.accent,stamp+'<div class="buildGrid">'+phases.join('')+detail(r.mechanic,'应对',r.strategy,true)+'</div>')
+  const stamp='<div class="buildHero">'+enemyArt(4,index)+'<div><strong>'+esc(r.title)+'</strong><p>'+esc(r.clue)+'</p></div></div>'
+  const phases=r.phases.map(([name,desc],i)=>detail(name,buildText.phases[i],desc,true))
+  showDetails(buildText.clue(r.name),r.accent,stamp+'<div class="buildGrid">'+phases.join('')+detail(r.mechanic,codexText.counter,r.strategy,true)+'</div>')
 }
 function showBuild(g){
   const {id,plan:p,formed,path,seal,weapon,full,stamps}=g.flow
   const {run,divine}=g
-  const branch=formed&&p.branches.length?p.branches[path]:null
+  const branch=formed&&!p.hidden?p.branches[path]:null
   const missing=p.combo.filter(k=>!g.build.has(k)).map(name)
   if(!weapon)missing.push(p.gear)
-  if(!seal)missing.push(p.monument+'印记')
-  const required=missing.length?'尚缺 '+missing.join('、')+'。':''
+  if(!seal)missing.push(buildText.imprint(p.monument))
+  const required=missing.length?buildText.missing(missing):''
   const equipped=arsenal[g.mount||'base']
   const gun=arsenal[p.weapon],stone=cores[p.relic]
   const slot=g.cores.slots.find(s=>s&&s.type===p.relic)
-  const stoneState=seal?'印记已激活':slot?'还需 '+count(slot.hp)+' 次命中':'待击破'
-  const current=weapon?'已装备':'当前 · '+equipped.name
+  const stoneState=seal?buildText.sealed:slot?buildText.hits(count(slot.hp)):buildText.intact
+  const current=weapon?buildText.equipped:buildText.current(equipped.name)
   const forgeType=run.forge && forge[run.forge==='quick'?0:1]
   const dual=links.filter(link=>link.keys.every(key=>g.build.has(key)))
   const owned=[...g.build].filter(k=>!p.combo.includes(k))
-  const card=k=>detail(name(k),g.build.has(k)?'已持有':'待获取',cards[k][3],g.build.has(k))
+  const card=k=>detail(name(k),g.build.has(k)?buildText.owned:buildText.pending,cards[k][3],g.build.has(k))
   const move=arts[id]
-  let parts=detail('流派大招 · '+move.name,formed?'已激活':'需 2 张配套解锁',move.formed+' 充能加速：'+move.trigger+'。',formed)
-  parts+=detail('满配进化',full?'已激活':'待激活',move.full+' 自然充能再提速 35%。',full)
-  parts+=detail('流派成型',formed?'已激活':'需 2 张配套解锁',p.formed,formed)
-  if(branch)parts+=detail('分支 · '+branch[0],'已激活',branch[1],true)
-  parts+=detail('满配特效',full?'已激活':'待激活',required+p.final,full)
-  const gunNote=(gun.name===p.gear?'':'原型为「'+gun.name+'」。')+gun.note+'。'
-  const stoneNote=(stone.name===p.monument?'':'原型为「'+stone.name+'」。')+stone.description
-  parts+=detail('专武 · '+p.gear,current,gunNote+p.bonus+' 流派大招伤害额外 +12%。',weapon)
-  if(forgeType)parts+=detail('武器改造 · '+forgeType[1],'换枪保留',forgeType[3],true)
-  parts+=detail('雕像 · '+p.monument,stoneState,stoneNote,seal)
-  parts+=detail('雕像印记',seal?'本局永久':'击破对应雕像获得',p.token+' 流派大招自然充能提速 15%。',seal)
-  if(stamps.length)parts+=detail('已获印记',stamps.length+' 枚',
-    stamps.map(k=>k===p.relic?p.monument:cores[k].name).join('、')+'（仅当前流派对应的印记生效）。',true)
-  if(divine.id>=0)parts+=detail('古神像 · '+divine.god.name,'全伤害 +'+Math.round((divine.boost-1)*100)+'%',
-    divine.stage===3?'已破封，剩余神力 '+count(divine.remaining)+' 次。':'破封进度 '+count(divine.hits)+' / '+count(divine.total)+'（跨章保留）。',divine.stage>0)
+  let parts=detail(flowGuideText.ultimate(move.name),formed?buildText.active:buildText.needCards,buildText.charge(move.formed,move.trigger),formed)
+  parts+=detail(flowGuideText.evolve,full?buildText.active:buildText.inactive,buildText.full(move.full),full)
+  parts+=detail(buildText.ready,formed?buildText.active:buildText.needCards,p.formed,formed)
+  if(branch)parts+=detail(buildText.branch(branch[0]),buildText.active,branch[1],true)
+  parts+=detail(flowGuideText.effect,full?buildText.active:buildText.inactive,required+p.final,full)
+  const gunNote=(p.hidden?buildText.prototypeName(gun.name):'')+gun.note
+  const stoneNote=(p.hidden?buildText.prototypeName(stone.name):'')+stone.description
+  parts+=detail(flowGuideText.gun(p.gear),current,buildText.bonus(gunNote,p.bonus),weapon)
+  if(forgeType)parts+=detail(buildText.forge(forgeType.title),buildText.keep,forgeType.desc,true)
+  parts+=detail(flowGuideText.statue(p.monument),stoneState,stoneNote,seal)
+  parts+=detail(flowGuideText.imprint,seal?buildText.permanent:buildText.earn,buildText.token(p.token),seal)
+  if(stamps.length)parts+=detail(buildText.collected,buildText.stamps(stamps.length),
+    buildText.effects(stamps.map(k=>k===p.relic?p.monument:cores[k].name)),true)
+  if(divine.id>=0)parts+=detail(buildText.god(divine.god.name),buildText.boost(Math.round((divine.boost-1)*100)),
+    divine.stage===3?buildText.released(count(divine.remaining)):buildText.progress(count(divine.hits),count(divine.total)),divine.stage>0)
   if(run.aid){
     const supply=aid[run.aid==='aid'?0:1]
-    parts+=detail('终战 · '+supply[1],'已准备',supply[3],true)
+    parts+=detail(buildText.final(supply.title),buildText.prepared,supply.desc,true)
   }
   if(run.support>=0&&!run.final){
-    const [title,desc]=chapters[run.arena].support[run.support].split(/\s*\/\s*/)
-    parts+=detail('支援 · '+title,'本章有效',desc,true)
+    const {title,desc}=chapters[run.arena].support[run.support]
+    parts+=detail(buildText.support(title),buildText.chapter,desc,true)
   }
-  if(g.endlessPower)parts+=detail('永久增伤',count(g.endlessPower)+' 层','本局基础伤害 +'+14*g.endlessPower+'%。',true)
+  if(g.endlessPower)parts+=detail(cards.stack[0],buildText.stacks(count(g.endlessPower)),buildText.power(14*g.endlessPower),true)
   const list=p.combo.map(card).join('')+owned.map(card).join('')+
-    dual.map(link=>detail('联动 · '+link.name,'已激活',link.keys.map(name).join(' + ')+'。'+link.effect+'。',true)).join('')
-  const summary='<div class="buildHero">'+flowArt(id)+'<div><strong>'+p.core+'</strong><p>'+p.intro+'</p></div></div>'
+    dual.map(link=>detail(buildText.link(link.name),buildText.active,buildText.linkEffect(link.keys.map(name).join(' + '),link.effect),true)).join('')
+  const summary='<div class="buildHero">'+flowArt(id)+'<div><strong>'+esc(p.core)+'</strong><p>'+esc(p.intro)+'</p></div></div>'
   const forecast=branchForecast(g)
-  const preview=forecast?'<h3>本波选牌预览</h3><div class="buildGrid">'+forecast+'</div><h3>本局效果</h3>':''
-  showDetails(p.name+'流 · 本局详情',flowInk(id),summary+preview+'<div class="buildGrid">'+parts+'</div><h3>本系配套 '+buildStage(g)+
-    ' / 3'+(owned.length?'　·　其他手牌 '+owned.length:'')+'</h3><div class="buildGrid">'+list+'</div>')
+  const preview=forecast?'<h3>'+esc(buildText.preview)+'</h3><div class="buildGrid">'+forecast+'</div><h3>'+esc(buildText.effectsTitle)+'</h3>':''
+  showDetails(buildText.summary(p.name),flowInk(id),summary+preview+'<div class="buildGrid">'+parts+'</div><h3>'+esc(buildText.count(buildStage(g)))+esc(owned.length?buildText.others(owned.length):'')+'</h3><div class="buildGrid">'+list+'</div>')
 }
 
 function compare(g,id,path,old){
   const p=schools[id], equipped=g.mount===p.weapon,seal=g.flow.stamps.includes(p.relic)
-  let text='<p>'+p.intro+'</p>'
+  let text='<p>'+esc(p.intro)+'</p>'
   if(path>=0){
-    text+='<p><strong>成型</strong>　'+p.formed+'</p>'
-    if(p.branches.length) text+='<p><strong>'+pathName(id,path)+'</strong>　'+p.branches[path][1]+'</p>'
+    text+='<p><strong>'+esc(page.formed)+'</strong>　'+esc(p.formed)+'</p>'
+    if(!p.hidden) text+='<p><strong>'+esc(pathName(id,path))+'</strong>　'+esc(p.branches[path][1])+'</p>'
   }
   return '<section style="--ink:'+flowInk(id)+'"><div class="pivotHead">'+flowArt(id)+
-    '<span><small>'+(old?'保留并选稀有牌':'转流后立即成型')+'</small><strong>'+p.name+'流</strong>'+p.core+'</span></div>'+
+    '<span><small>'+esc(old?buildText.preserve:buildText.switch)+'</small><strong>'+esc(common.school(p.name))+'</strong>'+esc(p.core)+'</span></div>'+
     '<div class="draftChips">'+chips(g,p.combo)+'</div>'+text+
-    '<div class="previewFit">'+badge('aim',p.gear)+'<em>'+(equipped?'已装备':'待装备')+'</em>'+
-    badge('crown',p.monument)+'<em>'+(seal?'已有印记':'待击破')+'</em></div></section>'
+    '<div class="previewFit">'+badge('aim',p.gear)+'<em>'+esc(equipped?buildText.equipped:buildText.unequipped)+'</em>'+
+    badge('crown',p.monument)+'<em>'+esc(seal?buildText.earned:buildText.intact)+'</em></div></section>'
 }
 
 function pivotOffer(g){
@@ -298,11 +290,11 @@ function pivotOffer(g){
   offer.hidden=!alt
   if(!alt){offer.onclick=null;return}
   const p=schools[alt.id]
-  offer.innerHTML=icon('swap')+'<strong>'+(p.branches.length?'转流':'隐藏转流')+' · '+p.name+'流</strong>'+
-    '<span>'+ordinary(g).map(name).join(' + ')+'</span><em>对比后决定 '+icon('chevron')+'</em>'
+  offer.innerHTML=icon('swap')+'<strong>'+esc(p.hidden?flowGuideText.secret:buildText.pivot)+' · '+esc(common.school(p.name))+'</strong>'+
+    '<span>'+esc(ordinary(g).map(name).join(' + '))+'</span><em>'+esc(buildText.compare)+' '+icon('chevron')+'</em>'
   offer.onclick=()=>{
     el('pivotComparison').innerHTML=compare(g,g.flow.id,g.flow.path,true)+compare(g,alt.id,alt.path,false)
-    el('pivot').textContent='确认转为'+p.name+'流'
+    el('pivot').textContent=buildText.confirm(p.name)
     dialog.showModal()
     el('pivotComparison').scrollTop=0
   }
@@ -319,29 +311,29 @@ function actions(g,reward){
   const hunt=el('hunt')
   hunt.hidden=!bounty
   if(bounty){
-    const prize=g.wave>=19?'能量 +30':'换牌 +1'
+    const prize=g.wave>=19?bountyText.energy:bountyText.card
     hunt.setAttribute('aria-pressed',String(g.route.hunt))
-    const score=g.wave>campaignLength && g.run.mutator===2?'2 万分':'1 万分'
-    hunt.querySelector('span').innerHTML='<strong>击破 3 名金标敌人</strong>本章勋章 · 生命 +20 · '+score+' · '+prize
-    hunt.lastElementChild.textContent=g.route.hunt?'已接取':'接取悬赏'
+    const score=g.wave>campaignLength && g.run.mutator===2?bountyText.double:bountyText.score
+    hunt.querySelector('span').innerHTML='<strong>'+esc(bountyText.kills)+'</strong>'+esc(bountyText.prize(score,prize))
+    hunt.lastElementChild.textContent=g.route.hunt?bountyText.accepted:bountyText.accept
   }
   const redraw=el('redraw')
   if(kind==='normal'){
     redraw.disabled=!g.canRedraw
-    redraw.lastElementChild.textContent=rolling?'已换牌':'换一批 ×'+g.redraws
+    redraw.lastElementChild.textContent=rolling?bountyText.redrawn:bountyText.redraw(g.redraws)
   }
   pivotOffer(g)
   const tips={
-    core:'集齐 2 张配套成型并解锁流派大招，3 张配套 + 专武 + 雕像印记达成满配。',
-    normal:lastSupply(g)?'最后一次普通选牌：多余的换牌次数自动转为 30 点大招能量。':
-      rolling?'本波已换牌，三张全为未持有的新牌。':g.canRedraw?
-      '每波可换 1 次牌（换牌后取消配套权重加成）。':'已用完换牌次数，可通过悬赏补充。',
-    rare:g.run.alternate?'本局仅此一次转流机会；直接选稀有牌则保留原核心。':'本系流派已成型，挑选一张强力首领稀有牌。',
-    branch:'保留所有已拿普通牌；三条分支任选一条启用。',
-    bounty:g.route.hunt?'已接取悬赏（再点一次可取消）。':'悬赏自选，不接也能正常开打。',
-    resupply:'本章异变规则持续 6 波，下章将轮换战区与新异变。'
+    core:draftHints.core,
+    normal:lastSupply(g)?draftHints.last:
+      rolling?draftHints.redrawn:g.canRedraw?
+      draftHints.redraw:draftHints.none,
+    rare:g.run.alternate?draftHints.switch:draftHints.rare,
+    branch:draftHints.branch,
+    bounty:g.route.hunt?draftHints.accepted:draftHints.bounty,
+    resupply:draftHints.resupply
   }
-  el('draftHint').textContent=tips[kind]||reward
+  el('draftHint').textContent=Object.hasOwn(tips,kind)?tips[kind]:reward
 }
 
 export function campaignDraft(g,prefs){

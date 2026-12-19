@@ -1,3 +1,4 @@
+import { page as labels, escapeHTML } from './src/copy.js'
 import sharp from 'sharp'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { build } from 'esbuild'
@@ -24,6 +25,10 @@ const bundle = await build({
 const read = path => readFile(path, 'utf8')
 const css = await read('src/style.css')+'\n'+await read('src/campaign.css')
 const page = (await read('src/game.html'))
+  .replace(/\{\{(\w+)\}\}/g, (_, key) => {
+    if (typeof labels[key] !== 'string') throw new Error('Missing page.' + key)
+    return escapeHTML(labels[key])
+  })
   .replace('/* STYLE */', () => css)
   .replace('COVER_IMAGE', await image('assets/poster.webp'))
   .replace('GUARD_IMAGE', await image('assets/poster-guard.webp'))

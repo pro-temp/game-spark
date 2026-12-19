@@ -1,20 +1,21 @@
+import { facilityText, surgeText } from './copy.js'
 import { flags, costs } from './banners.js'
 import { entries } from './mastery.js'
 
 // The harbor belongs to the captain. Only solo voyages take its
 // upgrades into battle. The other player and the practice range stay neutral.
 export const facilities=[
-  {key:'stock',name:'扩充弹仓',icon:3,max:10,base:36,effect:n=>'所有弹药基础弹量 +'+2*n+' 发'},
-  {key:'lens',name:'倍率增幅',icon:8,max:8,base:50,effect:n=>'金门、绿门倍率 +'+n},
-  {key:'core',name:'炮火核心',icon:4,max:10,base:40,effect:n=>'所有炮弹伤害 +'+4*n+'%'},
-  {key:'drill',name:'破岩钻头',icon:1,max:6,base:30,effect:n=>'破岩开洞半径 +'+7*n+'%'},
-  {key:'cell',name:'星潮电池',icon:7,max:6,base:48,effect:n=>'每轮额外充能 +'+3*n+' 点'},
-  {key:'sail',name:'招财渔帆',icon:5,max:8,base:45,effect:n=>'战斗与捕鱼收入 +'+10*n+'%'}
+  {key:'stock',name:facilityText.stock.name,icon:3,max:10,base:36,effect:n=>facilityText.stock.effect(2*n)},
+  {key:'lens',name:facilityText.lens.name,icon:8,max:8,base:50,effect:n=>facilityText.lens.effect(n)},
+  {key:'core',name:facilityText.core.name,icon:4,max:10,base:40,effect:n=>facilityText.core.effect(4*n)},
+  {key:'drill',name:facilityText.drill.name,icon:1,max:6,base:30,effect:n=>facilityText.drill.effect(7*n)},
+  {key:'cell',name:facilityText.cell.name,icon:7,max:6,base:48,effect:n=>facilityText.cell.effect(3*n)},
+  {key:'sail',name:facilityText.sail.name,icon:5,max:8,base:45,effect:n=>facilityText.sail.effect(10*n)}
 ]
 export const surges=[
-  {name:'星门翻倍',short:'翻倍',icon:13,color:'#f6aaff',desc:'金门、绿门最终倍率翻倍（例如 ×50 变 ×100，上限 ×120）。'},
-  {name:'破岩冲锋',short:'破岩',icon:14,color:'#72f9ff',desc:'开火即获 12% 护盾；全弹穿岩，且每炮首次撞岩触发爆破。'},
-  {name:'落雷追击',short:'落雷',icon:10,color:'#ffde67',desc:'无视风力；打完追加 40% 直接伤害，每连穿 1 门再 +25%。'}
+  {...surgeText.double,icon:13,color:'#f6aaff'},
+  {...surgeText.drill,icon:14,color:'#72f9ff'},
+  {...surgeText.thunder,icon:10,color:'#ffde67'}
 ]
 export const price=(f,n)=>Math.round(f.base*1.52**n)
 export const canUpgrade=h=>facilities.some(f=>h[f.key]<f.max && h.coins>=price(f,h[f.key]))

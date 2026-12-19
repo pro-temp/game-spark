@@ -1,3 +1,4 @@
+import { markers } from './copy.js'
 import * as T from 'three'
 
 const HEIGHT=2.3
@@ -51,7 +52,7 @@ function paint() {
   c.fillStyle='#e4d7b9'
   c.textAlign='center'
   c.font='bold 52px Impact, sans-serif'
-  c.fillText('F U E L',512,99)
+  c.fillText(markers.fuel,512,99)
   for (const x of [306,718,1280]) {
     c.save()
     c.translate(x,256)

@@ -1,3 +1,4 @@
+import { fieldText } from './copy.js'
 import { Batch,Model } from './mesh.js'
 import { centers,lane,gateDepth } from './gates.js'
 import { arc } from './divine-magic.js'
@@ -89,7 +90,7 @@ export class Relays {
       const y=weak?1.27+.14*Math.sin(t*2):.75
       if(weak){
         this.weak.put(x,y,-s,1,1,1,.11,.27*Math.sin(t*3),age*.51,n.flash*8,0,0)
-        if(g.boss&&n.name!=='假镜片'){
+        if(g.boss&&n.key!=='decoy'){
           const h=g.boss.last?4.68:g.boss.elite?2.66:3.7
           l.trail(g.boss.x,h,g.boss.s,x,y,s,.13,c,.63)
         }
@@ -100,7 +101,7 @@ export class Relays {
       l.light(x,s,1.92,1.51,c,u*.63)
       l.wave(x,s,1.5,c,u)
       l.star(x,y,s-.57,1.25,.33,c,u)
-      const solid=n.name!=='假镜片'
+      const solid=n.key!=='decoy'
       for(const d of sides)arc(l,x,y,s,1.06,age*.49+(d===1?0:Math.PI),.087,c,u,half,13,solid?Math.PI:2.14)
       if(n.flash)l.star(x,y,s-.75,.82,1.64,0xffedcc,n.flash*9)
     }
@@ -393,7 +394,7 @@ export function relayLabels(v,g){
   for(const a of road.nodes){
     if(a.hp<=0)continue
     const x=v.px(a.x,a.s,1.1),y=v.py(a.s,1.1)
-    const weak=a.kind==='weak', fake=a.name==='假镜片'
+    const weak=a.kind==='weak', fake=a.key==='decoy'
     const near=a.s<gateDepth
     const r=v.scale(a.s,1.1)*(!weak&&near ? .77 : 1.22)
     const color=fake?'#abbac2':weak?'#ffdb70':'#78fff2'
@@ -425,6 +426,6 @@ export function relayLabels(v,g){
     const a=g.flow.state.start,lit=a&&a.k===k&&a.until>g.time
     c.strokeStyle=lit?'#ffdd66':'#5ff3ff';c.lineWidth=u*2
     diamond(c,x,y,21*u);c.stroke()
-    v.text(lit?'已接':'电网',x,y,13*u,c.strokeStyle,true)
+    v.text(lit?fieldText.connected:fieldText.grid,x,y,13*u,c.strokeStyle,true)
   }
 }

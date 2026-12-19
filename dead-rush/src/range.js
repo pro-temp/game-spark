@@ -1,3 +1,4 @@
+import { page, common, rangeText, escapeHTML as esc } from './copy.js'
 import { arsenal, weapons } from './arsenal.js'
 import { $ } from './hud.js'
 import { Statues,coreKeys,cores } from './cores.js'
@@ -22,9 +23,9 @@ export function setupRange(g,options=null) {
   g.scale=3.2
   g.charge=100
   g.trial=0
-  $('summon').textContent='召唤首领'
+  $('summon').textContent=page.summon
   if(!options)for(let i=0;i<9;i++)g.pack(6.3+i*2.34,10,0,11.8)
-  $('racks').innerHTML=weapons.map((t,i)=>'<button data-index="'+i+'" style="--c:'+arsenal[t].color+'"><b>'+String(i+1).padStart(2,'0')+'</b>'+arsenal[t].name+'</button>').join('')
+  $('racks').innerHTML=weapons.map((t,i)=>'<button data-index="'+i+'" style="--c:'+arsenal[t].color+'"><b>'+String(i+1).padStart(2,'0')+'</b>'+esc(arsenal[t].name)+'</button>').join('')
   switchGun(g,0)
   if(options)exercise(g,options)
 }
@@ -53,7 +54,7 @@ function exercise(g,options){
     Object.assign(g.level,{split:4,power:8,rapid:4,pierce:2,blast:2})
     g.scale=44
     startEncounter(g,type==='final'?8+index:g.lab*2+index-6)
-    $('summon').textContent='重新挑战'
+    $('summon').textContent=rangeText.retry
     return
   }
   if(type==='flow'){
@@ -73,7 +74,7 @@ function exercise(g,options){
       g.scale=85
       Object.assign(g.level,{split:4,power:9,rapid:4,drone:2,pierce:3,blast:3})
       for(const gate of g.gates.row)Object.assign(gate,{hp:0,sign:'×',value:2})
-      $('summon').textContent='重测本档'
+      $('summon').textContent=rangeText.restart
       startEncounter(g,1)
       return
     }
@@ -83,14 +84,14 @@ function exercise(g,options){
         g.cores.slots[j]=m;g.targets.push(m)
       }
     }
-    $('summon').textContent='召唤首领'
-    g.fx.banner(plan.name+'流',level===3?'满配 · '+plan.gear:level===2?'成型 · '+(plan.branches.length?plan.branches[path][0]:plan.core):plan.core)
+    $('summon').textContent=page.summon
+    g.fx.banner(common.school(plan.name),level===3?page.full+' · '+plan.gear:level===2?page.formed+' · '+(!plan.hidden?plan.branches[path][0]:plan.core):plan.core)
   }else if(type==='god'){
     g.divine.summon(g,index,144,true)
-    $('summon').textContent='重试神力'
+    $('summon').textContent=rangeText.retryGod
   }else{
-    g.fx.banner('实战试射',chapters[g.lab].units[index].name)
-    $('summon').textContent='章末首领'
+    g.fx.banner(rangeText.trial,chapters[g.lab].units[index].name)
+    $('summon').textContent=common.guardian
   }
   for(let j=0;j<6;j++)seedRows(g,10+j*3.12)
 }
@@ -152,12 +153,12 @@ export function summon(g) {
     const p=g.exercise
     if(p.type==='god'){
       g.divine.summon(g,p.index,144,true)
-      g.fx.banner('古神·'+gods[p.index].name,'试射 · 144 击')
+      g.fx.banner(common.divine(gods[p.index].name),rangeText.god)
     }else{
       const serial=p.type==='final'?8+p.index:g.lab*2+(p.type==='enemy'&&p.index===6?0:1)
       g.route.nodes.length=g.route.zones.length=0
       startEncounter(g,serial)
-      $('summon').textContent='重新挑战'
+      $('summon').textContent=rangeText.retry
     }
     return
   }
@@ -179,12 +180,12 @@ export function gallery() {
     const [,start,width,y=0,h=1]=plates[meta.art||k]
     const style=h===1?'background-size:'+(100/width)+'% auto;background-position:'+(start?100:0)+'% 9%':
       'background-size:300% 200%;background-position:'+(start*150)+'% '+(y?0:100)+'%'
-    return '<button data-relic="'+k+'" style="--relic:'+meta.color+'" title="'+meta.description+'"><i style="'+style+'"></i><strong>'+meta.name+'</strong><small>'+meta.brief+'</small></button>'
+    return '<button data-relic="'+k+'" style="--relic:'+meta.color+'" title="'+esc(meta.description)+'"><i style="'+style+'"></i><strong>'+esc(meta.name)+'</strong><small>'+esc(meta.brief)+'</small></button>'
   }).join('')
   cards=document.createElement('div')
   cards.className='relicGallery'
-  cards.innerHTML='<h2>黄金雕像　·　24 秒</h2><div class="divine">'+group(true)+'</div>'+
-    '<h2>普通雕像　·　20 秒或储备道具</h2><div>'+group(false)+'</div>'
+  cards.innerHTML='<h2>'+esc(rangeText.gold)+'</h2><div class="divine">'+group(true)+'</div>'+
+    '<h2>'+esc(rangeText.normal)+'</h2><div>'+group(false)+'</div>'
   for(const button of cards.querySelectorAll('[data-relic]')) {
     const key=button.dataset.relic
     const [sheet]=plates[cores[key].art||key]

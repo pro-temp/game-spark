@@ -1,3 +1,4 @@
+import { common, bossCues, eliteMoves, encounterText } from './copy.js'
 import { chapters, rivals } from './atlas.js'
 import { centers, lane } from './gates.js'
 import { sight } from './campaign.js'
@@ -47,7 +48,7 @@ export function startEncounter(g,serial) {
     return
   }
   sight(g,unit.id)
-  g.fx.banner(elite?'精英现身':last?'终极首领':'章末首领',unit.name,color)
+  g.fx.banner(elite?common.elite:last?common.ultimate:common.guardian,unit.name,color)
   if(elite)g.fx.sound('roar',.82+id*.06)
   else g.fx.sound('call'+(last?id-4:chapter))
   g.fx.shake(.84)
@@ -69,7 +70,7 @@ export function recoilHit(g,m){
   g.fx.sparks(m.x,2.8,m.s-.4,0xffda78,35,8.1)
   g.fx.sound('star',.64)
   g.fx.shake(.49)
-  g.fx.pickups.push({x:m.x,s:8,t:1.13,title:'天井反击　−5%',color:'#ffda75'})
+  g.fx.pickups.push({x:m.x,s:8,t:1.13,title:encounterText.recoil,color:'#ffda75'})
   return m.max*recoilFraction
 }
 function wound(g,b,time=2.5) {
@@ -102,128 +103,129 @@ function perform(g,b) {
   const pair=(at,safe,delay=0)=>{
     for(const p of centers)if(p!==safe)warn(at,p,2.05,hit,delay)
   }
-  const weak=(x,label,time=2.23,factor=1,delay=0)=>{
-    if(delay)b.schedule.push({x,label,time,factor,delay})
-    else node(g,x,7.05,label,time,'weak',factor)
+  const weak=(x,key,time=2.23,factor=1,delay=0)=>{
+    if(delay)b.schedule.push({x,key,time,factor,delay})
+    else node(g,x,7.05,key,time,'weak',factor)
   }
-  const tell=(title,tip,cool=4.9)=>{
-    b.skill=title;b.cue=tip
+  const tell=cool=>{
+    b.skill=b.elite?eliteMoves[b.type]:b.last?rivals[b.index-8].phases[s][0]:chapters[b.chapter].phases[s][1]
+    b.cue=bossCues[b.type]
     b.attack=cool-(b.elite?0:s*.27)
     b.round++
   }
   const alt=b.round%2
   switch(b.type){
     case 'wrecker':
-      tell('牵引反冲','击断亮索 · 避开转向灯',5.7)
+      tell(5.7)
       for(const j of [-1,1]){
         const m=fieldUnit(g,0,j*3.8,9)
         if(m){m.hp=Math.ceil(m.max*.48);m.towed=2}
-        weak(j*4.1,'亮索',2,.74)
+        weak(j*4.1,'cable',2,.74)
       }
       b.aim=a;warn(3.38,a,2.04,16,1.9,'charge')
       break
     case 'pylon':
-      tell(['绷紧钢索','交替砸压','桥塔倒伏'][s],'射亮卷筒 · 闪去松开的一路',5.25)
+      tell(5.25)
       b.aim=a
-      weak(a,'卷筒',1.6)
+      weak(a,'drum',1.6)
       warn(1.6,a)
       if(s>0){
-        weak(-a,'卷筒',2.9)
+        weak(-a,'drum',2.9)
         warn(2.9,-a,2.04,hit,1.53)
       }
       if(s===2)warn(4.25,0,2.92,24,2.88)
       break
     case 'ticker':
-      tell('延迟落钟','打破中央表盘 · 注意第二拍',5.62)
-      weak(0,'表盘',1.48,.92)
+      tell(5.62)
+      weak(0,'dial',1.48,.92)
       warn(1.5,x)
       warn(3,null,1.82,15,1.5,'second')
       break
     case 'newt':
-      tell(['声呐听位','潮水倒灌','连环扑击'][s],'射亮排水泵退潮 · 集火侧鳃',5.4)
+      tell(5.4)
       if(!s){
-        b.dive=1.54;warn(1.5,x);weak(x,'排水泵',1.43)
+        b.dive=1.54;warn(1.5,x);weak(x,'pump',1.43)
       }else {
         b.aim=a;b.dive=1.71
-        weak(a,'排水泵',1.62)
+        weak(a,'pump',1.62)
         warn(1.7,a);warn(3.08,0,2.05,hit,1.68)
         if(s===2)warn(4.38,x,1.76,hit,3.09,'bite')
       }
       break
     case 'gantry':
-      tell('高空倒料','射断滑轮 · 或打冷却罐',5.47)
-      b.aim=x;weak(a,'滑轮',1.72);weak(x===a?0:x,'冷却罐',1.46,1,.81)
+      tell(5.47)
+      b.aim=x;weak(a,'pulley',1.72);weak(x===a?0:x,'coolant',1.46,1,.81)
       warn(2.36,x,2.19,18)
       break
     case 'centipede':
-      tell(['热量传导','盘炉扫场','首尾齐热'][s],'打碎白热节 · 避开热浪',5.45)
-      weak(a,'白热节',1.44,.92,.38);b.aim=a
+      tell(5.45)
+      weak(a,'hotLink',1.44,.92,.38);b.aim=a
       if(s===0)warn(2.2,x,2.43)
       else {
         warn(1.85,0,2.07);pair(3.3,0,1.85)
-        if(s===2){weak(0,'尾节',1.71,.96,1.96);warn(4.65,x,1.86,24,3.3)}
+        if(s===2){weak(0,'tail',1.71,.96,1.96);warn(4.65,x,1.86,24,3.3)}
       }
       break
     case 'lens':
-      tell('真假镜片','只打单圈实线的真镜片',5.15)
+      tell(5.15)
       b.aim=alt?0:a
-      for(const p of centers)weak(p,p===b.aim?'真镜片':'假镜片',1.85,.86)
+      for(const p of centers)weak(p,p===b.aim?'lens':'decoy',1.85,.86)
       warn(1.83,x,2.04,17)
       break
     case 'queen':
-      tell(['星环缺口','双环逆转','月蚀坠落'][s],'跟住星环缺口 · 轰击月面',5.8)
+      tell(5.8)
       b.aim=a
-      weak(a,'星面',2.2)
+      weak(a,'star',2.2)
       pair(1.93,a)
       if(s>=1)pair(3.44,0,1.98)
-      if(s===2){weak(-a,'月面',1.71,.91,2.53);pair(4.97,-a,3.49)}
+      if(s===2){weak(-a,'moon',1.71,.91,2.53);pair(4.97,-a,3.49)}
       break
     case 'whale':
-      tell(['巨浪拍岸','退潮回流','张口鲸吸'][s],'白沫先淹 · 退潮及时换边',5.84)
+      tell(5.84)
       pair(1.6,a);b.aim=a
       if(s>0)warn(2.9,a,2.05,hit,1.62,'return')
-      if(s>0||b.reactor)weak(-a,'盐结',1.65,.91,1.16)
-      if(s===2){weak(0,'下颌',1.62,.96,2.88);warn(4.54,0,2.65,hit,2.93,'pull')}
+      if(s>0||b.reactor)weak(-a,'salt',1.65,.91,1.16)
+      if(s===2){weak(0,'jaw',1.62,.96,2.88);warn(4.54,0,2.65,hit,2.93,'pull')}
       break
     case 'conductor':
-      tell(['按序发车','越站虚晃','终点急停'][s],'实心灯来真车 · 按 1/2 序号躲',5.68)
+      tell(5.68)
       b.aim=a
       warn(1.52,a,2.04,hit,0,'1')
       if(s!==1||!alt)warn(2.95,-a,2.04,hit,1.55,'2')
       else{b.skip=true;zone(g,-a,9,1.91,2.83,'skip',0xffc75d)}
-      if(s===2||b.reactor)weak(a,'验票框',1.83,1,2.15)
+      if(s===2||b.reactor)weak(a,'ticket',1.83,1,2.15)
       if(s===2)warn(4.26,0,2.08,hit,2.98,'train')
       break
     case 'smelter':
-      tell(['铁拳试压','双拳对撞','两侧合模'][s],'引第二拳砸在第一拳压板上',5.94)
+      tell(5.94)
       b.plate=x
       if(s<2)warn(1.6,x,2.04,hit,0,'plate')
       if(s===1)warn(3.78,null,1.9,hit,2.41,'anvil')
       if(s===2){pair(1.63,0);warn(3.14,0,2.06,hit,1.65,'slam')}
       break
     case 'weaver':
-      tell(['高空织网','倒悬滑行','收紧罗网'][s],'躲带刺粗丝 · 射断发白绳结',5.16)
+      tell(5.16)
       b.aim=a
       warn(1.53,a)
       zone(g,-a,9,1.72,1.51,'silk',0xff86d8)
-      if(s===1||s===0&&b.reactor)weak(0,'绳结',1.94,1,.73)
+      if(s===1||s===0&&b.reactor)weak(0,'knot',1.94,1,.73)
       if(s===1)warn(3.1,0,2.24,hit,1.55,'web')
-      if(s===2){weak(-a,'绳结',1.62,.84,.92);warn(3.07,-a,2.04,hit,1.55,'web');warn(4.51,0,2.04,hit,3.09,'web')}
+      if(s===2){weak(-a,'knot',1.62,.84,.92);warn(3.07,-a,2.04,hit,1.55,'web');warn(4.51,0,2.04,hit,3.09,'web')}
       break
     case 'choir':
-      tell(['领唱起音','双侧追唱','休止长音'][s],'先压领唱 · 站最低气柱旁',5.57)
+      tell(5.57)
       b.aim=a
-      weak(a,'领唱',2.61)
+      weak(a,'lead',2.61)
       warn(1.67,a,2.05,hit,0,'1')
       if(s>=1)warn(3.09,-a,2.04,hit,1.66,'2')
-      if(s===2){pair(4.54,0,3.11);weak(0,'共鸣腔',1.88,.96,3.12)}
+      if(s===2){pair(4.54,0,3.11);weak(0,'chamber',1.88,.96,3.12)}
       break
     case 'wolves':
-      tell(['日狼留痕','月狼追痕','双狼交叉'][s],'月狼沿灼痕返扑 · 双环重合破防',5.7)
+      tell(5.7)
       b.aim=a
       warn(1.44,a,2.04,hit,0,'sun')
       zone(g,a,9,1.84,2.92,'scorch',0xff442d)
-      if(s>0||b.reactor)weak(0,'合环',1.45,1,1.34)
+      if(s>0||b.reactor)weak(0,'rings',1.45,1,1.34)
       if(s>0)warn(2.85,a,2.04,hit,1.47,'moon')
       if(s===2){
         pair(4.19,0,2.87)
@@ -247,7 +249,7 @@ function cancel(g,b,predicate=()=>true) {
   g.danger=g.danger.filter(v=>v.owner!==b||!predicate(v))
 }
 function broken(g,b,n) {
-  if(n.name==='假镜片'){
+  if(n.key==='decoy'){
     if(b.open||b.misread)return
     b.misread=true
     cancel(g,b)
@@ -269,14 +271,14 @@ function broken(g,b,n) {
     b.windup+=.8
     b.attack+=.8
     return
-  } else if(b.type==='newt'&&n.name==='排水泵'){
+  } else if(b.type==='newt'&&n.key==='pump'){
     b.dive=0
     cancel(g,b,v=>v.x===n.x)
-    node(g,-n.x,7.05,'外鳃',2.51,'weak')
+    node(g,-n.x,7.05,'gill',2.51,'weak')
     return
   } else if(b.type==='whale'){
     cancel(g,b,v=>v.tag==='pull')
-    b.schedule=b.schedule.filter(v=>v.label!=='下颌')
+    b.schedule=b.schedule.filter(v=>v.key!=='jaw')
   }
   else if(b.type==='conductor')cancel(g,b,v=>v.tag==='train')
   else if(b.type==='choir')cancel(g,b,v=>v.at>2.7)
@@ -300,7 +302,7 @@ export function advanceEncounter(g,b,dt){
   b.stage=stage
   if(stage>b.track){
     b.track=stage
-    g.fx.banner(b.name,'第 '+(stage+1)+' 阶段',b.color,true)
+    g.fx.banner(b.name,common.stage(stage+1),b.color,'phase')
     g.fx.sound('roar',1.12)
     b.enraged=true
   }
@@ -308,7 +310,7 @@ export function advanceEncounter(g,b,dt){
   b.open=Math.max(0,b.open-dt)
   if(b.last&&!b.reactor&&g.time-b.entered>=overdriveAt){
     b.reactor=true
-    g.fx.banner('天井过载','击破弱点或精准闪避 · 下击削去首领 5% 血','#ffda73')
+    g.fx.banner(encounterText.overload,encounterText.reactor,'#ffda73')
     g.fx.sound('ascend',.74)
   }
   b.windup=Math.max(0,b.windup-dt)
@@ -341,7 +343,7 @@ export function advanceEncounter(g,b,dt){
   for(const n of b.schedule){
     if(n.visible||b.beat<n.delay)continue
     n.visible=true
-    node(g,n.x,7.05,n.label,n.time,'weak',n.factor)
+    node(g,n.x,7.05,n.key,n.time,'weak',n.factor)
   }
   for(const v of b.actions){
     if(v.clash&&b.beat>=v.at){
@@ -357,7 +359,7 @@ export function advanceEncounter(g,b,dt){
     v.x=x
     if(v.tag==='anvil'&&x===b.plate){
       v.clash=true
-      b.cue='拳套对撞 · 瞄准胸炉'
+      b.cue=encounterText.clash
       g.fx.ring(x,2.8,1.95,0xffca58,1.3)
       continue
     }
@@ -365,9 +367,9 @@ export function advanceEncounter(g,b,dt){
     Object.assign(a,{owner:b,kind:7+b.index,tag:v.tag,at:v.at,color:b.color,description:b.skill})
     if(v.tag==='inferno'){
       a.inferno=true
-      a.description='地狱追焰'
+      a.description=common.inferno
       a.color=0xff5134
-      b.cue='地狱追焰 · 离开脚下红区'
+      b.cue=common.avoidFire
     }
   }
   if(b.sequence&&b.beat>1&&!b.windup&&!b.recover){

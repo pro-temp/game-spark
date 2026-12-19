@@ -1,3 +1,4 @@
+import { combat } from './copy.js'
 import { SEA, BASE, MUZZLE, stream } from './content.js'
 import { advance,cross,factor,gatesFor,landed,multiplier,splits,subdivisions,trajectory } from './aim.js'
 import { loadout,splitCount,wavePlan } from './armory.js'
@@ -256,7 +257,7 @@ export class Salvo{
     }
     if(g.type==='drill'){p.passGate=true;p.dug=0}
     if(g.type==='petal'&&this.see('petal')){
-      shield(t,.06);game.emit('boon',p,'花盾 +6%')
+      shield(t,.06);game.emit('boon',p,combat.petal)
     }
     if(first&&g.type==='magma')this.blast(p,g.x,g.y,184)
     if(m.H12&&Math.abs(game.wind)>=60&&this.see('wind'))shield(t,.06)

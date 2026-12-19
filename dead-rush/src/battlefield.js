@@ -1,3 +1,4 @@
+import { common, nodeText, fieldText } from './copy.js'
 import { chapters, rivals } from './atlas.js'
 import { draw, sight } from './campaign.js'
 import { lane, centers } from './gates.js'
@@ -9,7 +10,7 @@ const climates=[
   {light:[.87,.84,1.16],fog:[.28,.23,.49],weather:'snow'},
   {light:[.98,.86,.78],fog:[.23,.29,.36],weather:'embers'}
 ]
-const trickNames=['绞盘','排水泵','冷却罐','星钉']
+const tricks=['winch','pump','coolant','pin']
 const mobRadius=[
   [.48,.42,.53,.75,.66,.53],
   [.54,.49,.59,.52,.61,.44],
@@ -17,11 +18,12 @@ const mobRadius=[
   [.61,.53,.46,.62,.58,.48]
 ]
 export const fieldChapter=g=>g.run?g.run.arena:g.lab
+export const fieldHorde=g=>[g.route.desc[0],g.bossWave?'boss':'wave']
 export function fieldRoute(g) {
   const r=g.run, i=fieldChapter(g), last=i===4
   const leg=r?r.leg:6
   const zone=last?null:chapters[i]
-  const desc=last?['零点天井',rivals[r?r.finalist:g.labFinal].strategy,'独立终战']:zone.waves[leg-1]
+  const desc=last?[common.well,rivals[r?r.finalist:g.labFinal].strategy,common.final]:zone.waves[leg-1]
   const quick=leg%3===0, opening=g.wave===1
   return {
     index:i,leg,sector:{...climates[i],name:last?desc[0]:zone.name},desc,
@@ -116,9 +118,9 @@ export function openingPack(g) {
   }
 }
 
-export function node(g,x,s,name,sec,kind='field',weight=1) {
+export function node(g,x,s,key,sec,kind='field',weight=1) {
   const count=Math.max(3,Math.ceil(g.baseRate*Math.min(4,g.baseShots)*.31*weight))
-  const n={x,s,name,kind,life:sec,max:count,hp:count,age:0,flash:0,id:++g.route.nodeId}
+  const n={x,s,key,name:nodeText[key],kind,life:sec,max:count,hp:count,age:0,flash:0,id:++g.route.nodeId}
   g.route.nodes.push(n)
   return n
 }
@@ -185,7 +187,7 @@ function activate(g,n) {
     const before=r.zones.length
     r.zones=r.zones.filter(z=>lane(z.x)!==k||(z.kind!=='melt'&&z.kind!=='trough'))
     if(before!==r.zones.length&&g.run&&g.run.support===1){
-      fieldCharge(g,n.x,15,'熄火充能')
+      fieldCharge(g,n.x,15,chapters[2].support[1].title)
     }
     g.danger=g.danger.filter(a=>!a.melt||lane(a.x)!==k)
   }
@@ -244,7 +246,7 @@ function device(g) {
   const beacon=q.index===0&&!q.beacon&&q.allowed.includes('pelican')
   const surge=q.surges[q.surge]<t+7&&lane(3.9*q.side)===lane(x)
   const busy=!g.run||occupied(g,x)||beacon||surge||q.drops[g.reward]<t+7
-  node(g,x,busy?6.17:13.8,trickNames[q.index],7)
+  node(g,x,busy?6.17:13.8,tricks[q.index],7)
   q.nextNode=t+17
 }
 
@@ -324,13 +326,13 @@ export function advanceField(g){
   if(t>=q.ambushes[q.flank]){ambush(g);q.flank++}
   device(g)
   if(r.difficulty==='hell'&&g.mode==='story'&&t>=q.nextFire&&!g.danger.length&&q.interference<=0){
-    const fire=fieldWarning(g,centers[lane(g.hero.x)],2.04,1.36,16,'地狱追焰',0xff5134)
+    const fire=fieldWarning(g,centers[lane(g.hero.x)],2.04,1.36,16,common.inferno,0xff5134)
     fire.inferno=true
     q.nextFire=t+9
   }
   if(t>=q.ambient&&!g.danger.length&&q.interference<=0){
     const x=centers[lane(g.hero.x)]
-    const desc=['横风侧袭','站台来车','钢水倒灌','星轨落点'][r.arena]
+    const desc=fieldText.hazards[r.arena]
     if(!q.power[lane(x)]){
       q.transit=t
       const a=fieldWarning(g,x,2,1.65,12,desc,chapters[r.arena].palette)

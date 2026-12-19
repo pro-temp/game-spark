@@ -1,3 +1,4 @@
+import { orderText, rulerText, treasureReef } from './copy.js'
 import { levels, stream } from './content.js'
 
 const ratio=1.25
@@ -37,22 +38,22 @@ export function forge(v){
 }
 
 const orders=[
-  {label:'单轮命中 600 发',met:s=>s.hits>=600},
-  {label:'单轮凿碎 800 格岩石',met:s=>s.mined>=800},
-  {label:'单发连穿 2 扇门',met:s=>s.combo>=2},
-  {label:'单轮射出 2,500 发',met:s=>s.total>=2500},
-  {label:'击破王堡护盾',met:s=>s.broken}
+  {label:orderText.hits,met:s=>s.hits>=600},
+  {label:orderText.mined,met:s=>s.mined>=800},
+  {label:orderText.combo,met:s=>s.combo>=2},
+  {label:orderText.total,met:s=>s.total>=2500},
+  {label:orderText.broken,met:s=>s.broken}
 ]
 
 // The first qualifying hit opens the weak spot for the rest of this salvo.
 // A later barrel can take advantage of the route the first barrel cut.
 export const rulers=[
-  {name:'白浪提督',hint:'穿过绿门命中王堡',weak:p=>p.color==='jade'},
-  {name:'日冕祭司',hint:'穿传送门或钻岩后命中王堡',weak:p=>p.warped||p.dug>0},
-  {name:'冰冠雪豹',hint:'用雷光弹命中，或单轮命中 500 发',weak:(p,s)=>p.kind===4||s.hits>=500},
-  {name:'绯樱姬',hint:'穿花盾门或换弹后命中王堡',weak:(p,s,l)=>l.switched||s.route.some(g=>g.type==='petal')},
-  {name:'熔甲将军',hint:'引爆火晶或穿烈焰门后命中王堡',weak:(p,s)=>p.blaze||s.gems},
-  {name:'弦月女王',hint:'连穿 3 扇门后命中王堡',weak:p=>p.combo>=3}
+  {...rulerText.azure,weak:p=>p.color==='jade'},
+  {...rulerText.honey,weak:p=>p.warped||p.dug>0},
+  {...rulerText.aurora,weak:(p,s)=>p.kind===4||s.hits>=500},
+  {...rulerText.blossom,weak:(p,s,l)=>l.switched||s.route.some(g=>g.type==='petal')},
+  {...rulerText.caldera,weak:(p,s)=>p.blaze||s.gems},
+  {...rulerText.orbit,weak:p=>p.combo>=3}
 ]
 
 export function island(index){
@@ -73,7 +74,7 @@ export function island(index){
   const wind=map.wind?Math.sign(map.wind)*(Math.abs(map.wind)-Math.floor(rand()*15))*(turn%2?-1:1):0
   return {...map,gates,relays,wind,theme,layout,prize,hp,boss,ruler:boss?rulers[theme]:null,
     home:Math.round(Math.max(44000,map.home)*(boss?1.35:1)),
-    name:prize?'星砂宝礁':map.name,order:orders[boss?4:(leg+turn+theme)%4]}
+    name:prize?treasureReef:map.name,order:orders[boss?4:(leg+turn+theme)%4]}
 }
 
 export function mineStars(game,stats){

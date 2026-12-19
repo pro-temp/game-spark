@@ -1,3 +1,4 @@
+import { banners } from './copy.js'
 import { encounterLight } from './encounter-light.js'
 import { zoneLight } from './field-art.js'
 import { flowLight,rituals } from './flow-light.js'
@@ -43,7 +44,7 @@ export class Effects {
   }
   sound(type,pitch=1) { this.audio.play(type,pitch) }
   shake(n) { this.trauma=Math.max(this.trauma,n) }
-  banner(title,sub,color='#ffdc35',phase=false) {this.title={title,sub,color,t:1.42,phase}}
+  banner(title,sub,color='#ffdc35',kind='event') {this.title={title,sub,color,t:1.42,kind}}
   fire(x,kind,mount) {
     if (this.flare<.05) this.flare=.062
     this.hue=mount ? arsenal[mount].color : trailColors[kind]
@@ -187,7 +188,7 @@ export class Effects {
     this.audio.play('blast')
   }
   bossDown(m) {
-    this.banner('首领击破','+10,000','#ffe823')
+    this.banner(banners.defeated,banners.score,'#ffe823')
     this.finale={x:m.x,s:m.s,form:m.form,phase:m.phase,spin:.25,age:m.age,
       type:m.type,chapter:m.chapter,index:m.index,encounter:m.encounter,altitude:m.altitude,
       t:.94,total:.94,next:.13,step:0,color:m.color}
@@ -230,7 +231,7 @@ export class Effects {
   }
   rebirth(x) {
     this.revival=1.1
-    this.banner('浴火复生','生命 +50　·　涅槃已消耗','#ffb839')
+    this.banner(banners.phoenix,banners.revived,'#ffb839')
     this.ring(x,0,6.17,0xff4104,.67)
     this.sparks(x,.7,0,0xff9300,42,8)
     this.shake(.81)
@@ -286,7 +287,7 @@ export class Effects {
   }
   reflect(x,attacker) {
     if (attacker) {
-      this.banner('完美反震','重击已弹回','#ffbc4e')
+      this.banner(banners.reflect,banners.reflected,'#ffbc4e')
       this.beams.push({x,slope:(attacker.x-x)/attacker.s,end:attacker.s,t:.23,returning:true})
       this.sparks(attacker.x,2.9,attacker.s,0xffac34,21,6)
     }

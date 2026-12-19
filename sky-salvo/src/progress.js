@@ -1,3 +1,4 @@
+import { errors } from './copy.js'
 import { levels } from './content.js'
 import { harbor } from './harbor.js'
 import { readVoyage } from './voyage.js'
@@ -16,7 +17,7 @@ export function readLog() {
     if (!entry) return settings
     data=JSON.parse(entry)
   } catch (error) {
-    console.warn('当前浏览器未能载入航海记录',error)
+    console.warn(errors.read,error)
     settings.writable=error instanceof SyntaxError
     return settings
   }
@@ -54,6 +55,6 @@ export function writeLog(settings) {
     localStorage.setItem(key,JSON.stringify({stars,sound,music,motion,speed,best,port,voyage,sailing,song,musicVolume,soundVolume}))
   } catch (error) {
     settings.writable=false
-    console.warn('此浏览器暂不支持保存进度',error)
+    console.warn(errors.save,error)
   }
 }
