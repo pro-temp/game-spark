@@ -86,6 +86,8 @@ h1::after {
 .sky .art { background: url(sky.webp) center top / auto 100% no-repeat }
 .bay { --accent: #50efd1; --base: #06272e; background: var(--base) }
 .bay .art { bottom: 15%; background: url(rust-bay.webp) 54% top / cover no-repeat }
+.meow { --accent: #ffb66b; --base: #241832; background: var(--base) }
+.meow .art { bottom: 22%; background: url(meow-survivors.webp) center top / cover no-repeat }
 .riot { --accent: #61e1b8; --base: #10252a; background: var(--base) }
 .riot .art { bottom: 23%; background: url(recess-riot.webp) 44% top / cover no-repeat; mask-image: linear-gradient(black 64%,transparent) }
 .game::before {
@@ -181,6 +183,7 @@ video { display: block; width: 100%; max-height: calc(92svh - 62px); aspect-rati
 @media (min-width:741px) and (max-width:1230px) {
   .games { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .game { min-height: clamp(325px, 37vh, 438px) }
+  .meow .art { background-position: center 32%; bottom: 0 }
   .sky .crew { max-height: 47% }
   main { padding-top: 28px }
 }
@@ -203,6 +206,7 @@ video { display: block; width: 100%; max-height: calc(92svh - 62px); aspect-rati
   .mode svg { width: 16px }
   .sky .crew { width: 80%; left: 10%; top: 12% }
   .bay .art { bottom: 0 }
+  .meow .art { bottom: 0; background-position: center 33% }
   .details h2 { font-size: clamp(33px,8vw,42px); margin: 4px 0 7px }
   .en { font-size: 12px }
   .details p { font-size: 13px }
@@ -242,6 +246,15 @@ video { display: block; width: 100%; max-height: calc(92svh - 62px); aspect-rati
 }
 @media (max-height:520px) and (min-width:600px) and (max-width:1230px) {
   .games { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .meow .art { bottom: 0; background-position: center 32% }
+}
+@media (min-width:741px) {
+  .riot { grid-column: 1 / -1; min-height: clamp(272px,22vw,338px) }
+  .riot .art { left: 36%; bottom: 0; background-position: center 26%; mask-image: linear-gradient(90deg,transparent,black 28%) }
+  .riot::before { background: linear-gradient(90deg,var(--base) 25%, transparent 56%) }
+  .riot .mode { left: auto; right: var(--space) }
+  .riot .details { width: clamp(330px, 40%, 488px); padding: clamp(24px,3vw,44px) }
+  .riot .details p { min-height: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   .game,.art,.actions a { transition: none }

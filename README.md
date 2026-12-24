@@ -1,14 +1,16 @@
 # Game Spark
 
-**[进入游戏大厅](https://pro-temp.github.io/game-spark/)**　·　[尸潮突围](https://pro-temp.github.io/game-spark/dead-rush/)　·　[喵堡齐射](https://pro-temp.github.io/game-spark/sky-salvo/)　·　[锈湾防线](https://pro-temp.github.io/game-spark/rust-bay/)　·　[外星插班生](https://pro-temp.github.io/game-spark/recess-riot/)
+**[进入游戏大厅](https://pro-temp.github.io/game-spark/)**　·　[尸潮突围](https://pro-temp.github.io/game-spark/dead-rush/)　·　[喵堡齐射](https://pro-temp.github.io/game-spark/sky-salvo/)　·　[锈湾防线](https://pro-temp.github.io/game-spark/rust-bay/)　·　[喵喵幸存者](https://pro-temp.github.io/game-spark/meow-survivors/)　·　[外星插班生](https://pro-temp.github.io/game-spark/recess-riot/)
 
 在[《外星插班生》](https://pro-temp.github.io/game-spark/recess-riot/)里，用方向键走位，按 A 和 S 连击、抓摔和投掷，追着飞碟钥匙跑过十二站。也可以直接开一局[篮球乱斗](https://pro-temp.github.io/game-spark/recess-riot/#hoops)或[足球乱斗](https://pro-temp.github.io/game-spark/recess-riot/#match)。
+
+[《喵喵幸存者》](https://pro-temp.github.io/game-spark/meow-survivors/)支持[实机演示与接管](https://pro-temp.github.io/game-spark/meow-survivors/#demo)。选一只猫，穿过鼠群救伙伴，找齐地图神器，撑到 30 分钟迎战子夜死神。另有两张奖励地图、两张挑战地图和四章猫邮冒险。
 
 点上方链接即可在线玩，支持键鼠和触屏。无需登录，进度保存在当前浏览器。两人一起玩《喵堡齐射》时，打开海图选择「双人对决」，共用一台设备轮流操作。
 
 在[《锈湾防线》](rust-bay/README.md)里，率领步兵穿过蓝门，拾币架炮，迎击港口的感染者和巨人。打开[实机演示](https://pro-temp.github.io/game-spark/rust-bay/#demo)，随时可以接管小队。
 
-[![Game Spark 游戏大厅，选择《尸潮突围》《喵堡齐射》或《锈湾防线》](docs/game-spark.jpg)](https://pro-temp.github.io/game-spark/)
+[![Game Spark 游戏大厅，选择《尸潮突围》《喵堡齐射》《锈湾防线》《喵喵幸存者》或《外星插班生》](docs/game-spark.jpg)](https://pro-temp.github.io/game-spark/)
 
 离线游玩时，在[游戏大厅](https://pro-temp.github.io/game-spark/)点击对应卡片右下角的下载按钮，保存后双击 HTML 即可开玩。网页版和离线版的存档各自独立。
 
@@ -18,8 +20,9 @@
 | --- | --- | --- |
 | [尸潮突围 · Dead Rush](https://pro-temp.github.io/game-spark/dead-rush/) | `Dead-Rush.html` | [游戏说明](dead-rush/README.md) |
 | [喵堡齐射 · Sky Salvo](https://pro-temp.github.io/game-spark/sky-salvo/) | `Sky-Salvo.html` | [游戏说明](sky-salvo/README.md) |
-| [外星插班生 · Recess Riot](https://pro-temp.github.io/game-spark/recess-riot/) | `Recess-Riot.html` | [游戏说明](recess-riot/README.md) |
 | [锈湾防线 · Rust Bay](https://pro-temp.github.io/game-spark/rust-bay/) | `Rust-Bay.html` | [游戏说明](rust-bay/README.md) |
+| [喵喵幸存者 · Meow Survivors](https://pro-temp.github.io/game-spark/meow-survivors/) | `Meow-Survivors.html` | [游戏说明](meow-survivors/README.md) |
+| [外星插班生 · Recess Riot](https://pro-temp.github.io/game-spark/recess-riot/) | `Recess-Riot.html` | [游戏说明](recess-riot/README.md) |
 
 《尸潮突围》和《锈湾防线》需要支持 WebGL 2 的浏览器。角色、波次和局域网启动方式见游戏说明。[宣传片目录](pv/README.md)保留了两套独立工程。新片《高阶觉醒》穿插三维角色动作与实机战斗，可看 [1080p 完整版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension.mp4) 或 [720p 分享版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension-720p.mp4)。
 
@@ -31,8 +34,9 @@
 | --- | --- | --- |
 | 尸潮突围 | [dead-rush/src/locales/zh-CN.js](dead-rush/src/locales/zh-CN.js) | `npm --prefix dead-rush run build` |
 | 喵堡齐射 | [sky-salvo/src/locales/zh-CN.js](sky-salvo/src/locales/zh-CN.js) | `npm --prefix sky-salvo run build` |
-| 外星插班生 | [recess-riot/src/locales/zh-CN.js](recess-riot/src/locales/zh-CN.js) | `npm --prefix recess-riot run build` |
 | 锈湾防线 | [rust-bay/src/locales/zh-CN.js](rust-bay/src/locales/zh-CN.js) | `npm --prefix rust-bay run build` |
+| 喵喵幸存者 | [meow-survivors/src/locales/zh-CN.js](meow-survivors/src/locales/zh-CN.js) | `npm --prefix meow-survivors run build` |
+| 外星插班生 | [recess-riot/src/locales/zh-CN.js](recess-riot/src/locales/zh-CN.js) | `npm --prefix recess-riot run build` |
 
 喵堡齐射的开发版另运行 `npm --prefix sky-salvo run build:dev`。新增语言时复制本游戏的文案文件，翻译内容并更新 `page.lang`，再将该游戏 `src/copy.js` 的导出路径指向新文件。详见[文案约定](AGENTS.md#游戏文案)。
 
@@ -65,6 +69,8 @@ npm --prefix sky-salvo ci
 npm --prefix sky-salvo run build
 npm --prefix rust-bay ci
 npm --prefix rust-bay run build
+npm --prefix meow-survivors ci
+npm --prefix meow-survivors run build
 npm --prefix recess-riot ci
 npm --prefix recess-riot run build
 node tools/games.mjs check
@@ -85,7 +91,7 @@ node tools/pages.mjs
 
 新建独立子目录，写明游玩入口、构建步骤和验证方法。工具会识别包含 `index.html`、`src/game.html` 或同时有 `src/` 和 `package.json` 的游戏目录。将生成的 `/index.html` 写入游戏目录内的 `.gitignore`。
 
-参考[大厅](index.html)添加卡片，开始和下载按钮的 `href` 使用相同的相对路径，下载按钮还要指定 `download` 文件名。封面放在 `lobby/`。视频预览链接使用版本化的 Release 附件地址，`data-local` 可提供直接打开 HTML 时优先尝试的本机原片。《锈湾防线》用同一入口的 `#demo` 启动可接管的演示。同步更新下方工作流的安装和构建命令。
+参考[大厅](index.html)添加卡片，开始和下载按钮的 `href` 使用相同的相对路径，下载按钮还要指定 `download` 文件名。封面放在 `lobby/`。视频预览链接使用版本化的 Release 附件地址，`data-local` 可提供直接打开 HTML 时优先尝试的本机原片。《锈湾防线》和《喵喵幸存者》用同一入口的 `#demo` 启动可接管的演示。同步更新下方工作流的安装和构建命令。
 
 ## 发布游戏大厅
 
@@ -100,5 +106,6 @@ node tools/pages.mjs
 Get-FileHash -Algorithm SHA256 -LiteralPath .\Dead-Rush.html
 Get-FileHash -Algorithm SHA256 -LiteralPath .\Sky-Salvo.html
 Get-FileHash -Algorithm SHA256 -LiteralPath .\Rust-Bay.html
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Meow-Survivors.html
 Get-FileHash -Algorithm SHA256 -LiteralPath .\Recess-Riot.html
 ```

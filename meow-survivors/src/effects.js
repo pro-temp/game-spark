@@ -1,0 +1,273 @@
+import { TAU, distance2, offset } from './data.js'
+import { flash } from './vfx.js'
+import { ui } from './copy.js'
+import { glow, circle, sparkle } from './scenery.js'
+
+export function bar(c, x, y, w, percent, color) {
+  c.fillStyle = '#12132cf5'
+  c.fillRect(x - w / 2 - 2, y - 2, w + 4, 10)
+  c.fillStyle = color
+  c.fillRect(x - w / 2, y, Math.max(0, w * percent), 6)
+}
+
+export function floating(c, value, x, y, color, size) {
+  c.font = '1000 ' + size + 'px "Segoe UI",sans-serif'
+  c.strokeStyle = '#231435'
+  c.lineWidth = size * .2
+  c.lineJoin = 'round'
+  c.textAlign = 'center'
+  c.strokeText(value, x, y)
+  c.fillStyle = color
+  c.fillText(value, x, y)
+}
+
+export function warning(c, h, fraction) {
+  const { x, y, radius: r, length, angle } = h
+  c.save()
+  c.translate(x, y)
+  c.rotate(angle)
+  c.lineWidth = 2.5
+  c.strokeStyle = fraction > .76 ? '#ffe6c3' : '#ff556f'
+  c.fillStyle = '#ff204736'
+  c.beginPath()
+  if (length) {
+    c.arc(length, 0, r, -Math.PI / 2, Math.PI / 2)
+    c.arc(0, 0, r, Math.PI / 2, 1.5 * Math.PI)
+    c.closePath()
+  } else c.arc(0, 0, r, 0, TAU)
+  c.fill()
+  c.stroke()
+  c.fillStyle = '#ff153c72'
+  if (length) {
+    c.fillRect(0, -r * fraction, length, 2 * r * fraction)
+    c.strokeStyle = '#ffdedfba'
+    c.beginPath()
+    for (let i = 27; i < length; i += 58) {
+      c.moveTo(i - 9, -10)
+      c.lineTo(i, 0)
+      c.lineTo(i - 9, 10)
+    }
+    c.stroke()
+  } else {
+    circle(c, 0, 0, r * fraction, '#ff204971', '#ff796b')
+    floating(c, ui.danger, 0, 9, '#fff3d0', 27)
+  }
+  c.restore()
+}
+
+function line(c, x0, y0, x1, y1, color, width) {
+  c.beginPath()
+  c.moveTo(x0, y0)
+  c.lineTo(x1, y1)
+  c.lineWidth = width
+  c.strokeStyle = color
+  c.stroke()
+}
+
+function explosion(c, f, t) {
+  const { x, y, color, weapon, r } = f
+  const alpha = 1 - t, expand = 1 - alpha ** 3
+  const radius = r * (.23 + .8 * expand)
+  c.globalAlpha = alpha * (f.soft ? .5 : .85)
+  switch (weapon) {
+    case 'tea':
+      circle(c, x, y, radius, '', '#e4fe9d77', 1.7)
+      break
+    case 'bell':
+      flash(c, 'soundwave', x, y, radius * 1.19, 1, t * .23)
+      circle(c, x, y, radius * .8, '', '#ffeb8da1', 1.9)
+      circle(c, x, y, radius * .62, '', '#ffe27252', 1.7)
+      break
+    case 'star': flash(c, 'starlight', x, y, radius * 1.57, 1, t * .32); break
+    case 'ice': flash(c, 'shatter', x, y, radius * 1.12, .83); break
+    case 'rocket': case 'yarn': case 'crane': case 'paw':
+      flash(c, 'blast', x, y, radius * 1.19, weapon === 'rocket' ? 1 : .61, Math.sin(x) * .64)
+      break
+    case 'bolt':
+      flash(c, 'glint', x, y, radius * 1.54, .98, t)
+      break
+    default:
+      flash(c, 'soundwave', x, y, radius * 1.18, .78, .76 * t)
+      circle(c, x, y, radius, color + '14', color + '99', 3)
+      break
+  }
+}
+
+function lightning(c, f, t) {
+  const dx = f.toX - f.x, dy = f.toY - f.y
+  const d = Math.sqrt(dx * dx + dy * dy), sections = Math.max(3, Math.ceil(d / 21))
+  c.save()
+  c.translate(f.x, f.y)
+  c.rotate(Math.atan2(dy, dx))
+  c.beginPath()
+  c.moveTo(0, 0)
+  for (let i = 1; i < sections; i++) {
+    const phase = f.x * .74 + i * 3.79 + Math.floor(t * 3)
+    const x = d * i / sections, y = Math.sin(phase) * 13
+    c.lineTo(x, y)
+    if (i % 3 === 1) {
+      c.lineTo(x + 5, y + (y < 0 ? -13 : 13))
+      c.lineTo(x + 19, y * 2)
+      c.moveTo(x, y)
+    }
+  }
+  c.lineTo(d, 0)
+  c.lineJoin = 'round'
+  c.strokeStyle = f.color + '36'
+  c.lineWidth = 12
+  c.stroke()
+  c.lineWidth = 4.7
+  c.strokeStyle = f.color
+  c.stroke()
+  c.lineWidth = 2.3
+  c.strokeStyle = '#fffff6'
+  c.stroke()
+  flash(c, 'glint', d, 0, 56, .88, t)
+  c.restore()
+}
+
+function effect(c, f) {
+  const { kind, color, x, y, r } = f
+  const t = f.age / f.life, alpha = 1 - t, eased = 1 - alpha * alpha
+  c.globalAlpha = Math.min(1, alpha * 1.8)
+  switch (kind) {
+    case 'meow':
+      floating(c, ui.meow, x + 30, y - 48 - eased * 33, '#9fffec', 25)
+      break
+    case 'growth':
+      floating(c, ui.bigger({ hp: f.hp }), x, y - 70 - eased * 25, '#ffdf78', 21)
+      break
+    case 'hit':
+    case 'heal':
+    case 'hurt': {
+      const size = f.crit || kind !== 'hit' ? 26 : 18
+      const tint = kind === 'heal' ? '#83ffbd' : kind === 'hurt' ? '#ff7479' : f.crit ? '#ffdb45' : '#fffdf0'
+      const value = kind === 'hit' ? f.amount : kind === 'heal' ? ui.plus({ n: f.amount }) : ui.minus({ n: f.amount })
+      floating(c, value, x + f.shift * eased, y - 23 - eased * 43, tint, size * (1 + .22 * Math.sin(t * TAU)))
+      break
+    }
+    case 'impact':
+      flash(c, f.image, x, y - 4, f.size * (1 + eased), alpha * .84, f.direction + t * .38)
+      break
+    case 'cast':
+      if (f.weapon === 'paw') {
+        flash(c, 'slash', x + Math.cos(f.angle) * 46, y + Math.sin(f.angle) * 46, 66 * eased, alpha, f.angle + .94)
+      } else if (f.weapon === 'bell') {
+        flash(c, 'soundwave', x, y, 110 * eased, alpha, -t)
+      } else if (f.weapon === 'feather') {
+        flash(c, 'breeze', x, y, 85 * eased, alpha, f.angle)
+      }
+      break
+    case 'burst':
+      explosion(c, f, t)
+      break
+    case 'spark':
+      line(c, x + f.vx * (eased - .21), y + f.vy * (eased - .21) + t * t * 31,
+        x + f.vx * eased, y + f.vy * eased + t * t * 31, color, 3 * alpha + .2)
+      break
+    case 'beam': {
+      const end = offset(f, f.angle, f.reach)
+      line(c, x, y, end.x, end.y, color + '31', r * 2 * alpha)
+      line(c, x, y, end.x, end.y, color + 'b5', r * .77 * alpha)
+      line(c, x, y, end.x, end.y, '#fffce3', r * .2 * alpha)
+      for (let i = 0; i < (f.soft ? 1 : 4); i++) {
+        const d = f.reach * ((t + i * .2) % 1)
+        const pt = offset(f, f.angle, d)
+        flash(c, 'starlight', pt.x, pt.y, .83 * r, .75, f.angle, 2.2)
+      }
+      break
+    }
+    case 'arc': lightning(c, f, t); break
+    case 'danger': {
+      const h = f.h
+      const tint = h.kind === 'tide' ? '#74dfef' : '#ff664c'
+      if (h.length) {
+        const end = offset(h, h.angle, h.length)
+        line(c, x, y, end.x, end.y, tint + '9e', h.radius * 2 * alpha)
+        line(c, x, y, end.x, end.y, '#fffbdc', 11 * alpha)
+      } else {
+        glow(c, x, y, h.radius * 1.5, tint)
+        circle(c, x, y, h.radius * (.72 + .33 * eased), tint + '70', '#ffde73', 5 * alpha)
+        sparkle(c, x, y, h.radius * alpha, '#fffbc1')
+      }
+      break
+    }
+  }
+}
+
+const lifetimes = { hit: .48, heal: .7, hurt: .7, meow: .72, growth: 1, burst: .42, beam: .36, arc: .25, danger: .35, cast: .19, impact: .19 }
+
+export class Effects {
+  particles = []
+  shake = 0
+  damage = 0
+
+  emit(g, settings) {
+    const list = this.particles
+    const max = settings.light ? 65 : 224
+    for (const e of g.events) {
+      // Multiple projectiles often land on the same boss in a single tick.
+      // Add their damage to the current label and share the hit flash.
+      if (e.kind === 'hit') {
+        const label = list.find(f => f.kind === 'hit' && f.unit === e.unit && f.age < .11)
+        if (label) {
+          label.amount += e.amount
+          label.crit = label.crit || e.crit
+          continue
+        }
+      }
+      if (e.kind === 'burst' && list.some(f => f.kind === 'burst' && f.weapon === e.weapon &&
+          f.age < .13 && distance2(f, e) < (e.r * .45) ** 2)) continue
+      if (e.kind === 'hurt') {
+        this.damage = .4
+        if (settings.shake) this.shake = .22
+      }
+      if (e.kind === 'fall' && settings.shake) this.shake = .28
+      if ((e.kind === 'hit' || e.kind === 'burst') && list.length < max &&
+          distance2(e, g.p) < 680 ** 2 && (!settings.light || e.fatal)) {
+        if (e.kind === 'hit') {
+          const image = e.weapon === 'ice' ? 'shatter' : e.weapon === 'star' || e.weapon === 'moon' ? 'starlight' : 'glint'
+          list.push({ kind: 'impact', x: e.x, y: e.y, image, direction: e.direction,
+            size: (e.crit ? 2.2 : 1.35) * Math.min(e.size, 25), age: 0, life: .19 })
+        }
+        const count = settings.light ? 1 : e.fatal ? 4 : 2
+        for (let i = 0; i < count; i++) {
+          const dir = e.kind === 'hit' ? e.direction + i * .83 - 1.25 : g.time * 35 + i * 2.38
+          const length = 27 + 26 * Math.cos(i * 5 + e.y) ** 2
+          list.push({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(dir) * length,
+            vy: Math.sin(dir) * length - 22, color: i % 2 ? '#fff3a2' : '#ffbc6b', age: 0, life: .33 })
+        }
+      }
+      if (!lifetimes[e.kind]) continue
+      if (e.kind === 'cast' && (settings.light || !['bell', 'paw', 'feather'].includes(e.weapon))) continue
+      if (e.kind === 'hit' && (!settings.numbers || list.length > max || settings.light && !e.crit)) continue
+      // Leave space between simultaneous hits. A dense wave shouldn't make
+      // three adjacent values look like a single ten-digit damage number.
+      if (e.kind === 'hit' && list.some(f => f.kind === 'hit' && f.age < .25 &&
+        Math.abs(f.x - e.x) < (f.crit || e.crit ? 68 : 52) && Math.abs(f.y - e.y) < 28)) continue
+      if (e.kind === 'burst' && list.length > max && e.r < 180) continue
+      list.push({ ...e, soft: settings.light || list.length > 82,
+        shift: Math.sin(e.x + g.tick) * 11, age: 0, life: lifetimes[e.kind] })
+    }
+  }
+
+  advance(dt) {
+    this.damage = Math.max(0, this.damage - dt)
+    this.shake = Math.max(0, this.shake - dt)
+    let n = 0
+    for (const f of this.particles) {
+      f.age += dt
+      if (f.age < f.life) this.particles[n++] = f
+    }
+    this.particles.length = n
+  }
+
+  draw(c, view) {
+    for (const f of this.particles) {
+      if (f.kind === 'hit' && Math.abs(f.x - view.left - view.w / 2) < 90 / view.scale &&
+          f.y - view.top < 140 / view.scale) continue
+      effect(c, f)
+    }
+    c.globalAlpha = 1
+  }
+}

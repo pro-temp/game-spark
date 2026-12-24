@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#172857">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="icon" href="data:,">
+  <style>/* STYLE */</style>
+</head>
+<body>
+  <div id="world" hidden>
+    <canvas id="arena" aria-label="{{arena}}"></canvas>
+    <div id="hud">
+      <div class="vitals">
+        <div class="portrait"><img id="face" alt=""></div>
+        <div class="meters">
+          <div class="rank"><b id="rank"></b><span id="life"></span></div>
+          <div class="bar hp"><i></i><span id="hp-value"></span></div>
+          <div class="bar xp" aria-label="{{level}}"><i></i></div>
+        </div>
+      </div>
+      <div class="timer"><div id="clock" aria-label="{{time}}"></div><span id="objective"></span></div>
+      <div class="hud-right">
+        <div class="score">
+          <span aria-label="{{kills}}"><img data-img="foe0" alt=""><b id="kills"></b></span>
+          <span aria-label="{{fish}}"><img data-img="coin" alt=""><b id="fish"></b></span>
+        </div>
+        <button class="round" id="map-key" data-act="atlas" aria-label="{{map}}" title="{{map}}"><img data-img="atlas" alt=""></button>
+        <button class="round" data-act="pause" aria-label="{{pause}}" title="{{pause}}"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="boss" hidden><span></span><div class="bar"><i></i></div></div>
+      <div id="effects"></div>
+      <div id="shout" role="status"></div>
+      <div id="loadout"></div>
+      <div id="route" hidden></div>
+      <div id="tip"></div>
+      <div id="pad"><i></i></div>
+      <div id="demo" hidden></div>
+      <div id="ouch"></div>
+    </div>
+  </div>
+  <div id="front">
+    <img class="wallpaper" data-img="cover" alt="">
+    <div id="sparks"></div>
+    <div id="home" hidden>
+      <div id="tools"></div>
+      <main id="launch">
+        <h1 id="mark" aria-label="{{title}}"></h1>
+        <button class="gold main-cta" data-act="start"><span>{{start}}</span></button>
+        <div id="shortcuts"></div>
+      </main>
+    </div>
+  </div>
+  <div id="overlay" hidden></div>
+  <div id="message" role="status"></div>
+  <div id="loading">{{loading}}</div>
+  <script>/* SCRIPT */</script>
+</body>
+</html>

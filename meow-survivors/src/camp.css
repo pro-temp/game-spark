@@ -1,0 +1,211 @@
+/* Expedition options and the two side journeys share the book layout. */
+#shortcuts { width: 96% }
+.cat-ready { display: flex; gap: 10px; margin-top: 16px }
+.cat-ready .gold { flex: 1 }
+.cat-ready button { min-height: 57px; padding-inline: 1.15em }
+.map-picker .map-list { grid-template-rows: repeat(4,minmax(94px,1fr)) }
+.map-picker .map-card { min-height: 0; padding-block: 8px }
+.map-picker .map-card .tag { color: #fff6d4; background: #231a40d9 }
+.map-picker .map-card:nth-child(n+7) .tag { background: #134364ea; color: #b5faff }
+.map-picker .mode button { gap: .2em; white-space: nowrap }
+.map-picker .mode .icon { width: .9em }
+.map-picker .map-main { padding: 14px 17px }
+.map-picker .map-main p { margin-bottom: .48em }
+.map-picker .map-info>.gold,.map-picker .locked-note { margin-top: 9px }
+.prepare,.tiny {
+  padding: 8px 12px; font-size: .9em; gap: .38em; min-height: 37px;
+  border-radius: 11px; background: #314577; color: var(--cream); border: 1px solid #758fcb;
+  box-shadow: inset 0 2px #ffffff10, 0 2px #162047; white-space: nowrap
+}
+.prepare { margin-top: 8px; justify-content: flex-start }
+.prepare small { margin-left: auto; color: var(--mint); font-size: .94em }
+.tiny.off { color: #ffcabd; background: #663946; border-color: #c87a77 }
+.workshop .sheet { padding-bottom: 10px }
+.workshop .head,.workshop>.tabs { flex-shrink: 0; margin-bottom: 13px }
+.workshop .explain { margin-block: .74em }
+.workshop .award { text-align: left; font-weight: 600 }
+.workshop .award p { font-weight: 500 }
+.workshop .award b,.chapter b { color: var(--cream); font-weight: 900 }
+.workshop .award .icon,.gear-lock .icon { color: #ffdf96 }
+.workshop .closed { opacity: .85 }
+.closed img { filter: grayscale(.82) brightness(.78) }
+.workshop .closed p { color: #dde3ff }
+.camp-intro,.training-head,.passcode,.costumes,.resume-story { display: flex; justify-content: space-between; gap: 12px; align-items: center }
+.camp-intro { padding: 4px 1px }
+.section-heading { font-size: 1.15em; color: var(--sun); margin: .85em 0 .6em }
+.camp-intro .section-heading { margin-block: .42em }
+.deck .award { align-items: flex-start; border: 1.5px solid #587cb5; background: linear-gradient(145deg,#293b6d,#1e325d) }
+.deck .award small { display: flex; gap: 4px; align-items: center; margin-top: 5px }
+.deck .tag { font-size: .95em; padding: 3px 10px }
+.shadow .award { border-color: #9766bd; background: linear-gradient(145deg,#46326a,#281c49) }
+.workshop .chosen { border-color: #ffda71; background: linear-gradient(135deg,#775034,#523246); box-shadow: inset 0 0 0 1px #ffda71 }
+.training-head { justify-content: start; padding: 14px; border: 1.5px solid #7796bf; border-radius: 18px; background: #14224996 }
+.training-head>div+div { flex: 1; min-width: 0 }
+.try-on { position: relative; width: 27%; max-width: 138px; flex-shrink: 0; background: radial-gradient(ellipse, #ffd4776b, transparent 72%); padding-top: 14px }
+.try-on img { width: 100%; aspect-ratio: 1 }
+.try-on img+img { width: 41%; position: absolute; left: 39%; top: 0; transform: rotate(8deg) }
+.try-on img.bow { left: 39%; top: 58%; width: 31% }
+.training-head select,.passcode input {
+  display: block; min-width: 0; width: 100%; background: #111a3f; color: #ffedba; font: inherit; font-weight: 700;
+  border: 1px solid #6177b0; border-radius: 12px; padding: 10px; user-select: auto
+}
+.passcode input { flex: 1; font-size: 16px }
+.passcode input::placeholder { color: #b3c4ed }
+.passcode { max-width: 490px; margin: 3px auto }
+.passcode .tiny { min-height: 43px; padding-inline: 20px }
+.training-rows,.rules-list { display: grid; gap: 8px; margin: 10px 0 }
+.training-rows .award,.rules-list .award { padding-block: 8px }
+.costumes { gap: 8px }
+.costumes button { flex-direction: column; background: #1c2a57; border: 1px solid #5974a7; border-radius: 15px; flex: 1; padding: 8px 4px; font-size: .94em }
+.costumes button { min-width: 0 }
+.costumes .try-on { display: block; width: min(100%,70px); padding-top: 9px }
+.costumes .icon { position: absolute; top: 5px; right: 5px; color: #ffda89 }
+.awakening { margin-top: 12px }
+.mysteries .tiny,.chapter .tiny { display: flex; margin-top: 6px }
+.mysteries .tag { display: inline-flex; margin-left: 6px }
+.slots.tabs { margin-bottom: 7px }
+.gear-lock { display: flex; align-items: center; gap: 5px; margin-top: 5px }
+.resume-story { justify-content: center; margin-bottom: 18px }
+.chapter-mark { gap: 5px }
+.chapter-mark img { width: 31px; height: 31px }
+.recipe .combined { gap: 6px; flex-wrap: wrap }
+.recipe .combined img { width: clamp(26px,8.3vw,44px); height: clamp(26px,8.3vw,44px) }
+.chapters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.chapter { border-radius: 17px; border: 1px solid #6079ab; background: #152451; overflow: hidden }
+.chapter>div+div { padding: 12px 15px }
+.chapter strong,.chapter small { display: block; font-size: .85em; margin-top: 5px }
+.postcard { position: relative; height: 110px }
+.postcard img:first-child { width: 100%; height: 100%; object-fit: cover; object-position: 50% 52% }
+.postcard img+img { position: absolute; top: 6%; left: 4%; height: 95%; width: 32%; filter: drop-shadow(0 4px #1513386b) }
+.postcard .icon { position: absolute; top: 9px; right: 9px; border-radius: 50%; background: #161d42e6; color: #ffdd80; width: 31px; height: 31px; padding: 6px }
+.cards.many { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px }
+.cards.many .card-wrap { max-width: none }
+.cards.many .card { padding: 12px; font-size: .91em }
+.cards.many .card-art { height: 78px; min-height: 0 }
+.cards.many .desc { margin-block: 5px }
+.card.union,.card.gift { border-color: #ffe084; background: linear-gradient(160deg,#844355,#6e3e98); --card: #ffbb57 }
+.gear-line .abilities .tag { font-size: .75em; padding: 3px 7px }
+#loadout .stamp.merged { background: linear-gradient(145deg,#ff8d67,#80389b); border-color: #ffbeff }
+#loadout .stamp.merged b { font-size: max(9px, var(--size) * .24); background: #612970; color: #fff2bc }
+.sunrise {
+  position: relative; isolation: isolate; overflow: hidden; padding: .4em .75em; margin: 0 auto 12px;
+  color: #4f1e38; text-align: center; border-radius: 16px; border: 2px solid #fff6cd;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: radial-gradient(ellipse at center bottom,#fffdeb,#ffdb74 55%,#e67d7e)
+}
+.sunrise small { display: block; color: #673455; margin-top: 5px }
+.sunrise img { width: min(17%,96px); aspect-ratio: 1; position: relative }
+.sunrise::before { content:""; position: absolute; width: 115%; aspect-ratio: 1; z-index: -1; left: -7.5%;
+  background: repeating-conic-gradient(transparent 0 9deg, #fffde754 9deg 17deg) }
+@media(prefers-reduced-motion:no-preference) {
+  .sunrise { animation: sunrise-in 1.2s ease both }
+  .sunrise::before { animation: sunrise-turn 22s linear infinite }
+  .sunrise img:first-child { animation: prize .85s cubic-bezier(.24,.87,.38,1.37) both }
+}
+@keyframes sunrise-in { from { opacity: .2; transform: translateY(11px) } }
+@keyframes sunrise-turn { to { transform: rotate(360deg) } }
+@media(max-width:760px) {
+  .map-picker .map-main { padding: 10px }
+  .map-picker .mode button { gap: 1px; padding-inline: 1px }
+  .cat-ready button { min-height: 46px; padding-inline: 10px }
+  .cards.many { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:650px) and (orientation:portrait) {
+  .map-picker .map-list { grid-template-rows: repeat(4,clamp(53px,8.8svh,85px)); gap: 7px }
+  .map-picker .map-info { gap: 1px }
+  .map-picker .map-main p { margin-bottom: 0 }
+  .map-picker .mode { margin-top: 7px }
+  .map-picker .mode button { padding-block: 6px }
+  .map-picker .rule { margin-block: 4px; min-height: 0; font-size: 12px; line-height: 1.37 }
+  .map-picker .prepare { min-height: 32px; margin-top: 5px; padding: 5px 10px }
+  .map-picker .map-card b { font-size: 1.05em }
+  .map-picker .map-card { padding-block: 4px }
+  .map-picker .map-card .tag { font-size: 9px; padding: 1px 6px }
+  .cat-ready { margin-top: 10px }
+  .workshop .tabs button { padding-inline: 1px; white-space: nowrap }
+  .training-head { padding: 10px }
+  .camp-intro { gap: 7px }
+  .workshop p { font-size: .9em }
+  .tiny { padding: 6px 8px }
+  .workshop .camp-intro p { font-size: .83em }
+  .cards.many { grid-template-columns: 1fr }
+  .cards.many .card { padding: 7px 15px 7px 5px; font-size: .92em }
+  .cards.many .card-art { width: 22%; height: 72px }
+  .cards.many .card-art img { width: 95% }
+  .chapters { grid-template-columns: 1fr }
+  .chapter { display: flex }
+  .chapter>div+div { padding: 11px; flex: 1 }
+  .postcard { width: 33%; height: auto }
+  .postcard img:first-child { position: absolute }
+  .postcard img+img { width: 94%; height: 72%; top: 17%; left: 3% }
+  .postcard .icon { width: 24px; height: 24px; padding: 3px; right: 3px; top: 3px }
+}
+@media(max-height:620px) and (orientation:landscape) {
+  .cat-ready { margin-top: 8px }
+  .cat-ready button { min-height: 37px; font-size: 15px; padding: 5px 9px; border-radius: 12px }
+  .map-picker .map-list { grid-template-rows: repeat(4,minmax(48px,1fr)); gap: 5px }
+  .map-picker .map-card { padding-block: 3px }
+  .map-picker .map-card .tag { font-size: 9px; padding: 1px 4px }
+  .map-picker .map-card b { font-size: 1em }
+  .map-picker .prepare { margin-top: 4px; min-height: 27px; padding-block: 3px }
+  .map-picker .map-main { padding: 5px 8px }
+  .map-picker .map-info .rule { margin-block: 2px }
+  .map-picker .mode button { padding-inline: 0; font-size: 12px }
+  .workshop .head,.workshop>.tabs { margin-bottom: 9px }
+  .cards.many { grid-template-columns: repeat(3,minmax(0,1fr)) }
+}
+@media(max-width:380px) {
+  #shortcuts { width: 100% }
+  #shortcuts .shortcut-icon { width: min(12vw,47px) }
+  .workshop .tabs { gap: 1px }
+  .workshop .tabs button { font-size: 12px }
+  .map-picker .mode button { font-size: 11px }
+  .camp-intro .tiny { font-size: 11px }
+}
+@media(max-aspect-ratio:1/1) {
+  #shortcuts { width: 100% }
+  #shortcuts button { min-width: 0 }
+  #shortcuts .shortcut-icon { width: min(12vw,7.1vh,74px) }
+}
+@media(max-width:365px) {
+  .head .chapter-mark img { display: none }
+  #tools { gap: 6px }
+  #tools .round { width: 37px }
+  #tools .wallet { padding-right: 11px; min-width: 0 }
+  #tools .money { gap: 4px; font-size: 1em }
+  .costumes { gap: 5px }
+  .costumes button { font-size: 12px }
+}
+@media(max-height:429px) and (orientation:landscape), (max-width:650px) and (max-height:665px) and (orientation:portrait) {
+  .map-picker .map-info .mode { display: none }
+  .map-picker .map-info .rule { font-size: 11px; line-height: 1.3; margin-block: 5px 2px }
+  .map-picker .map-main p { margin: 2px 0 }
+  .map-picker .map-info>.gold,.map-picker .locked-note { margin-top: 6px; min-height: 34px; padding-block: 4px }
+  .map-picker .map-info { gap: 0 }
+  .map-picker .map-cats { margin-bottom: 1px }
+  .map-picker .map-card { padding-block: 3px }
+  .map-picker .map-card .tag { font-size: 9px; padding: 1px 4px }
+}
+@media(max-width:650px) and (max-height:665px) and (orientation:portrait) {
+  .map-picker .map-list { grid-template-rows: repeat(4,8.5svh); gap: 5px }
+  .map-picker .map-main { padding: 6px 9px }
+  .map-picker .map-main h3 { margin: 5px 0 }
+  .map-picker .map-main p { font-size: 11px; line-height: 1.35 }
+  .map-picker .map-main>.row:first-child { gap: 4px }
+  .map-picker .map-main .tag { font-size: 10px; padding: 2px 7px }
+  .map-picker .map-main .guardian { top: 6px; align-items: flex-start }
+  .map-picker .guardian img { height: 32px; width: 32px }
+  .map-picker .guardian .tag { top: 31px }
+  .map-picker .guardian small { font-size: 10px; display: block; line-height: 1 }
+  .map-picker .guardian b { font-size: 11px; margin-top: 2px }
+  .map-picker .relic-line { position: absolute; right: 41%; top: 26px; margin: 0; font-size: 0 }
+  .map-picker .relic-line .stamp { --size: 18px }
+  .map-picker .prepare { min-height: 30px; margin-top: 3px }
+}
+@media(max-height:350px) and (orientation:landscape) {
+  .map-picker .map-list { grid-template-rows: repeat(4,minmax(43px,1fr)) }
+  .map-picker .map-info .rule { display: none }
+  .map-picker .map-info .prepare { margin: 3px 0 }
+  .map-picker .map-main .guardian { padding: 0 }
+  .map-picker .map-main p { margin: 0 }
+}

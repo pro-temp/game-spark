@@ -1,0 +1,177 @@
+import { build } from 'esbuild'
+import sharp from 'sharp'
+import { readFile, writeFile, rename } from 'node:fs/promises'
+import { page, escapeHTML } from './src/copy.js'
+import { charmIds, weaponIds, evolvedIcon, relicIds } from './src/data.js'
+import { originalCats, catSheets, catIds } from './src/cats.js'
+import { starter, batches } from './src/recruitment.js'
+
+const roster = [starter, ...batches.flat().flatMap(group => group.ids)]
+if (roster.length !== catIds.length || !catIds.every(id => roster.includes(id))) {
+  throw new Error('Each playable cat needs exactly one recruitment entry')
+}
+
+const art = {}
+async function pack(key, image, width, quality) {
+  const data = await image.resize({ width, withoutEnlargement: true })
+    .webp({ quality, alphaQuality: 98, effort: 5 }).toBuffer()
+  art[key] = 'data:image/webp;base64,' + data.toString('base64')
+}
+
+const sheet = name => sharp('assets/' + name + '.webp')
+const numbered = (prefix, n) => Array.from({ length: n }, (_, i) => prefix + i)
+const split = [0, 313, 627, 940, 1254]
+
+// The painted gutters vary slightly by row. Cut the original alpha, then
+// scale once for all uses of the sprite (HUD, arena and menus).
+async function sprites(name, keys, width, ys, rows = []) {
+  const master = sheet(name)
+  const columns = keys.length / (ys.length - 1)
+  await Promise.all(keys.map(async (key, index) => {
+    const x = index % columns, y = Math.floor(index / columns)
+    const xs = rows[y] || split
+    const region = { left: xs[x], top: ys[y], width: xs[x + 1] - xs[x], height: ys[y + 1] - ys[y] }
+    if (name === 'foes' && index === 13) {
+      region.left -= 23
+      region.width += 23
+    }
+    const sprite = master.clone().extract(region)
+    // The king's cape projects into the crab's cell below its left claw.
+    if (name === 'foes' && (index === 12 || index === 13)) {
+      const edge = '0,0 299,0 299,181 321,260 321,330 0,330'
+      const mask = Buffer.from(`<svg width="${region.width}" height="${region.height}" xmlns="http://www.w3.org/2000/svg"><polygon points="${edge}" transform="translate(${-region.left} 0)" fill="white"/></svg>`)
+      const clipped = await sprite.composite([{ input: mask, blend: index === 12 ? 'dest-in' : 'dest-out' }]).png().toBuffer()
+      return pack(key, sharp(clipped), width, 93)
+    }
+    await pack(key, sprite, width, 93)
+  }))
+}
+
+// Find the transparent gutter near each quarter. Whiskers and reaching
+// paws can extend past a nominal grid line, particularly in the first pose.
+function seams(length, coverage) {
+  const edges = [0]
+  for (let i = 1; i < 4; i++) {
+    const ideal = Math.round(length * i / 4)
+    const margin = Math.round(length / 26)
+    let best = ideal, low = Infinity
+    for (let n = ideal - margin; n <= ideal + margin; n++) {
+      const score = coverage(n) + Math.abs(n - ideal) * .02
+      if (score < low) { low = score; best = n }
+    }
+    edges.push(best)
+  }
+  return [...edges, length]
+}
+
+async function packCats(group, i) {
+  const name = 'cats-' + String(i + 1).padStart(2, '0')
+  const master = sheet(name)
+  const { data, info: { width, height } } = await master.clone().extractChannel('alpha').raw().toBuffer({ resolveWithObject: true })
+  const rows = seams(height, y => {
+    let ink = 0
+    for (let x = 0; x < width; x++) if (data[y * width + x] > 96) ink++
+    return ink
+  })
+  for (const [row, id] of Object.keys(group).entries()) {
+    const top = rows[row], bottom = rows[row + 1]
+    const columns = seams(width, x => {
+      let ink = 0
+      for (let y = top; y < bottom; y++) if (data[y * width + x] > 96) ink++
+      return ink
+    })
+    // The raised-paw pose doubles as the menu portrait and the idle frame.
+    await Promise.all([0, 1, 2, 3].map(pose => {
+      const left = columns[pose]
+      const image = master.clone().extract({ left, top, width: columns[pose + 1] - left, height: bottom - top })
+      return pack(pose === 3 ? id : id + pose, image, pose === 3 ? 282 : 144, 92)
+    }))
+  }
+}
+
+async function artwork() {
+  await pack('cover', sheet('cover'), 1672, 92)
+  for (let i = 0; i < 4; i++) {
+    const x = i % 2, y = Math.floor(i / 2)
+    await pack('stage' + i, sheet('places').extract({
+      left: x * 836 + 3, top: y * 470 + 3, width: 830, height: 464
+    }), 650, 90)
+    await pack('tile' + i, sheet('ground').extract({
+      left: x * 627 + 2, top: y * 627 + 2, width: 623, height: 623
+    }), 540, 88)
+  }
+  const cats = [0, 417, 843, 1254]
+  const lights = [0, 417, 832, 1254]
+  await sprites('flashes', ['slash', 'fire', 'breeze', 'glint', 'blast', 'shatter', 'soundwave', 'swirl', 'starlight'],
+    290, [0, 413, 806, 1254], [lights, lights, lights])
+  const originals = Object.keys(originalCats)
+  await sprites('cats', originals, 360, [0, 407, 834, 1254], [cats, cats, [0, 413, 842, 1254]])
+  // The animation sheets have four footfall poses for each of three breeds.
+  // Keep a shared 362px baseline instead of trimming each stretched leg.
+  for (const [group, name] of ['stride', 'stride2', 'stride3'].entries()) {
+    const master = sheet(name)
+    const starts = [0, 369, 729, 1086]
+    for (let row = 0; row < 3; row++) {
+      const hero = originals[group * 3 + row]
+      await Promise.all(starts.map((left, i) => pack(hero + i, master.clone().extract({
+        left, top: row * 362, width: 362, height: 362
+      }), 152, 92)))
+    }
+  }
+  for (const [i, group] of catSheets.entries()) await packCats(group, i)
+  await sprites('foes', numbered('foe', 16), 190, [0, 309, 639, 928, 1254],
+    [[0, 309, 628, 918, 1254], [0, 311, 623, 923, 1254], [0, 306, 621, 941, 1254], [0, 321, 626, 937, 1254]])
+  await sprites('props', numbered('prop', 16), 182, [0, 319, 623, 932, 1254])
+  for (const [name, first] of [['bonus', 4], ['trials', 6]]) {
+    for (let i = 0; i < 4; i++) {
+      const key = (i < 2 ? 'stage' : 'tile') + (first + i % 2)
+      await pack(key, sheet(name).extract({
+        left: 3 + 627 * (i % 2), top: 3 + 627 * Math.floor(i / 2), width: 621, height: 621
+      }), 545, 89)
+    }
+  }
+  await sprites('forms', [...numbered('tiger', 4), ...numbered('lynx', 4), ...numbered('leopard', 4),
+    'lantern', 'bow', 'sailor', 'crown'], 168, [0, 306, 627, 939, 1254],
+    [[0, 324, 626, 940, 1254], [0, 321, 627, 942, 1254], [0, 333, 633, 941, 1254]])
+  await sprites('treasures', ['silver', 'gold', 'choice', 'fever', 'loom', 'thunder', 'festival', 'pearl',
+    'portal', 'beacon', 'spark', 'iceTower', 'sunCard', 'darkCard', 'mail', 'postage'],
+    148, [0, 313, 622, 939, 1254], [[0, 313, 627, 939, 1254], split, split, [0, 313, 606, 940, 1254]])
+  await sprites('guardians', ['foe16', 'rage', 'merchant', 'foe17'], 310, [0, 651, 1254],
+    [[0, 608, 1254], [0, 610, 1254]])
+  await sprites('relics', [...relicIds, 'tower', 'lit', 'seal', 'broken', 'atlas', 'stall', 'cards', 'openChest'],
+    160, [0, 313, 623, 938, 1254], [[0, 313, 623, 938, 1254], [0, 326, 623, 946, 1254]])
+  await sprites('weapons', [...weaponIds, 'coin', 'chest', 'can', 'xp'], 142, [0, 317, 624, 933, 1254])
+  await sprites('charms', [...charmIds, 'gift', 'trophy', 'home', 'journal'], 144, [0, 318, 613, 911, 1254],
+    [[0, 323, 598, 930, 1254], [0, 302, 626, 919, 1254], [0, 290, 650, 936, 1254], [0, 305, 600, 954, 1254]])
+  await sprites('evolved', [...weaponIds.map(evolvedIcon), 'box', 'potion', 'purse', 'candy'], 144,
+    [0, 311, 625, 923, 1254], [split, split, split, [0, 327, 612, 940, 1254]])
+  // Parallel WebP encodes finish in different orders. Give esbuild the
+  // same atlas order for a reproducible single-file download.
+  return Object.fromEntries(Object.keys(art).sort().map(id => [id, art[id]]))
+}
+
+const read = async name => (await readFile('src/' + name, 'utf8')).replaceAll('\r\n', '\n')
+const js = await build({
+  entryPoints: ['src/main.js'], bundle: true, write: false, minify: true,
+  target: 'es2020', charset: 'utf8',
+  plugins: [{
+    name: 'embedded-art',
+    setup(builder) {
+      builder.onResolve({ filter: /^virtual:art$/ }, () => ({ path: 'art', namespace: 'embedded' }))
+      builder.onLoad({ filter: /.*/, namespace: 'embedded' }, async () => ({
+        loader: 'json', contents: JSON.stringify(await artwork())
+      }))
+    }
+  }]
+})
+const css = await read('style.css') + '\n' + await read('battle.css') + '\n' + await read('camp.css')
+const html = (await read('game.html'))
+  .replace(/\{\{(\w+)\}\}/g, (_, key) => {
+    if (typeof page[key] !== 'string') throw new Error('Missing page.' + key)
+    return escapeHTML(page[key])
+  })
+  .replace('/* STYLE */', () => css)
+  .replace('/* SCRIPT */', () => js.outputFiles[0].text)
+await writeFile('.index.tmp', html)
+await rename('.index.tmp', 'index.html')
+console.log('Meow Survivors · index.html  ' + (Buffer.byteLength(html) / 1048576).toFixed(2) + ' MiB')

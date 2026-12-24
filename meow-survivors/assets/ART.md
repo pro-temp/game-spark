@@ -1,0 +1,274 @@
+# 喵喵幸存者美术
+
+本目录的原画使用内置 ImageGen 生成。角色依据真实家猫的毛色、体态和毛长设计，围巾、招式和名字是虚构设定。原始 PNG 保留在生成端，使用仓库的 [素材导入工具](../../tools/assets.mjs) 逐张生成无损 WebP，完整 RGBA 校验记录见[原画校验表](../../tools/artwork.json)。未使用现成游戏贴图或音频。
+
+[构建脚本](../build.mjs) 从原画切出每格的完整主体，以适合渲染的尺寸内嵌。封面同时裁出 [大厅卡片](../../lobby/meow-survivors.webp)。游戏标题用 SVG 和语言文件里的文字排版，战斗光效由 [贴图混合与轨迹](../src/vfx.js) 和[命中粒子](../src/effects.js) 叠加在画布上。黑底光效使用滤色混合。背景音乐与音效由 [Web Audio 乐谱](../src/audio.js) 实时合成。
+
+最初的三张步态图集各有 3 行、4 列。新增的 [cats-01.webp](cats-01.webp) 到 [cats-41.webp](cats-41.webp) 每张有 4 行、4 列，每行是同一只猫的 4 个落脚姿势。[角色表](../src/cats.js) 中的 `catSheets` 按文件编号和行号排列。构建时按行找透明间隔，避免把长尾和伸出的脚掌切在相邻格子里。第四帧也是选角立绘。对局按移动距离切换动作，停止时回到收步姿势。战场仅保留出战猫和三只伙伴的动作。
+
+新增图集沿用 [stride.webp](stride.webp) 的方向、轮廓和跑步节奏。绘制时要求整张方形透明图分成四行，每行替换成指定猫种，保留金铃和围巾，逐行规定毛色、瞳色、脸型、耳形、尾长和爪子。每行从左到右依次为伸腿腾空、落地、换脚前伸和抬爪收步。
+
+## 原画提示词
+
+### [cover.webp](cover.webp)
+
+```text
+Use case: stylized-concept. Asset type: full bleed WIDE 16:9 cinematic title screen illustration for an original cute, action-packed arcade game about real house cats protecting a seaside fishing town against hordes of mischievous midnight spirit mice. No text. No typography. No UI. Very strong intentional ASYMMETRICAL composition designed for a title placed later on the LEFT.
+On the RIGHT a large close-up irresistible heroic chubby bright orange mackerel tabby and white kitten, bold orange stripes on forehead, white muzzle, huge determined shiny amber eyes with catchlights, little fang, ears upright, tiny red fluttering scarf with a golden bell. Runs and leaps toward us, slightly facing left, four natural cat legs, one huge foreshortened adorable front paw reaching at camera, visible coral pink toe beans and magical sweeping yellow claw arcs. Its face is centered at 69 percent across, 39 percent down. A round slate blue British shorthair with copper eyes, and a cream Siamese kitten with brown face and bright blue eyes leap alongside on the far right and behind the lead. In the bottom foreground corners a few tiny round dark purple scruffy spirit mice with pink noses, bright eyes, mouse ears, little fangs look up in surprise. Loose glowing specks, a red yarn ball trailing a thread, a couple of flying golden fish snacks.
+Background: Japanese-inspired tiled rooftops of a tiny fishing village on the bay, glowing orange paper lanterns, twilight indigo-blue sky, soft pink and lavender clouds, big warm creamy golden full moon like a halo behind the lead cat to the upper right, gold rim light, rich blues, violet and teal atmospheric depth. Keep entire LEFT 43% open tranquil deep blue sky and distant town at low contrast as negative space for game menu. No characters on left, no light sources on left. Lively, warm, exhilarating. Premium hand drawn 2D anime film key visual, chunkily inked dark outlines, cel shading, expressive eyes, soft painted background with visible brush strokes. Bold readable colorful silhouettes, clean confident shapes, high contrast. No humans, no clothing other than scarf, no logos, no letters, no watermark, no borders.
+```
+
+### [cats.webp](cats.webp)
+
+```text
+Use case: stylized-concept. Asset type: transparent character sprite sheet for an original professional arcade cat game. SQUARE image, strict regular three by three grid of NINE separate full-body cute cat characters on a truly transparent background. Exact 3 columns x 3 rows of equally sized square cells without visible borders. One whole cat centered in each cell with clear generous gutter space on all sides, no parts touching, NO ground shadows or effects, NO text. Every silhouette must fit entirely in its own cell including ears, tail and paws. All equally sized. A consistent premium Japanese hand-drawn 2D anime mobile game aesthetic. Bold very dark brown ink outline, cute chunky chibi shapes, smooth two tone cel shading and crisp bright highlights. Big expressive bright glossy eyes, cute little triangular noses, natural cat bodies and markings with visible fur tufts. Each kitten is standing in a lively playful action stance on four short legs, big round head, tail curled up behind, one front paw raised ready to run, facing camera slightly towards the RIGHT. Not humanized, no humans. All wear a tiny differently colored scarf and a golden bell.
+Read by ROW:
+Top left: orange mackerel tabby with amber eyes, white muzzle, white socks, vivid red scarf.
+Top middle: chunky round British Shorthair solid blue grey with copper eyes and royal blue scarf.
+Top right: elegant Siamese kitten, pale cream with dark chocolate mask, paws and ears, bright blue eyes, teal scarf.
+Middle left: fluffy seal bicolor Ragdoll with inverted white V, blue eyes, lilac scarf.
+Center: powerful brown striped long haired Maine Coon with tufted pointy ears, golden mane, emerald scarf.
+Middle right: Bengal cat with warm gold and black leopard rosette coat, green eyes, red-orange scarf.
+Bottom left: distinct calico Japanese Bobtail, white coat with orange and black patches, stubby tail, pink scarf.
+Bottom middle: pure snowy white long haired Persian, round flat face, sky blue eyes and pastel blue scarf.
+Bottom right: glossy solid jet black Bombay kitten with striking large golden eyes and yellow scarf.
+No other objects, no lettering, no frames, no background scenery or labels, just the nine distinct adorable brave house cats.
+```
+
+### [foes.webp](foes.webp)
+
+```text
+Use case: stylized-concept. Asset: transparent sprite sheet of cute enemy monsters for an original polished 2D arcade action game about cats fighting spirit mice in a moonlit fishing town. SQUARE image with exactly SIXTEEN isolated enemy sprites in a perfectly regular 4 by 4 grid, one centered per cell. Each a single complete creature, perfectly separated from neighbors with generous blank gutters on every side, no overlaps or clipped parts, no shadows cast on the ground, NO frames, NO lettering. Transparent background. All facing slightly to the LEFT with energetic confrontational expressions, readable at tiny size. Premium Japanese hand-drawn super deformed chibi anime style, thick very dark plum ink outlines, simple, vivid colorful two-tone cel shading and crisp highlights. Bold silhouettes. A little mischievous and funny, no horror.
+ROW ONE from left: (1) a very round dusky purple spirit mouse with cute huge pink rounded ears, pink nose, little buck teeth, sneaky eyes and curly tail, (2) small lavender bat with purple wings out and two white fangs, (3) mint green bubble slime with angry cute eyes, (4) spiky yellow pufferfish with orange fins.
+ROW TWO: (1) tiny hooded indigo mouse sorcerer holding a hot pink crystal, (2) red hermit crab with blue armored spiny shell, (3) wispy white ghost with blue flame tail and pink cheeks, (4) angry red round paper lantern monster with two small spirit flames.
+ROW THREE: (1) colorful turquoise and violet moth with two big wings, (2) dark brown charging wild boar with tusks and red headband, (3) speedy masked charcoal ninja weasel with red scarf, (4) walking toadstool monster with big red cap and white spots.
+ROW FOUR: four dramatic bosses, same grid. (1) A plump purple RAT KING in a gold crown and red ermine trimmed cape wielding a big gold fork, (2) a teal armored giant sea crab samurai with two giant claws, (3) fiery orange and white fox spirit with multiple fire tipped tails and red markings, (4) dark purple celestial horned owl with a golden crescent on forehead and magic blue wings spread.
+Just 16 unique sprites. Strictly four rows and four columns. No extra objects or backgrounds.
+```
+
+### [weapons.webp](weapons.webp)
+
+```text
+Use case: stylized-concept. Asset type: TRANSPARENT square sprite atlas for a premium cute anime game about cats defending a seaside fishing town. Exactly sixteen different hand illustrated loot icons in a precise uniform grid of 4 columns and 4 rows. One SINGLE clearly identifiable object per cell, floating freely, each fully visible and centered in its cell occupying 72% of its width and height with generous transparent padding between them, no overlapping whatsoever. Truly transparent background. NO square tiles, borders, text, numbers, lettering or badges. Readable at very small sizes. Japanese chibi game inventory art, crisp thick dark indigo-brown ink outlines, two-tone cel shading, rounded, highly saturated candy colors, little white shine marks, subtle bright gold trim where appropriate. No cast shadows under objects and no background effects. ROW ORDER from the left must be followed:
+ROW 1: (1) Cute orange tiger striped kitten paw with four pink toe beans facing viewer, and three short white claw tips (2) bright red ball of yarn loose trailing strand (3) big golden cat jingle bell with red knot (4) turquoise feather with gold quill.
+ROW 2: (1) shiny indigo blue silver flying fish curved like a boomerang (2) chunky yellow lightning bolt (3) symmetrical sparkling light blue six point ice snowflake (4) ceramic tea bowl with bright green matcha and a mint leaf.
+ROW 3: (1) single chunky red and gold firecracker with lit fuse (2) gold crescent moon with deep violet jewel (3) bright pink five pointed shooting star with comet tail (4) folded white and red origami paper crane.
+ROW 4: (1) big rounded golden fish-shaped taiyaki snack facing right (2) a red and gold closed pirate treasure chest with a paw lock (3) pink tin of cat food open with delicious meat (4) a glowing cut faceted diamond shaped cyan blue crystal gem.
+All sixteen clean iconic silhouettes equally weighted. NO written marks.
+```
+
+### [charms.webp](charms.webp)
+
+风格参考图为 [weapons.webp](weapons.webp) 的原始 PNG。
+
+```text
+ROW 1: (1) thick red round steak with white bone (2) bright golden stopwatch with clock hands but NO numerals (3) long flowing coral red scarf (4) single orange and white winged sneaker with turquoise laces.
+ROW 2: (1) red and silver horseshoe magnet (2) shiny emerald green cat eye gemstone with vertical slit pupil set in gold rim (3) blue shield with gold paw print crest (4) plush pink heart-shaped pillow with white stitching.
+ROW 3: (1) small opened brown bag of marbles containing red, yellow and blue glass marbles (2) open golden book with magical stars (3) sprig of bright green four leaf clover (4) ornate gold framed hourglass with purple sand.
+ROW 4: (1) attractive red and gold gift box with large yellow ribbon (2) a handsome golden trophy cup with paw print (3) cozy little red roofed wooden cat house with cat head shaped entry hole (4) a brown leather closed field journal with a golden paw print emblem and red bookmark.
+All sixteen clean iconic silhouettes equally weighted. NO written marks.
+Image 1 provided is a STYLE reference only, render my list in exactly the same inked flat 2D anime cel shaded graphic style with thick dark outlines as image 1. Do not include any objects from the reference. Avoid realism.
+```
+
+### [ground.webp](ground.webp)
+
+```text
+Use case: stylized-concept. A square texture atlas with FOUR square environmental GROUND TILES for an original cute 2D top-down fantasy game in an enchanted Japanese fishing town. Full bleed exact 2x2 grid, NO borders, NO padding. Each quadrant is a different flat, seamless, endlessly repeatable terrain texture viewed directly from overhead, orthographic looking straight down. No perspective, no sky, no characters or objects. Like a handcrafted premium action RPG, hand painted brush shapes plus subtle inked edges, restrained ornamental detail. Must be low contrast and medium dark, beautiful and subtle to support brightly colored tiny characters on top. Uniform soft illumination edge to edge. Each individual tile goes all the way to its edges without vignetting.
+TOP LEFT: moonlit indigo blue-grey stone paving in a Japanese fishing village square, worn irregular rounded rectangular slate cobbles in staggered horizontal rows about ten across, little tufts of muted green moss and a few tiny fallen pink cherry petals in the cracks.
+TOP RIGHT: deep muted teal-blue weathered wooden boards of a harbor pier at night running horizontally, subtle rectangular hammered metal plate joints, iron nails, fine wood grain, knots and sparse barnacles, salt water stains.
+BOTTOM LEFT: warm dusk reddish brown plum flagstone path of a mountain shrine blanketed in tiny scattered bright burnt orange and dark red Japanese maple leaves, fine cracks and bits of moss.
+BOTTOM RIGHT: deep blue-violet purple moonlit observatory floor of large octagonal stone mosaic tiles with occasional subtle small four pointed golden stars and little faded crescent moon inlays.
+Entire image contains ONLY four square pavement textures touching edge to edge, no text, no grid lines dividing the four panels, no walls, no signs, no large objects or scene, no borders.
+```
+
+### [places.webp](places.webp)
+
+```text
+Use case: stylized-concept. Asset: landscape level select artwork sheet. Wide landscape 16:9 image split into four gorgeous separate widescreen scenes arranged in a perfectly aligned 2x2 grid, no borders or margins. Anime background art of an enchanted Japanese fishing village and its surroundings in four different moods, no characters, no cats or people. Professional 2D hand painted vibrant richly atmospheric colorful animation backgrounds, clean cel shading, clouds, luminous golden highlights, painterly brush details and readable silhouettes. In each little landscape, frame a recognizable landmark in its middle with the ground near the bottom and sky towards top as viewed at eye level, expressive depth, the mood is adventurous and magical.
+UPPER LEFT quadrant: village plaza with tiled Japanese rooftops, cherry blossoms, strings of glowing warm lanterns and a giant wooden beckoning lucky cat statue in the town square at blue hour beneath pink clouds and a big full moon.
+UPPER RIGHT: teal turquoise stormy fishing harbor with a red and white lighthouse shining a beam over rolling waves, bobbing japanese fishing boats, fish flags and wet wooden docks, rain.
+LOWER LEFT: autumn crimson mountain forest temple at sunset with a glowing huge red torii gate, stone guardian fox statues and bright orange Japanese maple trees and leaves on stone stairs.
+LOWER RIGHT: fantastical indigo deep space observatory, glowing gold armillary sphere and crescent moon among majestic stone columns in an ocean of lavender clouds and sparkling stars, magical purple nebula.
+Full bleed 4 equal size landscape panels, touching edge to edge. NO gutters, no divider lines, no overlays, no frames. No text anywhere, no graphic design, no UI, NO logos or watermark.
+```
+
+### [props.webp](props.webp)
+
+```text
+Use case: stylized-concept. Asset: square TRANSPARENT sprite atlas for a top-down 2D hand-drawn action game in a Japanese fishing town populated by cats. Exactly SIXTEEN different isolated small scenery props in a precise uniform 4 columns x 4 rows grid with NO visible lines. Each object in the middle of its square cell. Large empty gutters, no clipped parts, no overlapping. Very clean Japanese anime game art with dark bold ink outlines, cel shading with soft highlights, cool blue-purple night shadows and warm lantern light. A slightly overhead RPG camera looking 40 degrees down at the FRONT of each object to show its top and front faces. No ground, no external shadows or floating pieces. NO letters, labels, text, or badges.
+Row 1, left to right: (1) traditional Japanese stone lantern with a glowing yellow window, (2) cute low round pink flowering azalea shrub, (3) a short wooden post and hanging glowing orange paper lantern, (4) small stone maneki neko cat statue with a red scarf.
+Row 2: (1) round wooden barrel banded in iron with starfish (2) wooden lobster trap with fishing net and blue float (3) low stack of chunky coiled rope with small red buoy (4) open wooden crate full of silver fish.
+Row 3: (1) short stone guardian fox statue in a red bib, (2) a dense low bush with red and orange maple leaves (3) cluster of little dark rocks with orange mushrooms and yellow grass, (4) a small wooden votive shrine with red roof.
+Row 4: (1) glowing cluster of purple amethyst crystals, (2) a golden brass telescope on small tripod, (3) broken violet stone column with golden base (4) an ornate glowing gold armillary sphere globe on a pedestal.
+All sixteen unique small environment props on a plain transparent background, consistent viewing angle. No characters, no tiles or frames.
+```
+
+### [evolved.webp](evolved.webp)
+
+风格参考图为 [weapons.webp](weapons.webp) 的原始 PNG。
+
+```text
+Use case: stylized-concept. Asset type: TRANSPARENT square sprite atlas for a premium cute anime game about cats defending a seaside fishing town. Exactly sixteen different hand illustrated loot icons in a precise uniform grid of 4 columns and 4 rows. One SINGLE clearly identifiable object per cell, floating freely, each fully visible and centered in its cell occupying 72% of its width and height with generous transparent padding between them, no overlapping whatsoever. Truly transparent background. NO square tiles, borders, text, numbers, lettering or badges. Readable at very small sizes. Japanese chibi game inventory art, crisp thick dark indigo-brown ink outlines, two-tone cel shading, rounded, highly saturated candy colors, little white shine marks, subtle bright gold trim where appropriate. No cast shadows under objects and no background effects. ROW ORDER from the left must be followed:
+ROW 1: (1) red and gold flaming tiger paw with sharp claws (2) a spiked golden ball of yarn with red thread (3) a big ornate purple and gold bell with angel wings (4) radiant turquoise peacock feather with gold eye spot.
+ROW 2: (1) golden koi fish with long fancy orange fins (2) royal purple thundercloud with a yellow lightning bolt (3) pale blue icy snowflake crown (4) a pretty pink lotus flower on a green lily pad.
+ROW 3: (1) shiny red and gold striped firework rocket (2) dark purple solar eclipse encircled in a golden ring of light (3) big rainbow star with two small stars (4) golden and red origami phoenix bird with wings open.
+ROW 4: (1) simple partly open cardboard box with a heart sticker (2) sparkling blue potion in an elegant glass vial with golden stopper (3) red and white tied Japanese lucky pouch with a gold coin (4) green wrapped candy with golden stars.
+Images 1 is a STYLE reference only. Render my new list in exactly the same 2D flat anime cel shaded graphic style as image 1. All sixteen clean iconic silhouettes equally weighted. NO written marks.
+```
+
+### [guardians.webp](guardians.webp)
+
+```text
+Use case: stylized-concept. A square transparent game sprite atlas, in a precise 2x2 grid with exactly four completely separate characters. Japanese hand-drawn 2D cute action game about cats defending a fishing village from mischievous spirits. Premium anime cel shaded art, vivid glowing accents, dark near-black ink contour outlines, highly readable chibi shapes. Different characters facing slightly to the LEFT. Each shows a complete figure centered in its own equal square cell with generous transparent space all around, including the tips of the ears and tails, no cast shadows, backgrounds, effects bleeding into other cells or letters.
+TOP LEFT: an original ultimate boss, the magnificent Midnight Time-Eater, a fearsome magical BLACK LYNX spirit with blazing hot pink eyes, pointed tufted ears, enormous white mane, smoky black fluffy tail, golden hourglass amulet on its chest and oversized luminous crimson crescent-shaped claws, crouching on four legs aggressively. A golden spiked clock dial halo behind its head and strong violet rim light. No skeleton, no scythe, no human features.
+TOP RIGHT: the same boss black lynx with same white mane, but its enraged final form, brilliant red gold fur markings blazing, huge red crescent claws, shattered glowing crimson clock halo and fierce white eyes. No humanoid.
+BOTTOM LEFT: a friendly smiling brown tanuki merchant with a round straw hat and a green scarf carrying a big brown bag of shiny gold coins and a rolled-up map, tiny feet. No writing.
+BOTTOM RIGHT: a round angry guardian spirit like a porcelain white and gold maneki-neko automaton with a huge bronze bell, a red cord around neck, glowing blue eyes and chunky gold paws, floating.
+No other objects, borders, grid lines, frames or detached decoration, no text or numbers, transparent background.
+```
+
+### [relics.webp](relics.webp)
+
+风格参考图为 [weapons.webp](weapons.webp) 的原始 PNG。
+
+```text
+Use case: stylized-concept. Asset type: TRANSPARENT square sprite atlas for a premium cute anime game about cats defending a seaside fishing town. Exactly sixteen different hand illustrated loot icons in a precise uniform grid of 4 columns and 4 rows. One SINGLE clearly identifiable object per cell, floating freely, each fully visible and centered in its cell occupying 72% of its width and height with generous transparent padding between them, no overlapping whatsoever. Truly transparent background. NO square tiles, borders, text, numbers, lettering or badges. Readable at very small sizes. Japanese chibi game inventory art, crisp thick dark indigo-brown ink outlines, two-tone cel shading, rounded, highly saturated candy colors, little white shine marks, subtle bright gold trim where appropriate. No cast shadows under objects and no background effects. ROW ORDER from the left must be followed:
+ROW 1: (1) a beautiful gold compass with an emerald needle and cat ears (2) white and red Japanese lucky cat figurine with raised arm and gold coin (3) a large pink conch horn with gold trim (4) an ornate ocean blue water clock made of shells and pearls.
+ROW 2: (1) a red maple leaf paper fan (2) a white and red Japanese fox spirit mask with a little blue flame (3) an elaborate golden astronomical astrolabe sphere with blue center gem and crescent halo (4) a beautiful deep purple magical star globe on a gold base.
+ROW 3: (1) a large Japanese bronze temple bell suspended in a small red and gold wooden frame, like a tiny shrine (2) the same bell illuminated with turquoise magic light in a red shrine frame (3) a radiant cyan three point magical seal with celestial crescent moon pattern (4) a bright glowing broken red clock face with cracks and no numerals.
+ROW 4: (1) a rolled out old treasure map with a dotted route and red X (2) a green and white striped market stall laden with fruit, no signs (3) a pair of ornate face-down violet tarot cards with moon and star backs (4) a red and gold treasure chest OPEN and overflowing with sparkling gems and coins.
+Use image 1 as a reference for the STYLE only. Render the sixteen new icons in this style, flat, hand inked anime, two-tone cel shading. NO written marks, no text labels or numbers.
+```
+
+### [bonus.webp](bonus.webp)
+
+```text
+Use case: stylized-concept. Asset: an illustration atlas for two special bonus locations in a cute original Japanese anime cat action game. EXACT SQUARE divided into FOUR EQUAL SQUARE PANELS, 2 x 2 touching edge to edge, no margins. Two scenic promotional illustrations on the TOP row, two simple seamless ground textures on the BOTTOM row. Hand painted rich atmospheric colorful anime backgrounds, twilight and lamp lighting, chibi Japanese RPG game. No humans, no characters, no text or letters anywhere.
+TOP LEFT quarter: a wide view of a joyful summer festival market street with striped orange and yellow food stalls selling cute golden fish-shaped taiyaki waffles, strings of glowing red lanterns, huge hanging golden fish bakery sign in the middle, confetti in a cotton candy sunset sky and fireworks in the distance.
+TOP RIGHT quarter: magical fantasy treasure vault interior in teal turquoise and deep purple, stone arches, hanging fragrant wisteria, mountains of sparkling gold coins, blue crystals, centered massive wooden red and gold treasure chest with a golden cat-paw lock shining bright.
+BOTTOM LEFT quarter: ONLY seamless top down 2D flat game floor texture of the street. Looking straight down on a low contrast medium-dark warm reddish-brown brick pavement, showing twelve rows of small irregular brick paving stones, scattered tiny colorful festive paper confetti. Uniform illumination. No scene, no stalls or objects, just the seamless dark walkway texture.
+BOTTOM RIGHT quarter: ONLY seamless top down 2D flat game floor texture of the vault. Looking straight down on a low contrast medium-dark muted teal diamond mosaic stone floor inlay, gold trim and scattered tiny turquoise crystal fragments. No scene, no coins, no objects. Just consistent dark pavement texture with at least 8 rows of floor tiles.
+Strict equal 2x2 grid, no gutters or borders. Absolutely NO text, writing or signs with words.
+```
+
+### [flashes.webp](flashes.webp)
+
+```text
+Use case: stylized-concept. Asset: production 2D hand-painted anime action-RPG visual effects sprite atlas, three by three equal square cells. A SQUARE IMAGE CONTAINING EXACTLY 9 SEPARATE LUMINOUS ENERGY EFFECTS. Each effect is floating on a SOLID PURE BLACK #000000 BACKGROUND for additive blending at runtime. No ambient background light. Each distinct effect centered inside its own square, with a large gutter of clean black negative space all around. No borders, numbers, grids, symbols, words, or UI. These are just light effects, not icons. Beautiful dynamic hand-inked anime slash FX with very bright white hot cores and colored edges fading into true black with lively shards and wispy trails, deliberately varied line weight, dramatic kinetic energy and polished high contrast. No objects or characters.
+TOP ROW, left to right:
+1. Three tightly grouped curved diagonal GOLDEN feline claw cuts, like a tiger's triple claw rake cutting through air, three fierce tapered parallel slightly curved slashes all traveling from lower LEFT to upper RIGHT with a sparkling white ignition point, golden orange energy curling off the edges, very tapered tips.
+2. A single crescent of FLAMING SCARLET orange slash energy like a fiery blade arc shaped like a tall right parenthesis, open on left, molten gold heat, fierce pointed flame trail wisps floating LEFT.
+3. An icy TURQUOISE wind blade crescent, shaped like a right parenthesis open on left, two tiny secondary curves, lightly feathered eddies.
+MIDDLE ROW:
+1. A brilliant small sharp GOLDEN STAR HIT impact FX in center with radiating long thin sparks and tiny debris.
+2. A punchy hot orange comic anime explosion burst with yellow-hot center and red flames, bright angular edges, expanding in all directions.
+3. Sharp light blue frost ice crystal shattering explosion with little shards, white center flash.
+BOTTOM ROW:
+1. A hollow, thin, luminous circular golden shockwave, seen directly from above, with small runic decorative sparks and subtle secondary rings, perfectly DARK empty black center, no perspective.
+2. Hollow circular cyclone of verdant blooming green energy and little tiny leaves spinning clockwise, top down, mostly DARK black center.
+3. A dazzling burst of pink and purple magic four-pointed stars with a radiant white central diamond-shaped star.
+Individual effects must not touch the sides of the frame or each other, leave ample black room between them. No characters, no objects, no text, no dividers. Pure black backdrop.
+```
+
+### [stride.webp](stride.webp)
+
+参考 [cats.webp](cats.webp) 的猫咪设定。
+
+```text
+Use case: stylized-concept. New asset: a professional 2D anime cat game animation sprite sheet, exactly FOUR columns and THREE rows, wide 4:3 landscape aspect, 12 isolated transparent sprites, with generous clean transparent gutters. Given image is a character design reference sheet, use its matching cats (specified below) to draw a four-frame CAT TROT cycle in the SAME crisp hand-inked TWO-DIMENSIONAL Japanese anime style. No printed text, frames, lines, ground, glow, labels, effects or shadows. True transparency. Every character full body (including paws, tail and ears). ALL face slightly toward viewer and to the RIGHT as in the reference, exactly same body scale, forehead and faces consistent across row. Eye highlights and red scarf flowing to the left. Each individual small character should sit CENTERED inside its own square cell occupying only 79% of available width, generous blank margins so no tail or foot of one can touch another. Even spacing. Small cute quadrupeds. Natural anatomical cat stride on four legs.
+One character PER ROW repeated in four side by side distinct drawings for motion frames. Draw 4 different key poses of the SAME cat walking briskly to the right in each row. ONLY legs and tail and scarf change pose, the head and face stay stable and ON MODEL.
+COLUMN 1: the near front paw stretched forward to the right over ground, near rear leg extended back.
+COLUMN 2: paws under body, weight on the planted near front paw, opposite legs passing underneath in mid-stride.
+COLUMN 3: near front paw now reaches backward under chest, near rear paw reaches forward, distant front paw extends forward to the right.
+COLUMN 4: near front paw lifted and bent forward in mid stride as in the reference, distant legs supporting.
+Exact 4 equally-spaced columns and 3 rows. A regular 4x3 sprite sheet with each row showing a smooth, small difference in paw placement for a four-frame animation. No characters jumping. Keep the kitties' faces warm, happy and very alert and all looking towards the right.
+Recreate the FIRST ROW of three reference characters as follows.
+ROW 1: FOUR frames of the same ORANGE mackerel tabby kitten, golden eyes, white muzzle and paws, crimson red scarf, golden bell, striped tail.
+ROW 2: FOUR frames of the same BLUE GREY British Shorthair, amber eyes, bright blue scarf with golden bell.
+ROW 3: FOUR frames of the same SIAMESE, seal point cream with chocolate mask, ears, paws and tail, blue eyes, turquoise scarf with golden bell.
+No other cats.
+```
+
+### [stride2.webp](stride2.webp)
+
+参考 [cats.webp](cats.webp) 的外观和 [stride.webp](stride.webp) 的步态。
+
+```text
+Use case: stylized-concept. New asset: a professional 2D anime cat game animation sprite sheet, exactly FOUR columns and THREE rows, wide 4:3 landscape aspect, 12 isolated transparent sprites, with generous clean transparent gutters. Given image is a character design reference sheet, use its matching cats (specified below) to draw a four-frame CAT TROT cycle in the SAME crisp hand-inked TWO-DIMENSIONAL Japanese anime style. No printed text, frames, lines, ground, glow, labels, effects or shadows. True transparency. Every character full body (including paws, tail and ears). ALL face slightly toward viewer and to the RIGHT as in the reference, exactly same body scale, forehead and faces consistent across row. Eye highlights and red scarf flowing to the left. Each individual small character should sit CENTERED inside its own square cell occupying only 79% of available width, generous blank margins so no tail or foot of one can touch another. Even spacing. Small cute quadrupeds. Natural anatomical cat stride on four legs.
+One character PER ROW repeated in four side by side distinct drawings for motion frames. Draw 4 different key poses of the SAME cat walking briskly to the right in each row. ONLY legs and tail and scarf change pose, the head and face stay stable and ON MODEL.
+COLUMN 1: the near front paw stretched forward to the right over ground, near rear leg extended back.
+COLUMN 2: paws under body, weight on the planted near front paw, opposite legs passing underneath in mid-stride.
+COLUMN 3: near front paw now reaches backward under chest, near rear paw reaches forward, distant front paw extends forward to the right.
+COLUMN 4: near front paw lifted and bent forward in mid stride as in the reference, distant legs supporting.
+Exact 4 equally-spaced columns and 3 rows. A regular 4x3 sprite sheet with each row showing a smooth, small difference in paw placement for a four-frame animation. No characters jumping. Keep the kitties' faces warm, happy and very alert and all looking towards the right.
+Image 1 is the cat character reference sheet, choose ONLY the MIDDLE ROW cats. Image 2 is the actual animation template showing the precise positions and poses to repeat with the NEW cats.
+ROW 1: four frames of the seal bicolor RAGDOLL, fluffy cream, brown mask with white inverted V, blue eyes, LILAC SCARF with gold bell, large fluffy tail.
+ROW 2: four frames of the pointed tufted longhair MAINE COON, fluffy striped brown with tan mane, bright GREEN eyes and dark GREEN SCARF, bushy tail.
+ROW 3: four frames of the golden BENGAL with dark brown leopard rosette markings, green eyes, RED ORANGE scarf with gold bell and ringed tail.
+Each row is just ONE different cat in 4 different stride poses. No other cats or objects. Keep edges clear for cropping.
+```
+
+用第一版生成的中排猫咪作为输入，修复透明背景。
+
+```text
+Use case: background-extraction. Image 1 contains precisely the twelve cat animation frames we need but its background still has WHITE HAZE which needs to be removed. Erase every part of the white hazy backdrop and return a truly FULLY TRANSPARENT PNG RGBA sprite sheet. Keep the 12 sprites exactly arranged in their existing 4 columns and 3 rows just as they are now, original colors, fur patterns, dark ink outlines, faces, scarves and natural paws and tails. Retain the white fur inside the outlines. Only remove the background OUTSIDE cat silhouettes. Empty space between cats MUST have alpha=0 (transparent black). Preserve all contours, character art and running poses unchanged. Keep exact 4:3 aspect ratio, even columns and generous separation between cats. Do not add any new pixels outside the cats. No white matte, no shadow, no glow, no text.
+```
+
+### [stride3.webp](stride3.webp)
+
+参考 [cats.webp](cats.webp) 的外观和 [stride.webp](stride.webp) 的步态。
+
+```text
+Use case: stylized-concept. New asset: a professional 2D anime cat game animation sprite sheet, exactly FOUR columns and THREE rows, wide 4:3 landscape aspect, 12 isolated transparent sprites, with generous clean transparent gutters. Given image is a character design reference sheet, use its matching cats (specified below) to draw a four-frame CAT TROT cycle in the SAME crisp hand-inked TWO-DIMENSIONAL Japanese anime style. No printed text, frames, lines, ground, glow, labels, effects or shadows. True transparency. Every character full body (including paws, tail and ears). ALL face slightly toward viewer and to the RIGHT as in the reference, exactly same body scale, forehead and faces consistent across row. Eye highlights and red scarf flowing to the left. Each individual small character should sit CENTERED inside its own square cell occupying only 79% of available width, generous blank margins so no tail or foot of one can touch another. Even spacing. Small cute quadrupeds. Natural anatomical cat stride on four legs.
+One character PER ROW repeated in four side by side distinct drawings for motion frames. Draw 4 different key poses of the SAME cat walking briskly to the right in each row. ONLY legs and tail and scarf change pose, the head and face stay stable and ON MODEL.
+COLUMN 1: the near front paw stretched forward to the right over ground, near rear leg extended back.
+COLUMN 2: paws under body, weight on the planted near front paw, opposite legs passing underneath in mid-stride.
+COLUMN 3: near front paw now reaches backward under chest, near rear paw reaches forward, distant front paw extends forward to the right.
+COLUMN 4: near front paw lifted and bent forward in mid stride as in the reference, distant legs supporting.
+Exact 4 equally-spaced columns and 3 rows. A regular 4x3 sprite sheet with each row showing a smooth, small difference in paw placement for a four-frame animation. No characters jumping. Keep the kitties' faces warm, happy and very alert and all looking towards the right.
+Image 1 is the character design sheet, choose ONLY the BOTTOM ROW cats. Image 2 is the actual animation template, showing the positions and stride poses to repeat with the NEW cats.
+ROW 1: four poses of the CALICO Japanese Bobtail, mostly white with clear patches of black and orange on head and body, golden eyes, PINK scarf, bell, short pom pom tail.
+ROW 2: four poses of the pure WHITE PERSIAN, very long fluffy white coat and fur on paws, short flat muzzle, blue eyes, PALE BLUE scarf and gold bell, big fluffy tail.
+ROW 3: four poses of the glossy BLACK BOMBAY cat, very black, big glowing golden amber eyes, YELLOW scarf with gold bell, long black tail.
+Each row is just ONE different cat in 4 different stride poses. No other cats or objects. Keep clear margins for cropping.
+```
+
+### [trials.webp](trials.webp)
+
+内置 ImageGen 生成。上排分别为千灯栈桥和霜钟星台的地图卡，下排为对应地面。
+
+```text
+Use case: stylized-concept. Make a single SQUARE 2 by 2 texture atlas of four separate complete square illustrations. Two equal columns and two equal rows meeting exactly at the center. No gutters, no lines, no frames, no lettering, no symbols, no UI, no characters. Original high-end hand-painted 2D adventure game scenery, cute seaside cat town in a Japanese fantasy storybook. Expressive brushwork, clean bold cel-painted shapes.
+Top LEFT quarter only: eye-level cinematic landscape of a spectacular vermilion lantern festival on a high mountain path, six giant golden paper sky lanterns glowing above a red wooden shrine bridge leading up into the sky, autumn trees and dark blue rolling clouds, warm firelight against deep violet, dynamic hero shot.
+Top RIGHT quarter only: eye-level cinematic landscape of an abandoned ice-blue astronomical observatory. Three tall indigo bell towers with bronze bells in snowy ruins beneath a luminous turquoise aurora and a giant round moon. A magical wintry night.
+Bottom LEFT quarter only: game floor texture, absolute overhead top-down 90 degree view without perspective, flat and uniform 8 by 8 field of weathered dusty dark reddish purple timber planks with soft old grain and tiny scattered muted maple leaves, low contrast and even lighting from edge to edge. Only floor.
+Bottom RIGHT quarter only: game floor texture, absolute overhead top-down 90 degree view without perspective, flat and uniform field of smooth worn midnight teal blue square flagstones with small cracks and fine pale frost between them, subtle painterly variation. Low contrast, no large decoration, no centerpiece. Only floor. The two bottom textures should be dark and quiet to let colorful sprites stand out. All art fills to the edges.
+```
+
+### [forms.webp](forms.webp)
+
+内置 ImageGen 生成。前三行依次为焰纹虎、霜耳猞猁、星斑豹的四帧步态，保留原猫咪天赋和碰撞范围。末行为可击破的灯笼与三件装扮。
+
+```text
+Use case: stylized-concept. Asset type: a single SQUARE transparent PNG game sprite atlas in a very strict regular 4 x 4 grid. Exactly sixteen separate perfectly spaced isolated items on genuinely transparent background. Four equal-height rows and four equal-width columns of square cells. Nothing touches a neighbor. Generous empty transparent gutters. Center each character and object in its cell, same size, no clipped tails or ears. No text, no borders, no shadows on ground, no background scene, no motion lines, no lettering or symbols.
+Premium hand-inked Japanese chibi adventure game art, chunky deep plum almost black outline, simplified bold forms, crisp bright specular highlights, soft two tone cel shading. Tiny adorable fantasy guardian cats with very large heads, triangular ears, short legs, huge expressive glittery eyes and plump paws. All run toward the RIGHT in side 3/4 view on four legs. No humans.
+First THREE rows are three different magical cat battle forms, one cat design per row. Each of those rows contains four full body frames of the SAME cat running. From LEFT to RIGHT: (1) stretched running leap with front paws out, rear legs behind; (2) landing, paws close together; (3) spring, opposite forepaw forward, rear paws beneath belly; (4) cute standing ready, one paw up, head toward viewer and to the right.
+Row ONE: fiery orange striped miniature TIGER with ivory cheeks, amber eyes and red flame-shaped scarf with golden moon bell, feline tail.
+Row TWO: fluffy frost-white snow LYNX with tufted ears, feathery icy cyan blue ruff, blue eyes, little teal scarf and golden bell.
+Row THREE: black-violet miniature LEOPARD cub with luminous lavender spots, emerald eyes, flowing purple scarf, pointed ears and golden bell.
+Row FOUR is different. Four individual separated accessory icons only. No cats or bodies in this row. Left to right: (1) a single glowing orange hanging round festival lantern with short golden tassel, (2) a bright pink satin bow ribbon with a tiny golden star brooch in center seen straight from front, (3) a small white navy sailor cap with blue band and a gold anchor emblem with no letters, (4) a small gold fantasy crown with ruby heart jewel, three rounded points. Each object is centered in one cell. Keep rows and columns strictly aligned, no opaque pixels in the gaps.
+```
+
+### [treasures.webp](treasures.webp)
+
+内置 ImageGen 生成。图集按行分别展示战场奖励、合铸武器与珍珠、探索目标、开局签与猫邮冒险用品。
+
+```text
+Use case: stylized-concept. A single square 4x4 game item sprite atlas, truly transparent PNG. SIXTEEN individual polished readable icons for an original fantasy arcade game about heroic house cats. Strictly FOUR equally sized rows by FOUR equal columns. Exactly one complete object centered in each cell. Allow clear empty transparent gutters on all four sides of each icon, each object fits its own cell, no overlaps and nothing cut off. Bold dark plum ink outlines, chunky cute chibi silhouettes, excellent strong two-tone cel shading and tiny crisp highlights, bright saturated colors, premium Japanese hand-drawn game item art. Large simple forms readable even at 36px. No frames, no background, zero floor shadows, no UI, NO letters, NO numbers, no text.
+READ EACH ROW IN ORDER LEFT TO RIGHT.
+ROW 1: (1) closed SILVER treasure chest, pale icy steel panels, silver frame, blue enamel paw lock, (2) closed brilliant GOLD treasure chest with rich red-orange panels and gold paw lock, (3) closed opalescent rainbow-colored treasure chest with violet trim and mint and pink ribbons and large yellow star on lock, (4) a plump gleaming golden yellow drawstring coin purse full of shiny golden fish treats, with red tassels.
+ROW 2: (1) a flaming scarlet magic yarn ball wrapped in three curved bright gold tiger claw blades, (2) a turquoise koi fish with golden fins and crackling lightning bolts, (3) a deep purple and orange striped festival firework rocket surrounded tightly by three glittering rainbow star sparks, (4) one large iridescent ivory PEARL with a tiny golden cat paw emblem set on front and a thin gold base.
+ROW 3: (1) mysterious open cardboard box with a swirling purple portal and stars inside, (2) ornate floating festival sky lantern made of warm red and gold paper with a tiny glowing paw, (3) single floating radiant golden four-point star crystal surrounded tightly by three tiny shards, (4) magical stone bell tower with a large golden bell frozen in blue icicles and snowy roof.
+ROW 4: (1) a pair of pale gold wooden fortune sticks tied with a scarlet thread, (2) a pair of deep violet magical fortune sticks with a silver crescent and tiny purple ribbon, (3) a small ivory sealed envelope with a bright orange paw wax seal and little blue feather wings, (4) a single perforated turquoise postage stamp featuring an orange tabby cat head with red scarf, slight tilt, no lettering.
+Precisely 16 icons arranged in four regular rows, each fully contained in its own transparent cell.
+```

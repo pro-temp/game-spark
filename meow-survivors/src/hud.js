@@ -1,0 +1,161 @@
+import { ui, charms, foes, lands, heroes, relics, expedition as trip, forge, camp, trek, patrol, escapeHTML as esc } from './copy.js'
+import { objective, progressOf } from './voyage.js'
+import { secrets } from './collection.js'
+import { distance2, evolvedIcon, dropIcon } from './data.js'
+import { canEvolve, xpTarget } from './rewards.js'
+import { $, action, clock, quantity, fill, images, stamp, tag, pic } from './widgets.js'
+
+export function weaponIcon(w) {
+  return w.union || (w.evolved ? evolvedIcon(w.id) : w.id)
+}
+
+export function placeIcon(site) {
+  if (site.kind === 'passage' || site.kind === 'exit') return 'portal'
+  if (site.kind === 'spark' || site.kind === 'beacon') return site.kind
+  if (site.kind === 'tower' && site.frost && !site.done) return 'iceTower'
+  return dropIcon(site)
+}
+export function placeName(site) {
+  switch (site.kind) {
+    case 'tower': return site.done ? trip.towerLit : trip.tower
+    case 'relic': return relics[site.id][0]
+    case 'shop': return trip.shop
+    case 'charm': return charms[site.id][0]
+    case 'beacon': return patrol.beacon({ n: site.index + 1, time: clock(site.at) })
+    case 'spark': return patrol.spark({ n: site.index + 1 })
+    case 'exit': case 'passage': return patrol[site.kind]
+    default:
+      if (site.id === 'choice') return forge.choose
+      if (site.id === 'chest') return site.source === 'elite' ? forge.silver : forge.gold
+      return heroes[site.id][0]
+  }
+}
+
+export const stepsAway = (site, p) => trip.distance({ n: Math.ceil(Math.sqrt(distance2(site, p)) / 32) })
+
+export function pack(g) {
+  const slots = g.arms.map(w => stamp(weaponIcon(w), w.union ? forge.union : w.evolved ? '' : w.rank,
+    w.union ? 'evo merged' : w.evolved ? 'evo' : canEvolve(g, w) ? 'ready' : '')).join('')
+  const charms = Object.keys(g.charms).map(id => stamp(id, g.charms[id])).join('')
+  return `<div>${slots}</div><div>${charms}</div>`
+}
+
+function message(e) {
+  switch (e.kind) {
+    case 'awaken': return patrol.awaken({ name: camp.forms[e.form][0] })
+    case 'fever': case 'inside': case 'outside': return patrol[e.kind]
+    case 'passage': return patrol.opened
+    case 'roomPrize': return patrol.prize
+    case 'cycle': return patrol.cycle({ n: e.count })
+    case 'chance': return patrol.chance[e.id]
+    case 'beacon': return patrol.lit({ n: e.count, bonus: e.count * 16 })
+    case 'warden': return patrol.warden({ n: e.count })
+    case 'spark': return patrol.spark({ n: e.count })
+    case 'secret': return camp.secret({ name: heroes[secrets[e.id].hero][0] })
+    case 'zoom': return heroes[e.hero][2]
+    case 'item': return ui.pickup[e.id] || charms[e.id][0]
+    case 'boss': return foes[e.type][0]
+    case 'midnight': return e.sealed ? trip.vulnerable : trip.arrival
+    case 'autoChest': return trip.autoChest({ count: e.count })
+    case 'trail': return trip.trail
+    case 'keeper': return trip.keeper
+    case 'friend': return trip.friend({ name: heroes[e.id][0] })
+    case 'combo': return e.count <= 100 || e.count % 1000 === 0 ? ui.combo({ n: e.count }) : ''
+    case 'wave': case 'ring': case 'elite': case 'treasure': case 'barrier': case 'revive':
+    case 'crescent': case 'wall': return ui[e.kind]
+    default: return ''
+  }
+}
+
+export class Hud {
+  signature = ''
+  note = ''
+  until = 0
+  priority = 0
+  hp = document.querySelector('.bar.hp i')
+  xp = document.querySelector('.bar.xp i')
+  shield = $('boss').querySelector('i')
+  bossName = $('boss').querySelector('span')
+
+  constructor(g, demo) {
+    $('face').src = images[g.hero].src
+    $('demo').hidden = !demo
+    $('demo').innerHTML = demo ? `<div>${ui.titleDemo}<small>${ui.demoHint}</small></div>
+      ${action('takeover', ui.takeover, 'gold')}${action('official', ui.startNow, 'ghost')}` : ''
+    $('shout').textContent = ''
+    $('tip').textContent = ''
+    this.touch = matchMedia('(pointer: coarse)').matches
+    this.update(g)
+  }
+
+  notify(g) {
+    for (const e of g.events) {
+      const note = message(e)
+      if (!note) continue
+      const priority = ['midnight', 'cycle', 'secret', 'awaken', 'inside'].includes(e.kind) ? 5 :
+        ['boss', 'revive', 'barrier', 'chance'].includes(e.kind) ? 3 : e.kind === 'combo' ? 1 : 2
+      if (priority < this.priority && this.until > g.time) continue
+      this.note = note
+      this.priority = priority
+      this.until = g.time + (g.flags.includes('hurry') ? 3.5 : 1.75)
+    }
+  }
+
+  update(g) {
+    const p = g.p
+    const gear = pack(g)
+    $('rank').textContent = ui.lv({ n: g.level })
+    if (this.signature !== gear) {
+      this.signature = gear
+      $('loadout').innerHTML = gear
+      fill($('loadout'))
+    }
+    this.hp.style.transform = `scaleX(${p.hp / g.s.hp})`
+    this.xp.style.transform = `scaleX(${Math.min(1, g.xp / xpTarget(g.level))})`
+    $('hp-value').textContent = ui.count({ n: Math.ceil(p.hp), max: g.s.hp })
+    $('life').textContent = g.lives ? ui.livesLeft({ n: g.lives }) : ''
+    $('clock').textContent = clock(g.time)
+    const goal = objective(g)
+    const task = goal && trek.aim({ task: trek.target[goal.target], count: quantity(progressOf(g, goal.target), goal.need) })
+    $('objective').textContent = g.dawn ? trip.chase : g.room ? patrol.room : g.mode === 'endless' ? ui.nextRound({ n: g.round + 1 }) :
+      task || (g.elapsed < 8 ? lands[g.stage][0] : trip.goal({ time: clock(g.duration) }))
+    $('kills').textContent = g.kills
+    $('fish').textContent = g.fish
+    $('boss').hidden = !g.boss
+    if (g.boss) {
+      this.bossName.textContent = g.boss.shield > 0 ? ui.barrier : foes[g.boss.type][0]
+      this.shield.style.transform = `scaleX(${Math.max(0, g.boss.hp / g.boss.max)})`
+      this.shield.classList.toggle('shield', g.boss.shield > 0)
+    }
+    const beacon = g.challenge === 'relay' && g.sites.find(s => s.kind === 'beacon' && s.index === g.beacons)
+    const hint = g.challenge === 'relay' ? patrol.beaconHint : g.challenge ? patrol.watchHint : g.story ? patrol.chapter : trip.relicHint
+    const tip = g.room ? patrol.explore :
+      beacon && g.elapsed < beacon.at && distance2(g.p, beacon) < 95 ** 2 ? patrol.timeToLight({ n: beacon.index + 1, time: clock(beacon.at) }) :
+      g.time < 5 ? (this.touch ? ui.dragHint : ui.keyHint) :
+      g.time < 9 ? ui.levelHint : g.time < 14 && !g.allies.length ? ui.goalHint :
+        !g.bonus && g.time >= 16 && g.time < 23 ? hint : ''
+    $('tip').textContent = tip
+    if (this.pin !== g.pin || this.seals !== g.seals || this.dawn !== g.dawn) {
+      const route = $('route')
+      route.hidden = g.dawn || !g.pin && !g.seals
+      route.innerHTML = (g.pin ? `${pic(placeIcon(g.pin))}<div>${esc(placeName(g.pin))}<small></small></div>` : '') +
+        (g.seals ? `${pic(g.seals === 3 ? 'seal' : 'lit')}<b>${ui.count({ n: g.seals, max: 3 })}</b>` : '')
+      fill(route)
+      this.pin = g.pin
+      this.seals = g.seals
+      this.dawn = g.dawn
+    }
+    if (g.pin) $('route').querySelector('small').textContent = stepsAway(g.pin, g.p)
+    $('shout').textContent = g.time < this.until && this.note !== ui.barrier ? this.note : ''
+    const buffs = Object.keys(ui.buff).filter(id => g[id] > 0)
+    const active = buffs.map(id => tag(ui.buff[id], 'mint'))
+    if (g.mode === 'endless' && task) active.push(tag(task, 'mint'))
+    if (g.fever) active.push(tag(patrol.streak({ time: Math.ceil(g.fever) }), 'tint'))
+    if (g.streak >= 15) active.push(tag(ui.streak({ n: g.streak }), 'tint'))
+    const content = active.join('')
+    if (content !== this.active) {
+      $('effects').innerHTML = content
+      this.active = content
+    }
+  }
+}

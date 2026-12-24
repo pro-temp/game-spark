@@ -1,0 +1,338 @@
+import { STEP as dt, TAU, bearing, distance2, offset, weapons, clamp } from './data.js'
+import { cooldown } from './traits.js'
+import { areaOf, velocity } from './forge.js'
+
+export function closest(g, point, range, skip) {
+  let target = null, best = range * range
+  for (const e of g.enemies) {
+    if (e.hp <= 0 || (skip && skip.has(e.id))) continue
+    const d = distance2(point, e)
+    if (d < best) { best = d; target = e }
+  }
+  return target
+}
+
+export function burst(g, center, r, damage, w, color, knock = 55, chill = 0) {
+  for (const e of g.enemies) {
+    if (e.hp <= 0 || distance2(e, center) > (r + e.r) ** 2) continue
+    g.hit(e, damage, w, knock)
+    e.slow = Math.max(e.slow, chill)
+  }
+  g.event('burst', center, { r, color, weapon: w ? w.id : '' })
+}
+
+function launch(g, w, from, angle, power, speed, life, radius, pierce, kind) {
+  const shot = {
+    kind, w, x: from.x, y: from.y, angle, power, speed: speed * (w ? velocity(w) : 1),
+    life: life * g.s.time, r: radius * (w ? areaOf(g, w) : g.s.area), age: 0, pierce, hit: new Set(), trail: []
+  }
+  g.shots.push(shot)
+  return shot
+}
+
+function strike(g, origin, angle, reach, thickness, power, w, color) {
+  const cos = Math.cos(angle), sin = Math.sin(angle)
+  for (const e of g.enemies) {
+    const x = e.x - origin.x, y = e.y - origin.y
+    const length = clamp(x * cos + y * sin, 0, reach)
+    if ((x - cos * length) ** 2 + (y - sin * length) ** 2 <= (thickness + e.r) ** 2) {
+      g.hit(e, power, w, 35)
+    }
+  }
+  g.event('beam', origin, { angle, r: thickness, reach, color })
+}
+
+export function orbit(g, i, count, distance, rotation) {
+  const rate = rotation * (1 + (g.trait.orbit || 0) / 100)
+  return offset(g.p, g.motionTime * rate + TAU * i / count, distance)
+}
+
+export function satellites(g, w) {
+  const n = 2 + Math.floor(w.rank / 2) + g.s.count + w.boost.amount
+  const ice = w.id === 'ice'
+  const result = []
+  for (let i = 0; i < n; i++) {
+    result.push(orbit(g, i, n, ice ? 74 + w.rank * 4 : 66, (ice ? 2.84 : -1.51) * velocity(w)))
+    if (ice && w.evolved) result.push(orbit(g, i, n, 147, -2.32 * velocity(w)))
+  }
+  return result
+}
+
+function impact(g, w, kind, at, power, r, delay) {
+  g.zones.push({ x: at.x, y: at.y, fromX: g.p.x, fromY: g.p.y, kind, w, r, power, delay, wait: delay, life: 0, tick: 0 })
+}
+
+function cast(g, w, from, target, bonus = 1) {
+  const { rank, evolved: evo, id } = w
+  const { power, color } = weapons[id]
+  const a = bearing(from, target)
+  g.event('cast', from, { weapon: id, angle: a, evolved: evo })
+  const s = g.s, area = areaOf(g, w)
+  const damage = power * (1 + (rank - 1) * .23) * (evo ? 1.32 : 1) * bonus * (1 + .12 * w.boost.power)
+  const extra = Math.floor(rank / 2) + s.count + w.boost.amount
+  const strength = damage * (1 + .12 * s.count)
+  const spread = (i, n, step) => a + (i - (n - 1) / 2) * step
+  if (w.union === 'loom') {
+    for (const side of [-1, 1]) {
+      const edge = offset(from, a + side * Math.PI / 2, 80 * area)
+      g.event('arc', from, { toX: edge.x, toY: edge.y, color: '#ff8bae' })
+      launch(g, w, edge, bearing(edge, target), damage, 415, 1.75, 22, 8, 'yarn')
+    }
+  } else if (w.union === 'festival') {
+    const n = 5 + extra
+    for (let i = 0; i < n; i++) {
+      impact(g, w, 'star', offset(target, w.casts + TAU * i / n, 114 * area), damage, 94 * area, .38 + i * .052)
+    }
+  }
+  switch (id) {
+    case 'paw': {
+      // Wide traveling slashes can cut through an entire line of mice.
+      const n = 1 + Math.floor((rank + 1) / 4) + Number(evo) + w.boost.amount
+      for (let i = 0; i < n; i++) {
+        const direction = w.boost.amount ? a + TAU * i / n :
+          i === 2 ? a + Math.PI : !i ? a : a + (w.casts % 2 ? 1.04 : -1.04)
+        launch(g, w, from, direction, strength, 465, .51 + rank * .045, 29 + 3 * rank, 25, id)
+      }
+      if (w.mastery) {
+        for (const side of [-1, 1]) launch(g, w, from, a + side * .58, strength * .69, 450, .72, 29, 20, id)
+      }
+      if (evo) burst(g, from, 88 * area, damage * .78, w, '#ff8145', 180)
+      break
+    }
+    case 'yarn': {
+      const n = 1 + Math.floor(rank / 3) + s.count + w.boost.amount
+      for (let i = 0; i < n; i++) {
+        launch(g, w, from, spread(i, n, .42), damage, 380, 1.85, 15 + rank * 2, 3 + rank, id)
+      }
+      break
+    }
+    case 'bell': {
+      const r = (139 + rank * 13) * area
+      burst(g, from, r, strength, w, color, 177, .48 * s.time)
+      if (w.mastery) for (const cat of g.allies) burst(g, cat, r * .62, strength * .47, w, color)
+      if (evo) {
+        impact(g, w, 'echo', from, strength, r * 1.25, .24)
+        g.hostile = g.hostile.filter(b => distance2(b, from) > r * r)
+      }
+      break
+    }
+    case 'feather': {
+      const n = 3 + extra + (evo ? 3 : 0)
+      for (let i = 0; i < n; i++) {
+        const dir = i === 0 ? a : a + Math.ceil(i / 2) * (i % 2 ? 1 : -1) * .22
+        launch(g, w, from, dir, damage, 525, .89, 9 + rank, 1 + rank, id)
+        if (w.mastery) launch(g, w, from, dir + Math.PI, damage * .76, 514, .81, 12, 1 + rank, id)
+      }
+      break
+    }
+    case 'fish':
+      for (let i = 0; i < 1 + extra; i++) {
+        launch(g, w, from, a + i * TAU / (1 + extra), damage, 477, 1.4, 22, 90, id)
+      }
+      break
+    case 'bolt': {
+      const struck = new Set()
+      let src = from, next = target
+      for (let i = 0; next && i < 3 + rank + extra; i++) {
+        struck.add(next.id)
+        g.event('arc', src, { toX: next.x, toY: next.y, color: evo ? '#d9a2ff' : color })
+        g.hit(next, damage, w, 68)
+        if (w.mastery && !i) burst(g, next, 133 * area, damage * 1.6, w, '#ffed9e', 135)
+        if (evo && i % 2 === 0) burst(g, next, 66 * area, damage * .78, w, '#cba1ff')
+        src = next
+        next = closest(g, src, 218 * area, struck)
+      }
+      break
+    }
+    case 'ice': {
+      const crystals = satellites(g, w)
+      for (const e of g.enemies) {
+        if (e.hp <= 0 || distance2(e, from) > (147 + (31 + rank) * area + e.r) ** 2) continue
+        if (crystals.some(c => distance2(e, c) <= (e.r + (31 + rank) * area) ** 2)) {
+          g.hit(e, damage, w, 66)
+          e.slow = 1.7 * s.time
+          if (w.mastery && !e.boss && !e.elite) e.frozen = 1
+        }
+      }
+      if (evo && w.casts % 4 === 0) burst(g, from, 203 * area, damage, w, color, 79, 2)
+      break
+    }
+    case 'tea':
+      impact(g, w, 'tea', target, strength, (73 + 8 * rank) * area, .22)
+      if (w.mastery) impact(g, w, 'tea', offset(target, a, 125), strength, 89 * area, .61)
+      if (evo) {
+        impact(g, w, 'tea', from, strength * .78, 106 * area, .22)
+        if (w.mastery) impact(g, w, 'tea', offset(from, a + Math.PI, 125), strength * .78, 89 * area, .61)
+        g.heal(1)
+      }
+      break
+    case 'rocket':
+    case 'star': {
+      const stars = id === 'star'
+      const n = (stars ? 2 : 1) + extra + (evo && stars ? 3 : 0)
+      for (let i = 0; i < n; i++) {
+        let t = target
+        if (i) {
+          const candidate = g.pick(g.enemies)
+          if (distance2(from, candidate) < 460 ** 2) t = candidate
+        }
+        impact(g, w, id, t, damage, (stars ? 58 : 82) * area, .24 + .094 * i)
+      }
+      if (stars && w.mastery) impact(g, w, id, target, damage * 2.2, 147 * area, .25 + .094 * n)
+      break
+    }
+    case 'moon': {
+      const n = 1 + Math.floor(rank / 4) + Number(evo) + w.boost.amount
+      for (let i = 0; i < n; i++) {
+        const dir = a + i * TAU / n
+        const rays = evo ? [dir, dir + Math.PI / n] : [dir]
+        for (const angle of rays) {
+          const primary = angle === dir
+          strike(g, from, angle, (primary ? 570 : 545) * s.time, (primary ? 17 + 3 * rank : 19) * area, strength, w, primary ? color : '#ffdb86')
+          if (w.mastery) for (const side of [-1, 1]) {
+            strike(g, from, angle + side * .22, 445 * s.time, 10 * area, strength * .55, w, color)
+          }
+        }
+      }
+      break
+    }
+    case 'crane':
+      for (const bird of satellites(g, w)) {
+        const enemy = closest(g, bird, 562) || target
+        launch(g, w, bird, bearing(bird, enemy), damage, 427, 1.16, 10, evo ? 4 : 2, id)
+        if (w.mastery) for (const side of [-1, 1]) {
+          launch(g, w, bird, bearing(bird, enemy) + side * .39, damage * .67, 440, .9, 8, 2, id)
+        }
+      }
+      break
+  }
+}
+
+function moveShots(g) {
+  let n = 0
+  for (const b of g.shots) {
+    b.age += dt
+    if (b.age > b.life) continue
+    const evo = b.w && b.w.evolved
+    if (b.kind === 'yarn' && g.tick % 2 === 0) {
+      b.trail.push(b.x, b.y)
+      if (b.trail.length > 18) b.trail.splice(0, 2)
+    }
+    if (b.kind === 'fish' && b.age >= b.life * .4) {
+      if (!b.back) {
+        b.back = true
+        b.hit.clear()
+        if (b.w.mastery) burst(g, b, 83 * areaOf(g, b.w), b.power, b.w, '#76cbff', 189)
+        if (b.w.union === 'thunder') {
+          const struck = new Set()
+          let point = b
+          for (let i = 0; i < 4; i++) {
+            const to = closest(g, point, 241 * areaOf(g, b.w), struck)
+            if (!to) break
+            g.event('arc', point, { toX: to.x, toY: to.y, color: '#6cf3ff' })
+            g.hit(to, b.power * 1.2, b.w, 75)
+            struck.add(to.id)
+            point = to
+          }
+        }
+      }
+      if (distance2(b, g.p) < 19 ** 2) continue
+      b.angle = bearing(b, g.p)
+      b.speed = 579 * velocity(b.w)
+    }
+    if (b.kind === 'feather' && evo && b.age > .24) {
+      b.angle += dt * 4.1
+    }
+    b.x += Math.cos(b.angle) * b.speed * dt
+    b.y += Math.sin(b.angle) * b.speed * dt
+    for (const e of g.enemies) {
+      if (e.hp <= 0 || distance2(e, b) > (e.r + b.r) ** 2 || b.hit.has(e.id)) continue
+      b.hit.add(e.id)
+      g.hit(e, b.power, b.w, b.kind === 'paw' ? 177 : 51)
+      if (evo && (b.kind === 'yarn' || b.kind === 'crane')) {
+        burst(g, e, (b.kind === 'yarn' ? 56 : 41) * areaOf(g, b.w), b.power * .52, b.w, '#ff875f')
+      }
+      if (evo && b.kind === 'fish') g.fishCharge += 1
+      if (--b.pierce === 0) break
+      if (b.kind === 'yarn') {
+        if (b.w.mastery && b.hit.size === 1) {
+          for (let i = 0; i < 3; i++) launch(g, b.w, b, b.angle + i * TAU / 3, b.power * .71, 510, .5, 9, 3, 'needle')
+        }
+        const to = closest(g, e, 305, b.hit)
+        b.angle = to ? bearing(b, to) : b.angle + Math.PI
+        break
+      }
+    }
+    if (b.pierce) g.shots[n++] = b
+  }
+  g.shots.length = n
+  if (g.fishCharge >= 16) {
+    g.fishCharge -= 16
+    g.fish++
+    g.heal(1)
+  }
+}
+
+function updateZones(g) {
+  let n = 0
+  for (const z of g.zones) {
+    const color = weapons[z.kind === 'star' ? 'star' : z.w.id].color
+    z.wait -= dt
+    if (z.wait <= 0) {
+      if (z.kind === 'tea') {
+        z.life += dt
+        z.tick -= dt
+        if (z.tick <= 0) {
+          burst(g, z, z.r, z.power, z.w, color, 0, .45)
+          z.tick = .46
+        }
+        if (z.life > 2.7 * g.s.time) continue
+      } else {
+        burst(g, z, z.r, z.power, z.w, color, 110)
+        if (z.w.mastery && z.kind === 'rocket') {
+          for (let i = 1; i <= 3; i++) impact(g, z.w, 'ember', z, z.power * .42, z.r * .66, i * .36)
+        }
+        if (z.w.evolved && z.kind === 'rocket') {
+          for (let i = 0; i < 4; i++) {
+            impact(g, z.w, 'ember', offset(z, i * TAU / 4, z.r), z.power * .62, z.r * .76, .17)
+          }
+        }
+        continue
+      }
+    }
+    g.zones[n++] = z
+  }
+  g.zones.length = n
+}
+
+export function attack(g) {
+  const p = g.p
+  const boost = g.haste > 0 ? .58 : 1
+  for (const w of g.arms) {
+    w.delay -= dt
+    if (w.delay > 0) continue
+    const range = w.id === 'bell' ? (154 + w.rank * 13) * areaOf(g, w) :
+      w.id === 'paw' ? 247 + w.rank * 15 : 349
+    const t = g.dawn ? g.boss : closest(g, p, range)
+    if (!t) continue
+    w.casts++
+    cast(g, w, p, t)
+    if (g.perks.includes('echo') && w.casts % 4 === 0) cast(g, w, p, t, .72)
+    const speed = w.id === 'ice' ? 1.22 : 1
+    w.delay = weapons[w.id].interval * cooldown(g) * (1 - (w.rank - 1) * .047) * boost / (speed * (1 + .07 * w.boost.haste))
+  }
+  for (const [i, cat] of g.allies.entries()) {
+    const goal = offset(p, g.motionTime * .85 + i * TAU / g.allies.length, 54)
+    cat.x += (goal.x - cat.x) * .087
+    cat.y += (goal.y - cat.y) * .087
+    cat.delay -= dt
+    if (cat.delay > 0) continue
+    const enemy = closest(g, cat, 245)
+    if (!enemy) continue
+    const power = (14 + .65 * g.level) * (1 + (g.trait.partner || 0) / 100)
+    launch(g, null, cat, bearing(cat, enemy), power, 410, 1.24, 8, 2, 'buddy')
+    cat.delay = .98 * g.s.cooldown
+  }
+  moveShots(g)
+  updateZones(g)
+}

@@ -371,6 +371,366 @@
     "alpha": false,
     "rgbaSha256": "f1f13a6b5afa0d106ebbc272783f85c7815ab6e8e3648f83026f56a805afe3c6"
   },
+  "meow-survivors/assets/bonus.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "9ae0f743d2682cba250a52659419745eb7d2005716709785ff72abba98cc2208"
+  },
+  "meow-survivors/assets/cats-01.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "951bf04b370c78d7572f6e081b106bd83f6da5a479c62e6a5e409bbf29cdc9ca"
+  },
+  "meow-survivors/assets/cats-02.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "7ff74189453200fd74edd1f6289283bd3a1299abea69f5cee718c87f8f79977a"
+  },
+  "meow-survivors/assets/cats-03.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "345f0577133ec7629cad562b4c818702375b30a0eb2294e6e884ff07c247d314"
+  },
+  "meow-survivors/assets/cats-04.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "5bab91759276fd630ba14122234fc0629abaed280590fb46cae02f391b0fe626"
+  },
+  "meow-survivors/assets/cats-05.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "0ad20d5dcbc99bfda31736068d786041d6593d283443b958c6d2b1d99cbbc238"
+  },
+  "meow-survivors/assets/cats-06.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "420ab5f3286b859a7b356413d4aa068f597b92de876e3ee1d7a62b67611fcb81"
+  },
+  "meow-survivors/assets/cats-07.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "7444b755b837753ec11dd37502a09dc276e75064013ec9b342d9b14757520b45"
+  },
+  "meow-survivors/assets/cats-08.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "871a0bdb8c285c833cdbafc82795b3c13ae5620dbf3d49d99b34424bfd5eceeb"
+  },
+  "meow-survivors/assets/cats-09.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "8b32e253eef58f7fb1da39907b5a8d92885cae33490e3e3ff3ffac9a5468d3a3"
+  },
+  "meow-survivors/assets/cats-10.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "02e0de7b01487f1f283cf37b541869ac54065566ef22791e893983935c054103"
+  },
+  "meow-survivors/assets/cats-11.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "f854cb8cd83eeb6bfba45baaa39753ac5a25c14d0dafba9234e42842135085be"
+  },
+  "meow-survivors/assets/cats-12.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "27c7095be0538e4e22d07389fdfa84aacd687c0f47a012863d9d1099f5053faa"
+  },
+  "meow-survivors/assets/cats-13.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "daaaf7489389caf3cab0c4980ffd0dc9a07a5bf3a24fa2f0f881583687129db2"
+  },
+  "meow-survivors/assets/cats-14.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "110067bdbc881fac404a40531b012bcb4ea15151ab4da50b15090e8abbceaa96"
+  },
+  "meow-survivors/assets/cats-15.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "06cdd1d40f97c9c2ee8fc68d7056b728e051529ee0980ca7856fbb49e7242f4e"
+  },
+  "meow-survivors/assets/cats-16.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "f339c0fcd59c97b3297aead7bc19ee5fce316891f33d77dc467729de10b44fbd"
+  },
+  "meow-survivors/assets/cats-17.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "6ac33d8a58c8e4c6ca22c56923af7d81bf2c4f1c41da137c30a6cb037c4f6654"
+  },
+  "meow-survivors/assets/cats-18.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "b53a3df789e51e917339da41665721ae7db0e8bbdcdea15c8a8917fc7d09ed9d"
+  },
+  "meow-survivors/assets/cats-19.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "4a500c02735dd3993a352223e15a7bf39d5080652bcba0fc40993fdf16bbbf87"
+  },
+  "meow-survivors/assets/cats-20.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "3c1192e0a44a3186a30a0ad301144e038d0211adea3a25e57b0d9593bb938598"
+  },
+  "meow-survivors/assets/cats-21.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "dc89537b7b9328d907c48a14be4ddeff12b257a09b755a555b9a3cf2a4fe67af"
+  },
+  "meow-survivors/assets/cats-22.webp": {
+    "width": 1261,
+    "height": 1247,
+    "alpha": true,
+    "rgbaSha256": "9860482f0f531702906b72071c04153ff036e2950a8efd0eb6ee63a0deab7ddb"
+  },
+  "meow-survivors/assets/cats-23.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "b5d3c430b86485e84528ddac1467b0fdbfcc88364b09b520b169974386643140"
+  },
+  "meow-survivors/assets/cats-24.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "0d9a64185e7f9dad87cba76dca5a259bf854541a561eec38dff733747a571d9b"
+  },
+  "meow-survivors/assets/cats-25.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "9d658132d7794d4911f5b9e18d8084e46437de6b29a22a62fb74db0bf2d067cb"
+  },
+  "meow-survivors/assets/cats-26.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "0de14e8d2f35dc7c5b225a501c3013fb9ff9d43e4e5d8ecd536bb22e7478fbb1"
+  },
+  "meow-survivors/assets/cats-27.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "78bc4505913df130d75bc9a1c8eb6901001da9d50eb398d82434fe6028c7548d"
+  },
+  "meow-survivors/assets/cats-28.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "2f2394244ed3ad7a4c3869c4bf081255f8f74165674047b2ccd862f0cf48b6ce"
+  },
+  "meow-survivors/assets/cats-29.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "56a345718f87e34711310bcee0bc97494e82b0dc0530c3fae553b53925e07e22"
+  },
+  "meow-survivors/assets/cats-30.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "f023b514565e5dfdf3aadd95bd1e731adf0d6f1caec66988a7da8a322e2ca357"
+  },
+  "meow-survivors/assets/cats-31.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "aad19e4e4655bec68fbc10137455f50c26137bd58f5e34c289386f1521030edb"
+  },
+  "meow-survivors/assets/cats-32.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "06f6e0991965da8347ec5170f33b64d8ec997493e2ca48d682406a349351d26c"
+  },
+  "meow-survivors/assets/cats-33.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "25bc7a16ffab96822445a8dde2dc3c2c302cfdfc063372e53a03c5fc09e12970"
+  },
+  "meow-survivors/assets/cats-34.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "3be0db2619ed58fc896ac0008471e2a45f27d6f1567d56287968928904d6bf1c"
+  },
+  "meow-survivors/assets/cats-35.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "47ae1a27526a58e4855d8a18cd772ee5e89350f18fce7098059fad472f2ccc55"
+  },
+  "meow-survivors/assets/cats-36.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "5f6e9a0bae20486cbcc8be93806b9de96ea705e451dc83f6e7d996d54e0ae598"
+  },
+  "meow-survivors/assets/cats-37.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "d69cfad80cf6d9e455a9736d66aef323303f4432e0c65c6794b3042ad077dbb2"
+  },
+  "meow-survivors/assets/cats-38.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "527e1a667a664103509ec35346f7fe564e740e896edf75061d8ea2016420dac1"
+  },
+  "meow-survivors/assets/cats-39.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "24e6815206e2919b7660ac183b81a0064d3a998c28ba6c507c5bb768498801d0"
+  },
+  "meow-survivors/assets/cats-40.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "13603d15dedbb11eba0adf4aba641f0a9d52671dbeaa590f8328a99269c64a0b"
+  },
+  "meow-survivors/assets/cats-41.webp": {
+    "width": 1261,
+    "height": 1247,
+    "alpha": true,
+    "rgbaSha256": "fc22ebb1360f895fa84ec012d86144bb34457433df6f1ccf806c1297a765ebfd"
+  },
+  "meow-survivors/assets/cats.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "b9f1baeeb835194c5a3eab68861f5e63e13ee0c4472ac6908605fa4932b5d867"
+  },
+  "meow-survivors/assets/charms.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "e8c711f99772cc1885d1b9937335fa83290616b78d22fc4274db9ebd29252fc3"
+  },
+  "meow-survivors/assets/cover.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "e516ddfe139fc85f659213c73a631d1336e6781ddadba8f957ddb4c1f108ae83"
+  },
+  "meow-survivors/assets/evolved.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "872de8bae54a32c9abd7bfc21eeb8de2dff932fbc86193414e2a7c6a98ca399e"
+  },
+  "meow-survivors/assets/flashes.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "e1515633c3d465aab4559ebc1cd0c877e4051dcaae80621c5f904041e1ac9436"
+  },
+  "meow-survivors/assets/foes.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "bef2357c8cb216a6d44bfce94922b1e02c911f3139be3bb0719ba1dd84548097"
+  },
+  "meow-survivors/assets/forms.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "22e07961896882418c10d26cc6c7b3e44bd1468758b6b8d7cf1a58b6aae963a2"
+  },
+  "meow-survivors/assets/ground.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "42cab93083f0c45a6cb3901d8cbe249e880254ef40175df343a92641808d2a34"
+  },
+  "meow-survivors/assets/guardians.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "dbdcbf046fbe7aeab25f82c2c087010710a8d88065633131327bf8c6e3cfc379"
+  },
+  "meow-survivors/assets/places.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "5368decbfb98590a338308e124b06a6b7cbabf1c56cdc9b46adb4ba22405a61e"
+  },
+  "meow-survivors/assets/props.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "cec8b923376c0cc084c499e4d23e62c724f4a71b52f66295cc0d5a4ab9fb80ad"
+  },
+  "meow-survivors/assets/relics.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "ae77bfaee5da30c30ebe7fa88cf85d5f21d3c9f229de7100b42692d6d079077d"
+  },
+  "meow-survivors/assets/stride.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "06aa65b63fc87986a91f52cfdabb559e72f596a727053e4cb6af791151a6458f"
+  },
+  "meow-survivors/assets/stride2.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "01511bdcce047a7deaad98c9156b03b98135a083df40a1a9488f39406020d5e5"
+  },
+  "meow-survivors/assets/stride3.webp": {
+    "width": 1448,
+    "height": 1086,
+    "alpha": true,
+    "rgbaSha256": "78a9217a8e8b3709a8022826a5a6b5bb851d19fbb3f53d548e823840b6ecf600"
+  },
+  "meow-survivors/assets/treasures.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "3b2a6fc6cffaa90fc24786d2c517cb826c8cee21ee8ea19ecc6d680815a18540"
+  },
+  "meow-survivors/assets/trials.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "1265a262f0109c91afa03ac41398c238712bd2c27d9543ff02beac30a5a8634d"
+  },
+  "meow-survivors/assets/weapons.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "e57540e09a7e41db96463ae3b729567deb3512cf2ad2527775eef6f131b72cf5"
+  },
   "pv/ascension/assets/eclipse-front.webp": {
     "width": 1024,
     "height": 1536,
