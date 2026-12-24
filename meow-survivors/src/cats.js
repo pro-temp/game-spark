@@ -15,40 +15,40 @@ export const originalCats = {
 
 export const catSheets = [
   {
-    lihua: cat(112, 197, 'paw', '#ff9964', { first: 25 }),
-    american: cat(130, 176, 'fish', '#99c7fc', { mouseHeal: 12 }),
-    fold: cat(118, 171, 'yarn', '#fdd883', { sit: 4 }),
+    lihua: cat(112, 197, 'dragon', '#ff9964', { first: 25 }),
+    american: cat(130, 176, 'bamboo', '#99c7fc', { mouseHeal: 12 }),
+    fold: cat(118, 171, 'parasol', '#fdd883', { sit: 4 }),
     sphynx: cat(98, 196, 'tea', '#f8a6cb', { cuddle: 3 })
   },
   {
-    abyssinian: cat(95, 212, 'crane', '#74e4a8', { wisp: 14 }),
-    russian: cat(105, 192, 'moon', '#bda5ff', { hide: 25 }),
-    exotic: cat(134, 153, 'yarn', '#f9bc6b', { nap: 1.6, armor: 1 }),
+    abyssinian: cat(95, 212, 'shuttle', '#74e4a8', { wisp: 14 }),
+    russian: cat(105, 192, 'moth', '#bda5ff', { hide: 25 }),
+    exotic: cat(134, 153, 'sakura', '#f9bc6b', { nap: 1.6, armor: 1 }),
     snowshoe: cat(111, 185, 'ice', '#80dbfa', { gather: 22 })
   },
   {
-    norwegian: cat(143, 173, 'crane', '#71dfa4', { floor: 5 }),
-    angora: cat(94, 210, 'feather', '#6bf4e1', { birds: 33 }),
-    siberian: cat(151, 166, 'ice', '#c8e8ff', { contact: 5 }),
-    van: cat(125, 189, 'fish', '#75b8fb', { water: 40 })
+    norwegian: cat(143, 173, 'broom', '#71dfa4', { floor: 5 }),
+    angora: cat(94, 210, 'quill', '#6bf4e1', { birds: 33 }),
+    siberian: cat(151, 166, 'helm', '#c8e8ff', { contact: 5 }),
+    van: cat(125, 189, 'anchor', '#75b8fb', { water: 40 })
   },
   {
-    devon: cat(96, 205, 'bolt', '#ffbd6a', { shots: 5 }),
-    munchkin: cat(100, 178, 'paw', '#ffa371', { radius: 9 }),
-    ragamuffin: cat(139, 165, 'bell', '#ffadc9', { snuggle: 0.8, cuddle: 1 }),
-    curl: cat(103, 197, 'bell', '#64eed2', { roll: 2 })
+    devon: cat(96, 205, 'top', '#ffbd6a', { shots: 5 }),
+    munchkin: cat(100, 178, 'loaf', '#ffa371', { radius: 9 }),
+    ragamuffin: cat(139, 165, 'chime', '#ffadc9', { snuggle: 0.8, cuddle: 1 }),
+    curl: cat(103, 197, 'dice', '#64eed2', { roll: 2 })
   },
   {
-    chinchilla: cat(119, 169, 'star', '#fddc97', { nap: 1.5, magnet: 18 }),
+    chinchilla: cat(119, 169, 'nacre', '#fddc97', { nap: 1.5, magnet: 18 }),
     britishLong: cat(147, 160, 'yarn', '#d4affe', { armor: 2, contact: 2 }),
-    highlandFold: cat(122, 171, 'tea', '#ffd697', { sit: 3, nap: 0.7 }),
-    germanLong: cat(140, 168, 'paw', '#ffd570', { near: 20 })
+    highlandFold: cat(122, 171, 'candle', '#ffd697', { sit: 3, nap: 0.7 }),
+    germanLong: cat(140, 168, 'drum', '#ffd570', { near: 20 })
   },
   {
-    highlandStraight: cat(129, 172, 'bell', '#ffd2a7', { contact: 3, shots: 2 }),
+    highlandStraight: cat(129, 172, 'marble', '#ffd2a7', { contact: 3, shots: 2 }),
     minuetLong: cat(114, 162, 'ice', '#f8acde', { radius: 10, contact: 2 }),
     traditionalLong: cat(116, 174, 'star', '#f9d066', { nap: 1.3, shots: 2 }),
-    selkirkLong: cat(135, 165, 'yarn', '#d8c5ff', { tangle: 2 })
+    selkirkLong: cat(135, 165, 'ribbon', '#d8c5ff', { tangle: 2 })
   },
   {
     americanBobtail: cat(130, 179, 'fish', '#5ee6d6', { learn: 10 }),
@@ -58,7 +58,7 @@ export const catSheets = [
   },
   {
     bengalLong: cat(116, 198, 'paw', '#ffb574', { run: 10, first: 12 }),
-    tiffany: cat(120, 180, 'fish', '#d69d78', { snuggle: 0.6, partner: 20 }),
+    tiffany: cat(120, 180, 'emberLamp', '#d69d78', { snuggle: 0.6, partner: 20 }),
     burmillaLong: cat(115, 183, 'moon', '#cdeafb', { magnet: 26, far: 12 }),
     cornishLong: cat(98, 203, 'bolt', '#96efcf', { wisp: 8, tangle: 0.8 })
   },
@@ -231,33 +231,33 @@ export const catSheets = [
     tasmanIsleLong: cat(132, 170, 'crane', '#f2b978', { tangle: 1.2, magnet: 30 })
   },
   {
-    celeste: cat(108, 189, 'moon', '#86c6ff', { far: 17, hide: 12 }),
-    celesteLong: cat(119, 181, 'star', '#95dff9', { far: 15, magnet: 21 }),
-    aegean: cat(119, 188, 'fish', '#b7e5fd', { fishReach: 89, water: 18 }),
+    celeste: cat(108, 189, 'brush', '#86c6ff', { far: 17, hide: 12 }),
+    celesteLong: cat(119, 181, 'nib', '#95dff9', { far: 15, magnet: 21 }),
+    aegean: cat(119, 188, 'tideShell', '#b7e5fd', { fishReach: 89, water: 18 }),
     australianTiffanie: cat(118, 175, 'moon', '#e9c3ff', { far: 11, magnet: 31 })
   },
   {
     alpineLynx: cat(121, 183, 'ice', '#ffe1ad', { radius: 11, floor: 3 }),
     americanLynx: cat(124, 190, 'paw', '#f4cb83', { radius: 11, first: 17 }),
     poly: cat(131, 172, 'fish', '#fdb57b', { gather: 40, fishReach: 44 }),
-    ringtail: cat(112, 192, 'crane', '#c7acfe', { orbit: 26 })
+    ringtail: cat(112, 192, 'kite', '#c7acfe', { orbit: 26 })
   },
   {
-    bramble: cat(135, 178, 'paw', '#f2b25d', { bristle: 20, first: 12 }),
+    bramble: cat(135, 178, 'horseshoe', '#f2b25d', { bristle: 20, first: 12 }),
     desertLynx: cat(122, 185, 'feather', '#ffd094', { radius: 11, shots: 4 }),
     elf: cat(98, 193, 'tea', '#f6b2c1', { roll: 1, cuddle: 2 }),
-    genetta: cat(99, 185, 'paw', '#f9c77b', { radius: 9, first: 14 })
+    genetta: cat(99, 185, 'pod', '#f9c77b', { radius: 9, first: 14 })
   },
   {
-    jungleCurl: cat(125, 182, 'paw', '#fdb785', { first: 14, gather: 24 }),
+    jungleCurl: cat(125, 182, 'blossomFan', '#fdb785', { first: 14, gather: 24 }),
     kucing: cat(111, 186, 'bell', '#9bcff8', { gather: 22, far: 12 }),
     mojave: cat(130, 181, 'fish', '#f9c06f', { gather: 33, first: 13 }),
-    owyhee: cat(110, 186, 'bell', '#90bffd', { voice: 125, learn: 5 })
+    owyhee: cat(110, 186, 'fork', '#90bffd', { voice: 125, learn: 5 })
   },
   {
-    pantherette: cat(127, 191, 'moon', '#87e7be', { hide: 30, hunt: 14 }),
-    safari: cat(115, 203, 'bolt', '#8bd7f3', { first: 14, hunt: 14 }),
-    skookum: cat(104, 175, 'yarn', '#fcb48c', { radius: 9, tangle: 0.7 }),
+    pantherette: cat(127, 191, 'sunMirror', '#87e7be', { hide: 30, hunt: 14 }),
+    safari: cat(115, 203, 'scope', '#8bd7f3', { first: 14, hunt: 14 }),
+    skookum: cat(104, 175, 'pinwheel', '#fcb48c', { radius: 9, tangle: 0.7 }),
     cheetoh: cat(141, 177, 'paw', '#ffad60', { first: 15, shove: 23 })
   }
 ]

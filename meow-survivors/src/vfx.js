@@ -37,7 +37,7 @@ function thread(c, b) {
   c.strokeStyle = '#480e3566'
   c.stroke()
   c.lineWidth = 3.7
-  c.strokeStyle = b.w.evolved ? '#ffb233' : '#f14057'
+  c.strokeStyle = b.w.shadow ? '#a688ff' : b.w.evolved ? '#ffb233' : weapons[b.kind].color
   c.stroke()
   c.lineWidth = 1.2
   c.strokeStyle = '#fff0c4'
@@ -74,13 +74,13 @@ export function projectile(c, b, light) {
     }
     return
   }
-  const tint = weapons[kind].color
+  const tint = w.shadow ? '#b684ff' : weapons[kind].color
   // Merged weapons share damage credit, but each projectile keeps its art.
-  const id = evo ? evolvedIcon(kind) : kind
+  const id = w.shadow ? 'shade-' + kind : evo ? evolvedIcon(kind) : kind
   c.save()
   c.globalAlpha = fade
+  if (b.trail.length && !light) thread(c, b)
   if (kind === 'yarn') {
-    if (!light) thread(c, b)
     glow(c, x, y, r * 2.2, tint)
     if (w.union === 'loom' && !light) flash(c, 'swirl', x, y, r * 1.85, .75, -age * 6)
     turn(c, id, x, y, Math.min(44, r * 1.75), age * 12)
@@ -100,7 +100,12 @@ export function projectile(c, b, light) {
         }
       }
     }
-    if (kind === 'fish') {
+    if (b.turn || b.sway || b.seek || b.rebound) {
+      const spin = b.turn || b.rebound ? age * 11 : Math.sin(age * 13) * .26
+      glow(c, 0, 0, r * 1.72, tint)
+      turn(c, id, 0, 0, clamp(r * 1.62, 23, 52), spin)
+      if (!light && (evo || b.turn)) flash(c, 'swirl', 0, 0, r * 1.39, .59, spin)
+    } else if (kind === 'fish') {
       turn(c, id, 0, 0, r * 1.98, Math.sin(age * 18) * .12, true)
       if (w.union === 'thunder') flash(c, 'shatter', -r * .45, 0, r * 1.45, .76, age * 7)
       flash(c, 'breeze', 0, 0, r * 1.52, .82)
@@ -117,6 +122,13 @@ export function projectile(c, b, light) {
 
 export function area(c, z, light) {
   const { x, y, r, w, kind } = z
+  if (kind === 'pool' && z.wait <= 0) {
+    const color = weapons[w.id].color
+    circle(c, x, y, r * .92, color + '27', color + '97', 1.6)
+    flash(c, w.id === 'jelly' ? 'swirl' : 'fire', x, y, r, .45, z.life)
+    turn(c, w.evolved ? evolvedIcon(w.id) : w.id, x, y, 38, Math.sin(z.life * 6) * .14)
+    return
+  }
   if (kind === 'tea' && z.wait <= 0) {
     const alpha = Math.min(1, z.life * 7, .73 + Math.sin(z.life * 4) * .16)
     circle(c, x, y, r * .94, '#3db56432')
@@ -147,7 +159,7 @@ export function area(c, z, light) {
     streak(c, star ? 122 : 61, 20, 0, color + 'a2')
     streak(c, star ? 89 : 44, 8, 0, '#ffe6a8')
   }
-  const id = w.evolved ? evolvedIcon(source) : source
+  const id = w.scroll ? evolvedIcon('scroll') : w.evolved ? evolvedIcon(source) : source
   if (star) {
     if (w.union === 'festival' && !light) flash(c, 'glint', -20, 0, 36, .83, t, 1.82)
     flash(c, 'starlight', 0, 0, 51, 1, t)

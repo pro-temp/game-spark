@@ -1,6 +1,9 @@
 import { STEP as dt, TAU, cats, stats, duration, maps, randomSource, distance2, offset, KEEPER, REAPER, modeFor } from './data.js'
+import { formSquad, march, chooseFor, advanceSquad, dispatchChest, credit } from './party.js'
+import { choices } from './routes.js'
+import { layout, constrain } from './terrain.js'
 import { availableCats } from './recruitment.js'
-import { arm, xpTarget, levelUp, select, treasure, rescue, mastery, treasury } from './rewards.js'
+import { arm, xpTarget, levelUp, rescue, mastery, treasury, companions, openMask } from './rewards.js'
 import { survey, pulse, explore, ring, leaveRoom, lootLamp, revisit } from './exploration.js'
 import { prepare, introduce, supplies } from './collection.js'
 import { storyLoot } from './voyage.js'
@@ -24,14 +27,22 @@ export class Run {
     this.rng = randomSource(seed)
     this.hard = this.flags.includes('storm')
     this.duration = duration(this)
+    this.pace = 1
+    this.turn = profile.settings.turn && this.flags.includes('mirror')
+    this.stopped = this.encounters = this.ranked = this.trialTimer = this.trialScore = 0
+    this.crossing = this.crown = false
+    this.encounter = this.dive = null
+    this.nextChase = 0
+    this.usedBoxes = []
     prepare(this, profile)
-    if (this.story) storyLoot(this)
+    if (this.story) storyLoot(this, profile.route)
     this.tick = this.time = this.round = this.serial = this.elites = this.waves = 0
     this.kills = this.xp = this.budget = this.fish = this.fishCharge = 0
     this.haste = this.freeze = this.surge = this.combo = this.streak = this.bestStreak = 0
     this.level = 1
     this.menu = this.outcome = this.boss = null
-    this.rolls = 2 + upgrades.roll + (this.trait.roll || 0)
+    this.reserve = Math.min(upgrades.keep, profile.reserve)
+    this.rolls = 2 + this.reserve + Number(relics.includes('shard')) + upgrades.roll + (this.trait.roll || 0)
     this.banish = 2
     this.skips = 2
     this.lives = upgrades.lives
@@ -40,8 +51,18 @@ export class Run {
     this.charms = {}
     this.perks = []
     this.relics = relics.slice()
+    this.cards = profile.options.cards && relics.includes('deck')
+    this.shuffle = profile.options.shuffle && relics.includes('shuffle')
+    this.breakthrough = profile.options.breakthrough && relics.includes('wrack')
+    this.ending = 0
     this.found = []
     this.signs = this.story === 'dawn' ? ['hunter'] : []
+    if (!this.cards && !this.story) this.oath = ''
+    if (this.cards && profile.options.randomCard && this.availableCards.length) this.oath = this.pick(this.availableCards)
+    if (this.oath && !this.signs.includes(this.oath)) this.signs.push(this.oath)
+    if (this.signs.includes('ghost')) this.lives++
+    if (this.signs.includes('relay')) this.rolls += 3
+    companions(this)
     this.autoLimit = false
     this.masteryPending = false
     this.bossKills = this.reapers = this.chests = 0
@@ -60,11 +81,12 @@ export class Run {
     if (this.relics.includes('fox')) this.lives++
     this.p = { x: 0, y: 0, dx: 1, dy: 0, facing: 1, moving: false, stride: 0, invuln: 0 }
     initTraits(this)
+    formSquad(this, profile)
     this.s = stats(this)
     this.p.hp = this.s.hp
-    const candidates = (this.story ? profile.ownedCats : availableCats(profile)).filter(id => id !== this.hero)
+    const candidates = (this.story ? profile.ownedCats : availableCats(profile)).filter(id => id !== this.hero && !this.members.some(m => m.hero === id))
     const angle = this.rng() * TAU
-    this.friends = [0, 1, 2].map(() => candidates.splice(Math.floor(this.rng() * candidates.length), 1)[0])
+    this.friends = [0, 1, 2].slice(0, candidates.length).map(() => candidates.splice(Math.floor(this.rng() * candidates.length), 1)[0])
     this.boxes = []
     this.newWave()
     this.callFriend(angle)
@@ -74,18 +96,40 @@ export class Run {
       angle + i * TAU / 11, 124 + i * 24 + this.rng() * 34))
     scouts(this, offset(this.p, angle + .7, 268), 0, 7)
     scouts(this, offset(this.p, angle - 2, 338), 0, 9)
+    if (this.challenge === 'rush') {
+      this.enemies.length = 0
+      this.drop('xp', this.p, 160)
+      this.drop('evoBox', offset(this.p, 0, 130))
+    }
+    if (this.stage === 22) {
+      const cards = choices.filter(id => !this.relics.includes(id)).map(id => ({ id, kind: 'relic' }))
+      if (cards.length) this.menu = { type: 'curtain', cards }
+    }
+    if (this.cards && !this.oath && !this.menu && this.availableCards.length) {
+      this.menu = { type: 'sign', opening: true, cards: this.availableCards.map(id => ({ kind: 'sign', id })) }
+    }
   }
 
   get trait() { return cats[this.hero].trait }
-  get rescueTicks() { return Math.round((this.trait.rescue || 1.6) / dt) }
+  get rescueTicks() {
+    let seconds = this.trait.rescue || 1.6
+    for (const m of this.members) if (!m.outcome && m.trait.rescue) seconds = Math.min(seconds, m.trait.rescue)
+    return Math.round(seconds / dt)
+  }
   get clockRate() { return this.flags.includes('hurry') ? 2 : 1 }
-  get clockTick() { return this.tick * this.clockRate }
-  get motionTime() { return this.time / this.clockRate }
+  get clockTick() { return (this.tick - this.stopped) * this.clockRate }
+  get motionTime() { return this.tick * dt }
 
   newWave() {
     this.map = maps[this.stage]
-    this.region = this.challenge ? this.map.skin : this.stage
-    this.difficulty = this.bonus ? (this.bonus === 'market' ? 0 : 1) : this.region
+    this.region = this.map.skin
+    this.difficulty = this.bonus ? (this.bonus === 'market' ? 0 : 1) : this.stage === 8 ? 4 : this.region
+    this.tokens = this.roundLamps = this.roundKills = this.roundBosses = 0
+    layout(this)
+    this.nextSpecial = this.bonus === 'drums' ? 60 : 120
+    this.nextEncounter = this.map.special || this.map.hidden || this.challenge === 'rush' ? Infinity : 270
+    this.nextChase = this.duration
+    this.nextShift = 60
     this.roundStart = this.clockTick
     this.waves = this.elites = this.budget = 0
     this.chapter = 0
@@ -93,7 +137,7 @@ export class Run {
     this.dawn = false
     if (!this.round) survey(this)
     else revisit(this)
-    this.nextSign = 600
+    this.nextSign = this.duration >= 1800 ? 660 : this.duration / 3
     this.extraSign = this.relics.includes('oracle') ? 12 : Infinity
     this.elapsed = this.progress = 0
     this.nextPack = 1.1
@@ -104,6 +148,8 @@ export class Run {
 
   cycle() {
     this.round++
+    this.s = stats(this)
+    for (const member of this.members) member.s = stats(member)
     this.enemies = this.enemies.filter(e => e.type === KEEPER || e.lantern)
     this.boss = null
     this.hostile.length = this.hazards.length = 0
@@ -116,13 +162,13 @@ export class Run {
     const n = this.allies.length + this.boxes.length
     if (n >= this.friends.length) return
     const id = this.friends[n]
-    this.boxes.push({ id, ...offset(this.p, angle, n ? 645 : 360), saved: 0 })
+    this.boxes.push({ id, ...constrain(this, offset(this.p, angle, n ? 645 : 360), 56), saved: 0 })
     if (n) this.event('friend', this.p, { id })
   }
 
   pick(list) { return list[Math.floor(this.rng() * list.length)] }
   event(kind, pos, data) { this.events.push({ kind, x: pos.x, y: pos.y, ...data }) }
-  choose(index, action = 'take') { select(this, index, action) }
+  choose(index, action = 'take') { chooseFor(this, index, action) }
 
   move(input) {
     const p = this.p
@@ -132,6 +178,17 @@ export class Run {
     this.surge = Math.max(0, this.surge - dt)
     this.combo = Math.max(0, this.combo - dt)
     this.fever = Math.max(0, this.fever - dt)
+    if (this.augments.length && this.augments[0].end <= this.tick) this.augments.shift()
+    if (this.trialTimer > 0) {
+      this.trialTimer = Math.max(0, this.trialTimer - dt)
+      if (!this.trialTimer) {
+        const grade = [12, 40, 100, 200].filter(n => this.trialScore >= n).length
+        this.ranked++
+        this.fish += 15 * (grade + 1)
+        this.drop(['purse', 'charmBox', 'choice', 'evoBox', 'chest'][grade], this.p, 1, 'vault')
+        this.event('rated', this.p, { grade, n: this.trialScore })
+      }
+    }
     if (!this.combo) this.streak = 0
     const len = Math.hypot(input.x, input.y)
     updateTraits(this, len > .05)
@@ -143,6 +200,7 @@ export class Run {
     const travel = (p.moving ? Math.min(1, len) * moveSpeed(this) : 0) * dt
     p.x += p.dx * travel
     p.y += p.dy * travel
+    if (travel) constrain(this, p, p.r)
     p.stride += travel * .061
   }
 
@@ -160,21 +218,23 @@ export class Run {
       this.s = stats(this)
       this.event('growth', this.p, { hp: this.trait.feast })
     }
-    this.heal(this.oath === 'feast' ? amount * 1.5 : amount)
-    if (this.oath === 'feast') this.haste = 6
+    this.heal(this.signs.includes('feast') ? amount * 1.5 : amount)
+    if (this.signs.includes('feast')) this.haste = 6
   }
 
   hurt(amount, src, source) {
     const p = this.p
-    if (p.invuln > 0 || this.outcome) return
+    if (p.invuln > 0 || this.trialTimer || this.ending || this.outcome) return
+    if (this.augments.some(a => a.card === 'fireflies')) amount = Math.ceil(amount / 2)
     const cover = this.trait.shadow && resting(this) && (source === 'shots' || source === 'contact')
-    if (this.oath === 'ink') amount = Math.ceil(amount * 1.4)
-    if (this.oath === 'eclipseGold') this.fever = 0
+    if (this.signs.includes('ink')) amount = Math.ceil(amount * 1.4)
+    if (this.signs.includes('eclipseGold')) this.fever = 0
+    if (this.mode === 'endless') amount = Math.min(amount, Math.ceil(this.s.hp * Math.max(.14, .55 - .055 * this.round)))
     const hit = Math.max(1, (cover ? Math.round(amount * (1 - this.trait.shadow / 100)) : amount)
       - armor(this) - (this.trait[source] || 0))
     p.hp = Math.max(0, p.hp - hit)
     this.combo = this.streak = 0
-    p.invuln = this.perks.includes('wind') ? 1.18 : .79
+    p.invuln = (this.perks.includes('wind') ? 1.18 : .79) + this.s.grace
     if (this.trait.temper) this.angryUntil = this.tick + 3 / dt
     if (source === 'contact') {
       if (this.trait.tangle) src.slow = Math.max(src.slow, this.trait.tangle)
@@ -193,6 +253,7 @@ export class Run {
       this.event('revive', p)
     } else {
       this.outcome = this.dawn ? 'survived' : 'lost'
+      if (this.member) this.leader.s = stats(this.leader)
       this.event('lost', src)
     }
   }
@@ -204,10 +265,13 @@ export class Run {
     const crit = this.rng() < this.s.crit
     const bonus = crit ? (this.perks.includes('fang') ? 2.65 : 2) : 1
     const raw = this.s.power * base * bonus * damageScale(this, e) * (this.surge > 0 ? 1.35 : 1)
-      * (this.oath === 'eclipse' && this.p.hp < this.s.hp / 2 ? 2.1 : 1)
-      * (this.oath === 'eclipse' && this.p.hp >= this.s.hp / 2 ? .8 : 1)
+      * (this.signs.includes('eclipse') && this.p.hp < this.s.hp / 2 ? 2.1 : 1)
+      * (this.signs.includes('eclipse') && this.p.hp >= this.s.hp / 2 ? .8 : 1)
       * (e.boss && this.signs.includes('hunter') ? 1.6 : 1)
       * (e.boss ? 1 + this.beacons * .16 : 1)
+      * ((e.slow || e.frozen || this.freeze) && this.signs.includes('frostbite') ? 1.55 : 1)
+      * (e.boss && this.augments.some(a => a.card === 'hunter') ? 2 : 1)
+      * (crit && this.augments.some(a => a.card === 'claw') ? 2 : 1)
     let damage = Math.max(1, Math.round(e.boss ? raw * .59 : raw))
     // At each health notch the boss raises its barrier and counters. A big
     // burst can bring the next attack forward but can't skip both phases.
@@ -236,11 +300,12 @@ export class Run {
   }
 
   drop(id, pos, value = 1, source = '') {
-    if (supplies.includes(id) && !this.loot.supplies.includes(id)) {
+    if (supplies.includes(id) && (!this.loot.supplies.includes(id) || this.usedBoxes.includes(id))) {
       id = 'coin'
       value = 4
     }
-    this.drops.push({ id, x: pos.x, y: pos.y, value, source, age: 0, pull: false })
+    const marked = id === 'chest' && source !== 'elite' && this.relics.includes('visor')
+    this.drops.push(constrain(this, { id, x: pos.x, y: pos.y, value, source, marked, age: 0, pull: false }, 8))
   }
 
   vacuum() {
@@ -253,7 +318,12 @@ export class Run {
       return
     }
     this.kills++
-    if (this.trait.mouseHeal && isMouse(e.type) && ++this.mice % this.trait.mouseHeal === 0) this.heal(4)
+    this.roundKills++
+    if (this.trialTimer > 0) this.trialScore++
+    if (isMouse(e.type)) {
+      if (this.trait.mouseHeal && ++this.mice % this.trait.mouseHeal === 0) this.heal(4)
+      for (const m of this.members) if (!m.outcome && m.trait.mouseHeal && ++m.mice % m.trait.mouseHeal === 0) m.heal(4)
+    }
     this.streak++
     this.bestStreak = Math.max(this.bestStreak, this.streak)
     this.combo = 1.9
@@ -269,25 +339,34 @@ export class Run {
     if (e.type === KEEPER) {
       ring(this, e)
     } else if (e.boss) {
-      this.boss = null
+      this.boss = this.enemies.find(other => other.boss && other.hp > 0) || null
       this.bossKills++
+      this.roundBosses++
+      if (e.crown) this.crown = true
       this.event('fall', e)
       if (e.type !== REAPER) {
         if (e.grantsMastery) this.masteryPending = true
-        this.drop('chest', e, 1, 'boss')
+        this.drop('chest', e, 1, e.chest === 'elite' ? 'elite' : 'boss')
         this.drop('can', offset(e, 0, 44))
         this.fish += 55
         this.vacuum()
         return
       }
       this.reapers++
-      introduce(this, 'dawn')
-      this.outcome = 'won'
+      this.fish += 75
+      if ([this, ...this.members].some(cat => cat.arms.some(w => w.evolved && ['sunMirror', 'tideShell'].includes(w.id)))) {
+        introduce(this, 'dawn')
+        this.ending = 135
+        this.p.invuln = 5
+        this.event('daybreak', this.p)
+      }
     } else if (e.elite) {
-      this.drop('chest', e, 1, this.bonus === 'vault' ? 'vault' : 'elite')
+      if (this.relics.includes('sphere')) this.vacuum()
+      this.drop('chest', e, 1, e.chest || (this.bonus === 'vault' ? 'vault' : 'elite'))
       this.drop('xp', e, 10)
       this.event('treasure', e)
     } else {
+      if (this.challenge === 'drought') return
       const roll = this.rng()
       const value = (e.type === 9 || e.type === 5 ? 3 : 1)
       if (!e.scout || roll < .24) this.drop('xp', e, value)
@@ -310,16 +389,37 @@ export class Run {
 
   consume(d) {
     let id = d.id
-    if (id === 'gift') id = this.pick(this.loot.supplies.filter(key => key !== 'choice')) || 'coin'
+    if (id === 'gift') {
+      id = this.pick(['can', 'candy', 'purse', 'ice', 'nova', 'potion', 'fever'])
+      if (!this.loot.supplies.includes(id)) { this.fish += 4; return }
+    }
     switch (id) {
       case 'xp':
-        this.xp += d.value * this.s.xp * (this.bonus === 'vault' ? 1.3 : .85)
+        if (this.signs.includes('blood')) for (const cat of [this, ...this.members]) {
+          if (cat.outcome) continue
+          cat.blood += d.value
+          if (cat.blood % 10 < d.value) {
+            const hp = cat.s.hp
+            cat.s = stats(cat)
+            cat.heal(cat.s.hp - hp)
+          }
+        }
+        if (this.signs.includes('alchemy')) this.fish += d.value
+        const value = d.value * (this.bonus === 'vault' ? 1.3 : .85)
+        this.xp += value * this.s.xp
+        if (this.members.length) credit(this, value)
         this.event('xp', d)
         return
       case 'coin':
-        this.fish += d.value
+        this.smallChange += d.value * this.s.greed
+        this.fish += Math.floor(this.smallChange)
+        this.smallChange %= 1
+        if (this.signs.includes('fortune')) {
+          this.heal(d.value * .2)
+          for (const m of this.members) if (!m.outcome) m.heal(d.value * .2)
+        }
         if (this.fever > 0) {
-          const bonus = d.value * (this.oath === 'eclipseGold' ? 2 : 1)
+          const bonus = d.value * (this.signs.includes('eclipseGold') ? 2 : 1)
           this.fish += bonus
           this.goldBonus += bonus
           this.fever = Math.min(12, this.fever + .65 / (1 + this.goldChain / 16))
@@ -327,15 +427,34 @@ export class Run {
         }
         this.event('coin', d)
         return
-      case 'chest': this.chests++; treasure(this, d.source); return
-      case 'choice': treasury(this); return
+      case 'chest': this.chests++; dispatchChest(this, d.source); return
+      case 'choice': case 'creel': case 'evoBox': case 'charmBox':
+        if (this.usedBoxes.includes(id)) { this.fish += 20; return }
+        treasury(this, id)
+        return
+      case 'trial':
+        if (this.trialTimer <= 0) this.trialScore = 0
+        this.trialTimer = 12
+        this.surge = this.haste = 12
+        this.p.invuln = 12
+        this.event('trial', this.p)
+        return
+      case 'omenCard': {
+        const card = this.pick(['hunter', 'claw', 'mice', 'fireflies'])
+        this.augments.push({ card, end: this.tick + 60 * 35 })
+        this.event('omenCard', this.p, { card })
+        return
+      }
       case 'fever':
         this.fever = Math.max(this.fever, 8)
         this.goldChain = 0
         this.vacuum()
         this.event('fever', this.p)
         return
-      case 'can': this.eatCan(30); break
+      case 'can':
+        this.eatCan(30)
+        for (const m of this.members) if (!m.outcome) m.eatCan(20)
+        break
       case 'potion': this.vacuum(); break
       case 'candy': this.haste = 9; break
       case 'purse': this.fish += 35; break
@@ -347,39 +466,51 @@ export class Run {
 
   gather() {
     const p = this.p
+    if (this.rewardsDue.length && !this.menu) { this.rewardsDue.shift(); openMask(this) }
     if (this.masteryPending && !this.menu) mastery(this)
-    let n = 0, overflow = 0, currency = 0
+    let n = 0, overflow = null, currency = null
+    const factor = this.augments.some(a => a.card === 'mice') ? 2 : 1
+    const range = this.s.magnet * factor
     for (const d of this.drops) {
       d.age += dt
       const d2 = distance2(p, d)
       const small = d.id === 'xp' || d.id === 'coin'
-      const reach = this.s.magnet + (d.id === 'coin' ? this.trait.fishReach || 0 : 0)
-      if (small && d2 < reach ** 2) d.pull = true
+      const reach = range + (d.id === 'coin' ? this.trait.fishReach || 0 : 0)
+      if (small && !d.pull) {
+        d.pull = d2 < reach ** 2
+        if (!d.pull) for (const m of this.members) {
+          if (m.outcome) continue
+          const radius = m.s.magnet * factor + (d.id === 'coin' ? m.trait.fishReach || 0 : 0)
+          if (distance2(m.p, d) < radius ** 2) { d.pull = true; break }
+        }
+      }
       if (d.pull) {
         const share = Math.min(1, dt * (672 / (Math.sqrt(d2) || 1) + 2.2))
         d.x += (p.x - d.x) * share
         d.y += (p.y - d.y) * share
       }
-      if (d2 <= (small ? 23 : 39 + (this.trait.gather || 0)) ** 2 && (small || !this.menu && !this.dawn)) {
+      if (d2 <= (small ? 23 : 39 + this.s.reach) ** 2 && (small || !this.menu && !this.dawn)) {
         if (this.pin === d) this.pin = null
         this.consume(d)
         continue
       }
-      // Combine distant gems into a new visible high-value drop without
-      // deleting earned experience or increasing draw calls indefinitely.
-      if (small && !d.pull && (d2 > 970 ** 2 || this.drops.length > 390 && n > 220)) {
-        if (d.id === 'xp') overflow += d.value
-        else currency += d.value
-      } else if (small || d.id === 'chest' || d.id === 'choice' || d.age < 62) this.drops[n++] = d
+      // Accumulate surplus at a real, uncollected drop. Walking away must
+      // not move a gem back into the player's magnet range.
+      if (small && !d.pull && this.drops.length > 380 && d2 > 360 ** 2) {
+        const stack = d.id === 'xp' ? overflow : currency
+        if (stack) { stack.value += d.value; continue }
+        if (d.id === 'xp') overflow = d
+        else currency = d
+      }
+      if (small || d.id === 'chest' || d.id === 'choice' || this.pin === d || d.age < 62) this.drops[n++] = d
     }
     this.drops.length = n
-    if (overflow) this.drop('xp', offset(p, this.rng() * TAU, 288), overflow)
-    if (currency) this.drop('coin', offset(p, this.rng() * TAU, 249), currency)
-    if (this.time >= this.nextGift) {
+    if (!this.encounter && !this.dive && this.time >= this.nextGift && this.challenge !== 'drought' && !this.dawn) {
       this.nextGift += 15 + this.rng() * 7
       this.drop('gift', offset(p, this.rng() * TAU, 232))
     }
     if (this.menu || this.dawn) return
+    if (this.map.hidden && this.tokens) { this.outcome = 'won'; return }
     explore(this)
     if (this.menu) return
     for (const cat of this.boxes) {
@@ -393,11 +524,17 @@ export class Run {
       }
     }
     if (this.xp >= xpTarget(this.level)) levelUp(this)
+    if (!this.menu && this.members.length) advanceSquad(this)
   }
 
   step(input) {
     if (this.outcome || this.menu) return
     this.tick++
+    if (this.ending) {
+      if (!--this.ending) this.outcome = 'won'
+      return
+    }
+    if (this.encounter || this.dive) this.stopped++
     this.time = this.clockTick * dt
     this.move(input)
     if (this.room && distance2(this.p, this.room) > 435 ** 2) leaveRoom(this)
@@ -412,6 +549,7 @@ export class Run {
     dangers(this)
     if (this.outcome) return
     attack(this)
+    if (this.members.length) march(this)
     this.sweep()
     if (!this.outcome) this.gather()
   }

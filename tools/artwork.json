@@ -377,6 +377,12 @@
     "alpha": false,
     "rgbaSha256": "9ae0f743d2682cba250a52659419745eb7d2005716709785ff72abba98cc2208"
   },
+  "meow-survivors/assets/cat-relics.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "5246ed91bfdf26c6eba25182c1ff2b8404ab97a283a61d0c64fc2ebc96618492"
+  },
   "meow-survivors/assets/cats-01.webp": {
     "width": 1254,
     "height": 1254,
@@ -635,11 +641,29 @@
     "alpha": true,
     "rgbaSha256": "e8c711f99772cc1885d1b9937335fa83290616b78d22fc4274db9ebd29252fc3"
   },
+  "meow-survivors/assets/coast-kit.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "ec943dcc445cbc913ddbaa14eae09893b8c3b882c2d96870f89a4c6cc0146421"
+  },
   "meow-survivors/assets/cover.webp": {
     "width": 1672,
     "height": 941,
     "alpha": false,
     "rgbaSha256": "e516ddfe139fc85f659213c73a631d1336e6781ddadba8f957ddb4c1f108ae83"
+  },
+  "meow-survivors/assets/dawn-routes.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "0b467e60ef6a561e0ef32d2e108ce2e3582e5d77dc85e72838d039383841601e"
+  },
+  "meow-survivors/assets/dawn-tiles.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "28a74223805cefb1a7dd3e8ac148789cfcffa0358d9b74725b210cebfd2ced3a"
   },
   "meow-survivors/assets/evolved.webp": {
     "width": 1254,
@@ -677,11 +701,53 @@
     "alpha": true,
     "rgbaSha256": "dbdcbf046fbe7aeab25f82c2c087010710a8d88065633131327bf8c6e3cfc379"
   },
+  "meow-survivors/assets/harbor-heirlooms.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "91fc5f0133abdaebff266e5252e8864885aecd773e4d89bdf1fc6a5e58034c0f"
+  },
+  "meow-survivors/assets/midnight-show.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "b6d9e38596abbd5ac49421988d83041d2d555316a2b9efa841aa593d9b630b9c"
+  },
+  "meow-survivors/assets/night-routes.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "f4e756a8a10281aaa87855f19b9a68dd132be5f0fc23b658c0a6e7578fb260ac"
+  },
+  "meow-survivors/assets/night-tiles.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "4cf4c311b63a739e1d28f6c9c453a64100bf1ac79f117958a330fd87aa4d135d"
+  },
+  "meow-survivors/assets/night-tools.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "473305b5f6b42893680a05d0b869221b7d89b32d15d9922e0d1ada8197e21c8f"
+  },
   "meow-survivors/assets/places.webp": {
     "width": 1672,
     "height": 941,
     "alpha": false,
     "rgbaSha256": "5368decbfb98590a338308e124b06a6b7cbabf1c56cdc9b46adb4ba22405a61e"
+  },
+  "meow-survivors/assets/port-tools.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "5d87215619ab4b4df598c93ad92f109a4691da19e2e9320c8f6f0bde5f044535"
+  },
+  "meow-survivors/assets/post-bazaar.webp": {
+    "width": 1672,
+    "height": 941,
+    "alpha": false,
+    "rgbaSha256": "bbc5c595e8e23f7c0ac9f45aa5a39a53edbb57664d9b4babf0ec37a65369af0a"
   },
   "meow-survivors/assets/props.webp": {
     "width": 1254,
@@ -694,6 +760,24 @@
     "height": 1254,
     "alpha": true,
     "rgbaSha256": "ae77bfaee5da30c30ebe7fa88cf85d5f21d3c9f229de7100b42692d6d079077d"
+  },
+  "meow-survivors/assets/route-props.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "65ec6c629e3e6b632e4ba145be7ad549d9539814240225786d9bb6639a9170b0"
+  },
+  "meow-survivors/assets/sea-masters.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "3832063c22561184619c309e208b14d95af750a5f8907f0b44507c23b985429b"
+  },
+  "meow-survivors/assets/sky-masters.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "10acc6f78d4076a3318c34d3f180e687beb52877364432fac1fd8534e2460787"
   },
   "meow-survivors/assets/stride.webp": {
     "width": 1448,

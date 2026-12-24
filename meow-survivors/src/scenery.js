@@ -1,4 +1,5 @@
 import { images } from './widgets.js'
+import { sideTrip } from './routes.js'
 import { TAU } from './data.js'
 
 export function sprite(c, id, x, y, size) {
@@ -24,11 +25,20 @@ export function circle(c, x, y, r, fill, line, width = 2) {
   if (line) { c.strokeStyle = line; c.lineWidth = width; c.stroke() }
 }
 
+// All creatures cast the same ellipse. Rasterize once, including a small
+// transparent margin so the edge stays smooth at fractional camera positions.
+let shade
 export function shadow(c, x, y, r) {
-  c.fillStyle = '#0c092e80'
-  c.beginPath()
-  c.ellipse(x, y, r, r * .3, 0, 0, TAU)
-  c.fill()
+  if (!shade) {
+    shade = document.createElement('canvas')
+    shade.width = 88
+    shade.height = 32
+    const brush = shade.getContext('2d')
+    brush.fillStyle = '#0c092e80'
+    brush.ellipse(44, 16, 40, 12, 0, 0, TAU)
+    brush.fill()
+  }
+  c.drawImage(shade, x - r * 1.1, y - r * .4, r * 2.2, r * .8)
 }
 
 export function sparkle(c, x, y, size, color) {
@@ -87,12 +97,13 @@ function hash(x, y) {
 // Keep the camera free to roam and the scenery stable when backtracking.
 // Mirrored edges give the painted pavement continuous seams in both axes.
 export function terrain(c, g, view) {
-  if (g.flags.includes('mirror')) {
+  if (g.turn) {
     c.save()
-    c.scale(-1, 1)
-    field(c, g, { left: -view.left - view.w, top: view.top, w: view.w, h: view.h, light: view.light }, -g.p.x)
+    c.scale(-1, -1)
+    field(c, g, { left: -view.left - view.w, top: -view.top - view.h, w: view.w, h: view.h, light: view.light }, -g.p.x)
     c.restore()
   } else field(c, g, view, g.p.x)
+  if (!g.room && !g.dive) drawWalls(c, g, view)
   if (g.room) {
     const { x, y } = g.room
     c.fillStyle = '#100e37aa'
@@ -107,16 +118,73 @@ export function terrain(c, g, view) {
   }
 }
 
+const landmarks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 8, 14, 15]
+function drawWalls(c, g, view) {
+  const { width, height, walls } = g.bounds
+  const { left, top, w, h } = view
+  const tint = g.map.color
+  function ridge(x, y, span, depth, rail) {
+    if (x > left + w || y > top + h || x + span < left || y + depth < top) return
+    c.fillStyle = '#100b24a6'
+    c.fillRect(x - 4, y + 7, span + 8, depth + 4)
+    c.fillStyle = rail ? '#0b103099' : '#21234a'
+    c.fillRect(x, y, span, depth)
+    c.lineWidth = 2
+    c.strokeStyle = tint + 'd8'
+    c.strokeRect(x, y, span, depth)
+    c.fillStyle = tint + '40'
+    c.fillRect(x + 3, y + 3, span - 6, depth - 11)
+    c.strokeStyle = '#111430aa'
+    const wide = span > depth
+    const length = wide ? span : depth
+    const steps = Math.max(1, Math.ceil(length / 76))
+    for (let i = 0; i < steps; i++) {
+      const u = length * (i + .5) / steps
+      const cx = x + (wide ? u : span * .5), cy = y + (wide ? depth * .5 : u)
+      if (i) {
+        c.beginPath()
+        const edge = i * length / steps
+        c.moveTo(x + (wide ? edge : 1), y + (wide ? 1 : edge))
+        c.lineTo(x + (wide ? edge : span - 1), y + (wide ? depth - 1 : edge))
+        c.stroke()
+      }
+      if (rail) {
+        if (i % 4 === 0 && g.stage >= 8) sprite(c, 'garden' + landmarks[g.stage - 8], cx, cy - 6, 50)
+        else sparkle(c, cx, cy, 7, tint)
+      } else if (g.stage < 8) {
+        sprite(c, 'prop' + (g.region % 4 * 4 + (i % 2 ? 2 : 1)), cx, cy - 5, Math.min(79, span - 5, depth - 3))
+      } else {
+        const size = Math.min(107, span * 1.22, depth * 1.22)
+        sprite(c, 'garden' + landmarks[g.stage - 8], cx, cy - 5, size)
+      }
+    }
+  }
+  for (const b of walls) ridge(b.x - b.w, b.y - b.h, b.w * 2, b.h * 2, false)
+  // Draw the outside pavement as a dark precipice and cap each walkable edge.
+  for (const sign of [-1, 1]) {
+    c.fillStyle = '#0e1134c2'
+    if (width) {
+      c.fillRect(width * sign, top, sign * w, h)
+      ridge(sign > 0 ? width : -width - 38, Math.floor(top / 76) * 76, 38, Math.ceil(h / 76 + 1) * 76, true)
+    }
+    c.fillStyle = '#0e1134c2'
+    if (height) {
+      c.fillRect(left, sign * height, w, sign * h)
+      ridge(Math.floor(left / 76) * 76, sign > 0 ? height : -height - 38, Math.ceil(w / 76 + 1) * 76, 38, true)
+    }
+  }
+}
+
 function field(c, g, view, playerX) {
   const { left, top, w, h, light } = view
-  const stage = g.room ? 5 : g.region
+  const stage = g.room || g.dive ? 5 : g.region
   const side = 504
   for (let ix = Math.floor(left / side); ix * side <= left + w; ix++) {
     for (let iy = Math.floor(top / side); iy * side <= top + h; iy++) {
       c.save()
       c.translate((ix + (ix & 1)) * side, (iy + (iy & 1)) * side)
       c.scale(ix & 1 ? -1 : 1, iy & 1 ? -1 : 1)
-      c.drawImage(images['tile' + (g.room ? 5 : g.stage)], -.5, -.5, side + 1, side + 1)
+      c.drawImage(images['tile' + (g.dive ? sideTrip.tile : g.room ? 5 : g.stage)], -.5, -.5, side + 1, side + 1)
       c.restore()
     }
   }
@@ -129,10 +197,11 @@ function field(c, g, view, playerX) {
       const x = i * pitch + (bits >> 3 & 127), y = j * pitch + (bits >> 10 & 127)
       const k = bits & 3, size = 57 + (bits >> 20 & 31)
       if (bits % 6 === 0 || !i && !j) continue
-      const near = (x - playerX) ** 2 + (y - g.p.y) ** 2 < 88 ** 2
+      const near = (x - playerX) ** 2 + (y - (g.turn ? -g.p.y : g.p.y)) ** 2 < 88 ** 2
       c.globalAlpha = near ? .27 : .82
       shadow(c, x, y + size * .39, size * .47)
-      const prop = stage === 4 ? ['prop2', 'prop1', 'stall', 'prop7'][k] :
+      const accent = g.stage >= 8 && !g.dive && !g.room && k !== 2
+      const prop = accent ? 'garden' + landmarks[g.stage - 8] : stage === 4 ? ['prop2', 'prop1', 'stall', 'prop7'][k] :
         stage === 5 ? ['prop12', 'prop14', 'prop15', 'prop0'][k] : 'prop' + (stage * 4 + k)
       sprite(c, prop, x, y, size)
       if (!light) {

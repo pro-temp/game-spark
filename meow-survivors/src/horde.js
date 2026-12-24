@@ -1,4 +1,5 @@
-import { STEP as dt, TAU, distance2, offset, clamp, REAPER, KEEPER } from './data.js'
+import { stormRate, STEP as dt, TAU, distance2, offset, clamp, REAPER, KEEPER } from './data.js'
+import { blocked, constrain, entrance } from './terrain.js'
 import { finalCheck } from './voyage.js'
 
 // Health, speed, touch damage and collision radius. The atlas uses the same order.
@@ -7,25 +8,35 @@ const types = [
   [25, 62, 12, 15], [63, 44, 16, 20], [16, 84, 12, 14], [27, 62, 16, 16],
   [23, 94, 13, 14], [72, 52, 22, 22], [29, 123, 14, 14], [24, 48, 14, 16],
   [13500, 74, 23, 45], [20900, 70, 25, 49], [28600, 96, 26, 43], [39600, 90, 27, 48],
-  [1200000, 378, 999, 53], [1150, 72, 18, 36]
+  [1200000, 378, 999, 53], [1150, 72, 18, 36],
+  [4400, 49, 13, 41], [19000, 81, 21, 45], [68500, 69, 31, 61]
 ]
 
 export function spawn(g, type, at, elite = false) {
   const [hp, speed, damage, radius] = types[type]
   const boss = type >= 12 && type !== KEEPER
   const scale = boss ? .72 + 1.4 * g.progress : 1 + .16 * g.difficulty + 5.6 * g.progress ** 1.6
+  const lateWave = !boss && type !== KEEPER ? 1 + g.progress ** 2 * (1.8 + g.members.length * .5) : 1
   const eliteHP = 160 + g.progress * 1900
-  const max = Math.ceil((elite ? eliteHP : hp * scale) * (g.hard ? 1.32 : 1) * (1 + g.round * .7)
-    * (g.flags.includes('mirror') ? 1.42 : 1))
+  if (type !== KEEPER) at = entrance(g, at, radius * (elite ? 1.65 : 1))
+  const mirror = g.flags.includes('mirror')
+  const minute = Math.floor(g.elapsed / 60)
+  const max = Math.ceil((elite ? eliteHP : hp * scale * lateWave) * (g.hard ? 1.32 : 1) * (1 + g.round)
+    * (mirror ? 1.5 + minute * .055 : 1) * (1 + g.s.curse))
   const unit = {
     x: at.x, y: at.y, id: ++g.serial, type, elite, boss, hp: max, max,
     speed: speed * (boss ? 1 : .88 + g.rng() * .23 + .42 * g.progress + .06 * g.difficulty)
-      * (g.hard ? 1.19 : 1) * Math.min(2, 1 + g.round * .14),
+      * stormRate(g) * (1 + g.round * .12 + (mirror ? minute * .009 : 0) + g.s.curse * .44),
     damage: Math.ceil(damage * (elite ? 1.35 : 1) * (g.hard ? 1.18 : 1) * (1 + g.round * .2)),
     r: radius * (elite ? 1.65 : 1), angle: g.rng() * TAU, flash: 0,
     cooldown: boss ? 1.1 : 1 + g.rng() * 2, attack: 0, slow: 0, frozen: 0, pushX: 0, pushY: 0,
     phase: 0, shield: 0,
     wind: 0, rush: 0, dx: 0, dy: 0
+  }
+  if (elite || boss) {
+    const eligible = g.bonus === 'vault' || g.challenge === 'rush' || g.elapsed >= Math.min(600, g.duration / 3)
+    unit.chest = g.bonus === 'vault' ? 'vault' : eligible ? 'silver' : 'elite'
+    unit.crown = boss && type !== REAPER && g.elapsed >= g.duration * .72
   }
   g.enemies.push(unit)
   if (boss) g.boss = unit
@@ -125,6 +136,21 @@ function weather(g) {
 
 // The time limit is an integer frame boundary. Pauses and reward screens
 // consume no frames. The final hunt replaces the crowd on that same step.
+function pursuer(g) {
+  const entrance = -.5 + g.nextChase * .041
+  const e = spawn(g, REAPER, offset(g.p, entrance, 260))
+  if (g.seals === 3) {
+    // The three bells damp the scaled pursuer, preserving difficulty modifiers.
+    e.hp = e.max = Math.ceil(e.max * (.026 + g.difficulty * .0045))
+    e.damage = Math.ceil(e.damage * .034)
+    e.speed *= .41
+  }
+  e.cooldown = 2.8
+  charge(e, Math.PI + entrance, 372, 1.65)
+  g.nextChase += 60
+  g.event('midnight', e, { sealed: g.seals === 3 })
+}
+
 function midnight(g) {
   if (g.mode === 'endless' && finalCheck(g)) return g.cycle()
   g.enemies.length = g.hostile.length = g.hazards.length = 0
@@ -132,47 +158,124 @@ function midnight(g) {
   g.freeze = 0
   g.boss = null
   g.pin = null
-  if (g.bonus || g.challenge || g.story) {
+  if (g.bonus === 'winds' && g.tokens === 4 && !g.relics.includes('thread') && !g.story) {
+    g.crossing = true
+    g.outcome = 'won'
+    return
+  }
+  if (g.bonus && !g.map.chase || g.challenge || g.story || g.map.special || g.map.hidden) {
     g.outcome = finalCheck(g) ? 'won' : 'missed'
     return
   }
   g.dawn = true
-  const entrance = -.5
-  const e = spawn(g, REAPER, offset(g.p, entrance, 225))
-  if (g.seals === 3) {
-    e.hp = e.max = (65000 + g.difficulty * 11000) * (1 + g.round)
-    e.damage = 34
-    e.speed = 154
-  }
-  e.cooldown = 2.8
   g.p.invuln = 1.3
-  charge(e, Math.PI + entrance, 372, 1.65)
-  g.event('midnight', e, { sealed: g.seals === 3 })
+  pursuer(g)
 }
 
-const majorWaves = [300, 600, 900, 1200, 1500, 1740]
+function schedule(g) {
+  if (g.challenge === 'rush') return (1 + g.chapter * 72)
+  if (g.map.special === 'finale') return [12, 270, 610][g.chapter]
+  const pace = g.bonus === 'drums' ? 180 : g.duration <= 1200 ? 240 : 300
+  return Math.min((g.chapter + 1) * pace, Math.ceil(g.duration / pace) > g.chapter ? g.duration - 60 : Infinity)
+}
+
+function sideBattle(g) {
+  const visit = g.dive || g.encounter
+  visit.ticks++
+  const t = visit.ticks * dt
+  if (visit.ticks >= visit.limit * 60 || g.encounter && visit.begun && !g.enemies.some(e => e.visitor)) {
+    const won = g.dive || !g.enemies.some(e => e.visitor)
+    g.enemies = g.enemies.filter(e => !e.visitor)
+    g.hostile.length = g.hazards.length = 0
+    g.boss = null
+    g.p.invuln = 2
+    if (g.dive) {
+      g.dive = null
+      g.drops = visit.drops
+      g.pin = null
+      for (const cat of [g, ...g.members]) cat.shots.length = cat.zones.length = 0
+      Object.assign(g.p, visit.origin)
+      if (!g.relics.includes('shard')) {
+        g.relics.push('shard')
+        g.found.push('shard')
+        g.rolls++
+      }
+      g.drop('evoBox', g.p)
+    } else {
+      g.encounter = null
+      if (won) {
+        g.encounters++
+        g.drop('chest', g.p, 1, 'tower')
+      }
+    }
+    g.event(won ? 'victory' : 'outside', g.p)
+    return
+  }
+  if (g.dive && (visit.ticks === 1 || visit.ticks % 90 === 0)) {
+    for (let i = 0; i < 9; i++) spawn(g, i % 3 === 0 ? 6 : 2, offset(g.p, i * 2.4 + t, 365), i === 0 && visit.ticks % 900 === 0).visitor = true
+    if (visit.ticks % 300 === 0) g.drop('purse', offset(g.p, g.rng() * TAU, 150))
+  }
+  if (g.encounter && !visit.begun) {
+    visit.begun = true
+    for (let i = 0; i < 17; i++) spawn(g, g.map.crowd[(visit.wave + i) % 8], offset(g.p, i * TAU / 17, 305), i % 6 === 0).visitor = true
+    g.event('duel', g.p)
+  }
+}
 
 export function direct(g) {
   const p = g.p
   g.elapsed = (g.clockTick - g.roundStart) * dt
-  if (g.dawn) return
+  if (g.dawn) {
+    if (g.elapsed >= g.nextChase) pursuer(g)
+    return
+  }
+  if (g.dive || g.encounter) return sideBattle(g)
   if (g.clockTick - g.roundStart >= g.duration * 60) return midnight(g)
   g.progress = (g.elapsed / g.duration) ** .7
+  if (g.flags.includes('mirror') && g.elapsed >= g.nextShift) {
+    const minute = Math.floor(g.elapsed / 60)
+    const start = g.nextShift / 60 - 1
+    const hp = (1.5 + minute * .055) / (1.5 + start * .055)
+    const speed = 1 + g.round * .12 + g.s.curse * .44
+    for (const e of g.enemies) {
+      if (e.lantern || e.hp <= 0) continue
+      e.max = Math.ceil(e.max * hp)
+      e.hp = Math.ceil(e.hp * hp)
+      if (e.baseMax) e.baseMax *= hp
+      e.speed *= (speed + minute * .009) / (speed + start * .009)
+    }
+    g.nextShift = (minute + 1) * 60
+  }
+  if (g.elapsed >= g.nextEncounter && g.elapsed + 35 < g.duration && !g.boss && !g.room && !g.enemies.some(e => e.site || e.card)) {
+    g.nextEncounter += 540
+    g.enemies = g.enemies.filter(e => e.lantern)
+    g.hostile.length = g.hazards.length = 0
+    g.encounter = { limit: 32, ticks: 0, wave: g.waves }
+    return sideBattle(g)
+  }
+  if (g.cards && g.elapsed >= g.nextSign) {
+    const courier = spawn(g, g.map.crowd[3], offset(p, g.rng() * TAU, 340), true)
+    courier.card = true
+    courier.chest = g.relics.includes('lanternKey') && g.rng() < .45 ? 'dark' : 'card'
+    const second = g.duration >= 1800 ? 1260 : g.duration * 2 / 3
+    g.nextSign = g.nextSign < second ? second : Infinity
+    g.event('cardBoss', courier)
+  }
+  const rush = g.challenge === 'rush'
   const f = g.progress
   const n = g.enemies.length
   // A breathing spell follows each formation, then the crowd closes in.
   const pulse = .95 + .22 * Math.sin(g.elapsed * .34)
   const pressure = (2.15 + f * 11.8 + f ** 4 * 8 + g.difficulty * .55) * pulse
-  const count = g.hard ? 440 : 365
+  const count = (g.hard ? 440 : 365) + g.s.extra
   g.budget = Math.min(5, g.budget + dt * pressure * (g.boss ? .34 : 1)
-    * (g.flags.includes('hurry') ? 1.18 : 1)
-    * (g.hard ? 1.3 : 1) * (1 + Math.min(g.round, 5) * .18))
+    * (g.hard ? 1.3 : 1) * (1 + g.round * .24 + g.s.curse + g.s.extra / 120))
   const available = Math.min(8, 2 + Math.floor(f * 11))
   const focus = Math.floor(g.elapsed / 60) % available
-  if (n < count) {
+  if (n < count && !rush) {
     while (g.budget >= 1) {
       g.budget--
-      const type = g.map.crowd[g.rng() < .28 ? focus : Math.floor(g.rng() * available)]
+      const type = g.map.mixed ? (Math.floor(g.elapsed / 60) * 5 + Math.floor(g.rng() * 5)) % 12 : g.map.crowd[g.rng() < .28 ? focus : Math.floor(g.rng() * available)]
       spawn(g, type, offset(p, g.rng() * TAU, 457 + g.rng() * 108))
     }
     if (g.elapsed >= g.nextPack && !g.boss) {
@@ -184,7 +287,7 @@ export function direct(g) {
   }
   // Consume the schedule even if a boss suppresses this formation. The player
   // should never have to fight several missed formations on consecutive ticks.
-  if (g.elapsed >= g.nextElite && g.elapsed < g.duration - 7) {
+  if (!rush && g.elapsed >= g.nextElite && g.elapsed < g.duration - 7) {
     g.nextElite += g.bonus === 'vault' ? 32 : 74
     if (!g.boss) {
       const type = g.map.crowd[(g.elites + 2) % 8]
@@ -193,7 +296,7 @@ export function direct(g) {
       g.event('elite', p)
     }
   }
-  if (g.elapsed >= g.nextWave) {
+  if (!rush && g.elapsed >= g.nextWave) {
     g.nextWave += 35
     if (!g.boss && n < count) surge(g)
   }
@@ -201,12 +304,13 @@ export function direct(g) {
     g.nextWeather += g.region ? 26 : 47
     weather(g)
   }
-  if (g.chapter < majorWaves.length && g.elapsed >= majorWaves[g.chapter]) {
+  if (g.elapsed >= schedule(g) && (!g.boss || rush)) {
     g.chapter++
-    if (g.boss) return
     const visiting = g.chapter === 2 || g.chapter === 4
-    const type = visiting ? 12 + (g.map.boss - 12 + g.chapter / 2) % 4 : g.map.boss
+    const type = g.map.special === 'finale' ? 17 + g.chapter : rush ? 12 + (g.chapter - 1) % 4 :
+      visiting ? 12 + (g.map.boss - 12 + g.chapter / 2) % 4 : g.map.boss
     const boss = spawn(g, type, offset(p, g.chapter % 2 ? -.5 : Math.PI + .5, 235))
+    if (rush) boss.hp = boss.max = Math.ceil(boss.hp * (.14 + .43 * f))
     boss.grantsMastery = g.chapter % 2 === 1
     g.event('boss', p, { type })
     g.vacuum()
@@ -214,6 +318,7 @@ export function direct(g) {
 }
 
 function shoot(g, e, a, speed, radius = 7) {
+  speed *= stormRate(g)
   g.hostile.push({ x: e.x, y: e.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
     age: 0, r: radius, damage: e.damage })
 }
@@ -280,6 +385,48 @@ function bossAttack(g, e, a, d) {
       }
       if (phase && cycle !== 1) volley(g, e, a, 7, 170, .28)
       break
+    case 18: {
+      // Telegraph four lanes but leave the one leading to a dropped gift open.
+      const gap = e.attack % 5
+      for (let i = 0; i < 5; i++) {
+        const start = { x: -486, y: -280 + 140 * i }
+        if (i !== gap) hazard(g, 'clock', start, 32, 1.63, e.damage, 0, 972)
+        else if (cycle === 1) g.drop('gift', { x: 0, y: start.y })
+      }
+      if (cycle === 2) volley(g, e, a, 7, 122, .24)
+      break
+    }
+    case 19:
+      if (cycle === 1) charge(e, a, Math.min(d + 156, 568), .93)
+      else {
+        for (const s of [-1, 1]) {
+          const wing = offset(e, a + s * 1.57, 75)
+          for (let i = 0; i < 6; i++) {
+            const dir = a + s * (i * .19 + .05)
+            shoot(g, { ...wing, damage: e.damage }, dir, 166 - i * 9)
+          }
+        }
+        if (phase) hazard(g, 'comet', p, 109, 1.42, e.damage)
+      }
+      break
+    case 20: {
+      // The lion's dial advances with its attack count, leaving two safe sectors.
+      e.cooldown = 3.35 - e.phase * .49
+      const base = e.attack * TAU / 12
+      if (cycle === 0) charge(e, a, Math.min(d + 206, 642), .93)
+      if (cycle === 1 || phase) {
+        for (let i = 0; i < 12; i++) if (i % 6) {
+          hazard(g, 'clock', e, 21, 1.42, e.damage, base + i * TAU / 12, 627)
+        }
+      }
+      if (cycle === 2) {
+        for (let i = 0; i < 6; i++) {
+          const at = offset(p, base + i * TAU / 6, 166)
+          hazard(g, 'fire', at, 68, 1 + i * .16, e.damage)
+        }
+      }
+      break
+    }
     case REAPER: {
       e.cooldown = phase ? 1.78 : 2.42
       if (cycle === 0) charge(e, a, Math.min(586, d + 136), .78)
@@ -353,7 +500,7 @@ export function advanceHorde(g) {
       continue
     }
     if (d > (e.boss ? 930 : 815)) {
-      const pos = offset(p, g.rng() * TAU, 595)
+      const pos = entrance(g, offset(p, g.rng() * TAU, 595), e.r)
       e.x = pos.x
       e.y = pos.y
       e.rush = e.wind = e.dx = e.dy = 0
@@ -395,6 +542,7 @@ export function advanceHorde(g) {
     e.x += e.dx
     e.y += e.dy
     e.next = null
+    if (e.type !== REAPER && e.type !== 6 && e.type !== 1) constrain(g, e, e.r)
     if (distance2(p, e) < (p.r + e.r) ** 2) {
       if (!e.frozen && (!g.freeze || e.boss)) g.hurt(e.damage, e, 'contact')
     }
@@ -408,6 +556,13 @@ export function dangers(g) {
       shot.x += dt * shot.vx
       shot.y += dt * shot.vy
       shot.age += dt
+      if (blocked(g, shot)) continue
+      const teammate = g.members.find(m => !m.outcome && distance2(m.p, shot) < (shot.r + m.p.r) ** 2)
+      if (teammate) {
+        teammate.hurt(shot.damage, shot, 'shots')
+        if (!g.hostile.length) { n = 0; break }
+        continue
+      }
       if (distance2(g.p, shot) < (shot.r + g.p.r) ** 2) {
         g.hurt(shot.damage, shot, 'shots')
         // A revival removes the entire volley, including the prefix already kept.
@@ -429,6 +584,11 @@ export function dangers(g) {
     const along = clamp(x * Math.cos(h.angle) + y * Math.sin(h.angle), 0, h.length)
     if (distance2(g.p, offset(h, h.angle, along)) <= (h.radius + g.p.r * .45) ** 2) {
       g.hurt(h.damage, h, 'floor')
+    }
+    for (const m of g.members) {
+      if (m.outcome) continue
+      const ahead = clamp((m.p.x - h.x) * Math.cos(h.angle) + (m.p.y - h.y) * Math.sin(h.angle), 0, h.length)
+      if (distance2(m.p, offset(h, h.angle, ahead)) <= (h.radius + m.p.r * .45) ** 2) m.hurt(h.damage, h, 'floor')
     }
     g.event('danger', h, { h })
   }

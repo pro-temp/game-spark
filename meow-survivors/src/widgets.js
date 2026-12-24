@@ -33,7 +33,7 @@ export async function loadArt() {
 // four-cat party's animation frames alive for the canvas.
 let party = []
 export async function loadParty(g) {
-  const next = [g.hero, ...g.friends]
+  const next = [g.hero, ...g.members.map(m => m.hero), ...g.friends]
   for (const id of party) {
     if (!next.includes(id)) for (const name of catSprites(id)) delete images[name]
   }

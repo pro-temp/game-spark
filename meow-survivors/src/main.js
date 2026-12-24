@@ -1,8 +1,10 @@
-import { page, ui, heroes, expedition as trip, trek, camp } from './copy.js'
+import { trail, page, ui, heroes, expedition as trip, trek, camp } from './copy.js'
 import { STEP, maps, modifiers, modeFor } from './data.js'
-import { $, loadArt, loadParty, fill } from './widgets.js'
+import { $, heading, loadArt, loadParty, fill } from './widgets.js'
 import { freshSave, readSave, persist, unlocked, openMode, openMap, buy, refund, invested, settle, collect, recruit } from './progress.js'
 import { offers, canRecruit } from './recruitment.js'
+import { modeOptions, routesFor } from './routes.js'
+import { recipient, squadFor } from './party.js'
 import { Run } from './run.js'
 import { snapshot, restore } from './checkpoint.js'
 import { View } from './view.js'
@@ -11,8 +13,8 @@ import { Input } from './input.js'
 import { Audio } from './audio.js'
 import { Pilot } from './demo.js'
 import { trade } from './exploration.js'
-import { maxSlots, train, resetTraining, toggleExclusion, hasOath, password, secrets, outfitOpen } from './collection.js'
-import { chapters, chapterOpen, pack, buyKit } from './voyage.js'
+import { maxSlots, refine, removePearls, train, resetTraining, toggleExclusion, hasOath, password, secrets, outfitOpen } from './collection.js'
+import { chapters, chapterOpen, pack, buyKit, patronize, ascend, allocate, routes } from './voyage.js'
 import { rewardTypes } from './forge.js'
 import * as lodge from './camp.js'
 import * as menus from './menus.js'
@@ -23,9 +25,9 @@ const audio = new Audio(save.settings)
 const game = {
   screen: 'loading', history: [], tab: 'arms', config: null, query: '',
   albumQuery: '', albumTop: 0, campTab: 'gear', mentor: save.hero,
-  run: null, demo: false, pilot: null, report: null, hud: null, view: null
+  street: 0, walker: null, run: null, demo: false, pilot: null, report: null, hud: null, view: null
 }
-const input = new Input(() => game.screen === 'play', takeover)
+const input = new Input(() => ['play', 'bazaar'].includes(game.screen), takeover)
 let bannerTimer, stamp = 0, accumulator = 0, hudTick = 0
 
 function notice(text) {
@@ -70,11 +72,18 @@ function show(screen, remember = true) {
       $('overlay').replaceChildren()
       menus.home(save)
       break
+    case 'crew': dialog(menus.crew(save, config), 'book workshop'); break
     case 'roster': dialog(menus.roster(save, config.hero, game.query), 'roster'); break
     case 'offer': dialog(menus.purchase(save, config.hero), 'compact'); break
+    case 'manual': dialog(heading(trail.guide) + `<div class="sheet">${menus.manual(save, recipient(g))}</div>`, 'book'); break
     case 'maps': dialog(menus.mapPicker(save, config), 'map-picker'); break
     case 'camp': dialog(lodge.workshop(save, game.campTab, game.mentor), 'book workshop'); break
     case 'prepare': dialog(lodge.settings(save, config), 'book workshop'); break
+    case 'ascend': dialog(menus.confirmAction(trek.confirm, 'restartRoute'), 'compact'); break
+    case 'bazaar':
+      game.walker = { x: 50, y: 94, tx: 50, ty: 94, shop: '' }
+      dialog(lodge.bazaar(save.story, game.street), 'book fair')
+      break
     case 'adventure': dialog(lodge.adventure(save.story), 'book workshop'); break
     case 'shop': dialog(menus.shop(save)); break
     case 'refund': dialog(menus.confirmAction(ui.refundBody({ n: invested(save) }), 'reset'), 'compact'); break
@@ -153,7 +162,7 @@ function start(demo = false) {
   const profile = demo ? freshSave() : save
   if (!demo) {
     const { hero, stage, flags } = game.config
-    if (save.active || !unlocked(save, hero) || !openMap(save, stage) || flags.some(id => !openMode(save, id))) return
+    if (save.active || !unlocked(save, hero) || !openMap(save, stage) || flags.some(id => !openMode(save, id, stage))) return
     Object.assign(save, { hero, stage, flags: flags.slice(), mode: modeFor(flags) })
     persist(save)
   }
@@ -162,7 +171,7 @@ function start(demo = false) {
 
 function beginStory(id) {
   if (save.story.active || !chapterOpen(save.story, id)) return
-  return enter(new Run(pack(save.story, id, freshSave())), false, false)
+  return enter(new Run(pack(save.story, id, freshSave(), save)), false, false)
 }
 
 async function enter(g, demo, resuming) {
@@ -179,7 +188,7 @@ async function enter(g, demo, resuming) {
   game.pilot = demo ? new Pilot() : null
   game.report = null
   game.run = g
-  game.hud = new Hud(g, demo)
+  game.hud = new Hud(g, demo, save.settings)
   game.view = new View($('arena'), save.settings)
   if (demo) {
     // Open on a live fight rather than an inert title screen. No saved
@@ -193,8 +202,9 @@ async function enter(g, demo, resuming) {
   }
   show('play', false)
   stamp = performance.now()
-  if (resuming) return show(g.menu ? 'reward' : 'pause')
+  if (resuming || g.menu) return show(g.menu ? 'reward' : 'pause')
   audio.play('cat')
+  if (!demo) audio.announce('start')
 }
 
 function official() {
@@ -214,6 +224,7 @@ function takeover() {
 
 function choose(index, action = 'take') {
   game.run.choose(index, action)
+  if (game.run.outcome) return finish()
   game.hud.update(game.run)
   show(game.run.menu ? 'reward' : 'play', false)
 }
@@ -221,6 +232,11 @@ function choose(index, action = 'take') {
 function finish() {
   const g = game.run
   if (!game.demo) game.report = settle(g, save)
+  if (g.crossing && !game.demo && !g.story) {
+    game.config = { hero: g.hero, stage: 24, flags: [] }
+    notice(trail.cross)
+    return start()
+  }
   audio.phase = 'home'
   audio.play(g.outcome === 'won' || g.outcome === 'survived' ? 'won' : 'lost')
   show('result', false)
@@ -258,6 +274,10 @@ function searchCats(e) {
 document.addEventListener('input', searchCats)
 document.addEventListener('compositionend', searchCats)
 document.addEventListener('change', e => {
+  if (e.target.id === 'musicStage') {
+    save.settings.musicStage = Number(e.target.value)
+    persist(save)
+  }
   if (e.target.id === 'mentor' && unlocked(save, e.target.value)) {
     game.mentor = e.target.value
     show('camp', false)
@@ -278,6 +298,25 @@ function press(act, id, i) {
   switch (act) {
     case 'start': case 'official': return official()
     case 'back': return back()
+    case 'quick': {
+      if (save.active || !save.relics.includes('shuffle')) return
+      const stages = routesFor(save).filter(i => openMap(save, i))
+      const missing = stages.filter(i => !save.stages[i].wins || maps[i].relics.some(key => !save.relics.includes(key)))
+      const cats = save.ownedCats.filter(id => !save.winners.includes(id))
+      const pick = (a, b) => { const list = a.length ? a : b; return list[Math.floor(Math.random() * list.length)] }
+      const stage = pick(missing, stages)
+      game.config = { stage, hero: pick(cats, save.ownedCats), flags: save.flags.filter(id => openMode(save, id, stage)) }
+      return start()
+    }
+    case 'crew': return show('crew')
+    case 'mate': {
+      if (!unlocked(save, id) || id === config.hero || !save.relics.includes('flock')) return
+      const team = squadFor(save, config.hero)
+      if (team.includes(id)) save.party = team.filter(key => key !== id)
+      else if (team.length < 3) save.party = [...team, id]
+      return refresh()
+    }
+    case 'solo': save.party = []; persist(save); return back()
     case 'home': return home()
     case 'camp': case 'mentor': case 'deck':
       game.campTab = act === 'mentor' ? 'training' : act === 'deck' ? 'oaths' : 'gear'
@@ -296,6 +335,15 @@ function press(act, id, i) {
     case 'train':
       if (train(save, game.mentor, id)) refresh()
       return
+    case 'refine': {
+      const id = refine(save, game.mentor)
+      if (!id) return
+      refresh()
+      return notice(trail.pearl[id])
+    }
+    case 'removePearls':
+      removePearls(save, game.mentor)
+      return refresh()
     case 'untrain':
       resetTraining(save, game.mentor)
       return refresh()
@@ -311,8 +359,18 @@ function press(act, id, i) {
       const key = password(save, $('phrase').value)
       if (!key) return notice(camp.invalid)
       refresh()
-      return notice(camp.secret({ name: heroes[secrets[key].hero][0] }))
+      return notice(secrets[key] ? camp.secret({ name: heroes[secrets[key].hero][0] }) : trail.spell[key])
     }
+    case 'manual': return show('manual')
+    case 'preference': {
+      const relic = modeOptions[id]
+      if (!save.relics.includes(relic) || id === 'randomCard' && !save.options.cards) return notice(id === 'randomCard' && !save.options.cards ? trail.disabled : menus.modeUnlock(relic))
+      save.options[id] = !save.options[id]
+      return refresh()
+    }
+    case 'shuffle':
+      g.shuffle = !g.shuffle
+      return show('pause', false)
     case 'prepare': return show('prepare')
     case 'option': {
       const slots = Number(id)
@@ -325,6 +383,37 @@ function press(act, id, i) {
     case 'adventure':
       if (g) home()
       return show('adventure')
+    case 'route':
+      if (routes[i]) save.story.line = i
+      persist(save)
+      return show('adventure', false)
+    case 'ascend': return show('ascend')
+    case 'restartRoute':
+      if (ascend(save.story)) persist(save)
+      return back()
+    case 'allocate':
+      if (allocate(save.story, id)) refresh()
+      return
+    case 'bazaar': game.street = 0; return show('bazaar')
+    case 'street': game.street = i; return show('bazaar', false)
+    case 'stand': {
+      const stall = document.querySelector(`.stand[data-id="${id}"]`)
+      game.walker.destination = id
+      updateShop('')
+      game.walker.tx = Number(stall.dataset.x) + 13
+      game.walker.ty = Number(stall.dataset.y) + 7
+      return
+    }
+    case 'order':
+      if (id === game.walker.shop && patronize(save.story, id)) {
+        audio.play('coin')
+        persist(save)
+        const stand = document.querySelector(`.stand[data-id="${id}"]`)
+        stand.classList.add('sold')
+        updateShop(id)
+        notice(trek.purchased)
+      }
+      return
     case 'resumeStory': return resumeRun(true)
     case 'chapter': return beginStory(id)
     case 'kit':
@@ -345,7 +434,8 @@ function press(act, id, i) {
       return show('roster')
     case 'tab': game.tab = id; return show('journal')
     case 'mute': {
-      const silent = save.settings.sounds || save.settings.music
+      const silent = save.settings.sounds || save.settings.music || save.settings.voice
+      if (silent) save.settings.voice = false
       save.settings.music = save.settings.sounds = !silent
       audio.apply()
       persist(save)
@@ -405,16 +495,28 @@ function press(act, id, i) {
     case 'maps': if (unlocked(save, config.hero)) show('maps'); return
     case 'switch': return back()
     case 'stage':
+      if (!routesFor(save).includes(i)) return
       config.stage = i
+      config.flags = config.flags.filter(id => openMode(save, id, i))
       return show('maps')
     case 'mode':
-      if (!openMode(save, id)) return notice(ui.lockedMode)
+      if (id !== 'night' && !config.flags.includes(id) && !openMode(save, id, config.stage)) return notice(menus.modeHint(config.stage, id))
       if (id === 'night') config.flags = []
       else if (config.flags.includes(id)) config.flags = config.flags.filter(key => key !== id)
       else if (modifiers.includes(id)) config.flags.push(id)
       return refresh()
     case 'begin': return start()
     case 'takeover': return takeover()
+    case 'pace':
+      if (!g.relics.includes('windup')) {
+        const mouse = g.sites.find(s => s.id === 'windup')
+        if (mouse) g.pin = mouse
+        return notice(ui.windupHint)
+      }
+      g.pace = g.pace === 2 ? 1 : g.pace + .5
+      game.hud.update(g)
+      if (game.screen === 'pause') show('pause', false)
+      return
     case 'pause': return show('pause')
     case 'suspend':
       checkpoint()
@@ -422,35 +524,51 @@ function press(act, id, i) {
       home()
       return notice(g.story ? trek.storyReturn : trip.saved)
     case 'resume': return show('play', false)
-    case 'atlas': if (!g.dawn) show('atlas'); return
+    case 'atlas':
+      if (!g.relics.includes('chart') && !g.story) {
+        const chart = g.sites.find(site => site.id === 'chart')
+        if (chart) g.pin = chart
+        return notice(trail.chartGate)
+      }
+      if (!g.dawn) show('atlas')
+      return
     case 'pin':
       g.pin = panels.locations(g)[i]
       return show('play', false)
-    case 'stopAuto': g.autoLimit = false; return show('pause')
+    case 'cash':
+      recipient(g).autoCash = 'fish'
+      return choose(g.menu.cards.findIndex(item => item.kind === 'fish'))
+    case 'stopCash':
+      for (const cat of [g, ...g.members]) cat.autoCash = ''
+      return show('pause', false)
+    case 'stopAuto': for (const cat of [g, ...g.members]) cat.autoLimit = false; return show('pause')
     case 'auto':
-      g.autoLimit = true
+      recipient(g).autoLimit = true
       return choose(g.menu.cards.findIndex(item => item.kind === 'limit'))
     case 'roll': case 'skip': case 'ban': return choose(i, act)
     case 'choose': return choose(i)
+    case 'decline': return choose(0, 'decline')
+    case 'randomSign': return choose(Math.floor(g.rng() * g.menu.cards.length))
     case 'accept': return choose(0)
     case 'trade':
       if (!trade(g, id)) return notice(ui.poor)
       show('reward', false)
       audio.play('coin')
-      return notice(trip.bought)
+      return notice(id === 'pearl' ? trail.pearl[g.lastPearl] : trip.bought)
     case 'leave':
       g.outcome = 'leave'
       return finish()
-    case 'retry': return game.demo ? official() : g.story ? beginStory(g.story) : start()
+    case 'retry': return game.demo || !g.story && !openMap(save, g.stage) ? official() : g.story ? beginStory(g.story) : start()
     case 'recruits': {
       const first = game.report.recruits[0]
       official()
       return selectCat('', first)
     }
-    case 'nextStage':
+    case 'nextStage': {
+      const stage = game.report.nextMap
       official()
-      game.config.stage = g.stage + 1
-      return show('maps')
+      return press('stage', '', stage)
+    }
   }
 }
 
@@ -467,6 +585,10 @@ window.addEventListener('keydown', e => {
   audio.unlock()
   const { screen, config, run: g } = game
   const code = e.code
+  if (code === 'Tab' && screen === 'play') {
+    e.preventDefault()
+    return press('pace')
+  }
   if (e.target.id === 'phrase' && code === 'Enter') {
     e.preventDefault()
     return press('password')
@@ -504,7 +626,7 @@ window.addEventListener('keydown', e => {
         const list = menus.matchingCats(save, game.query)
         if (list.length) press('hero', keySelect(list, config.hero, change))
       }
-      else press('stage', '', keySelect(maps.map((_, i) => i), config.stage, change))
+      else press('stage', '', keySelect(menus.stageOrder(save), config.stage, change))
     }
   }
   if (code === 'Enter' && !e.target.closest('button,a')) {
@@ -537,16 +659,51 @@ window.addEventListener('resize', () => {
   }
 })
 
+function updateShop(id) {
+  game.walker.shop = id
+  $('wares').innerHTML = lodge.sale(save.story, id)
+  fill($('wares'))
+}
+
+function visit(dt) {
+  const m = game.walker, board = $('plaza')
+  const v = input.read()
+  const ratio = board.clientWidth / board.clientHeight
+  const speed = 52 * dt
+  const dx = m.tx - m.x, dy = (m.ty - m.y) / ratio
+  if (v.x || v.y) {
+    m.destination = ''
+    m.tx = m.x = Math.max(6, Math.min(94, m.x + speed * v.x))
+    m.ty = m.y = Math.max(28, Math.min(94, m.y + speed * v.y * ratio))
+  } else {
+    const fraction = Math.min(1, speed / (Math.hypot(dx, dy) || 1))
+    m.x += dx * fraction
+    m.y += dy * fraction * ratio
+  }
+  const walker = board.querySelector('.walker')
+  walker.style.left = m.x + '%'
+  walker.style.top = m.y + '%'
+  let id = ''
+  for (const element of board.querySelectorAll('.stand')) {
+    const close = m.destination ? m.destination === element.dataset.id && Math.hypot(m.x - m.tx, m.y - m.ty) < 3 :
+      Math.hypot(element.dataset.x - m.x, Number(element.dataset.y) + 7 - m.y) < 14
+    element.classList.toggle('here', close)
+    if (close) id = element.dataset.id
+  }
+  if (id !== m.shop) updateShop(id)
+}
+
 function frame(now) {
   requestAnimationFrame(frame)
   const dt = Math.min(.2, Math.max(0, (now - stamp) / 1000))
   stamp = now
   const { run: g, view, hud, pilot } = game
   audio.update()
+  if (game.screen === 'bazaar' && !document.hidden) return visit(dt)
   if (game.screen !== 'play' || document.hidden) return
   audio.phase = g.boss ? 'boss' : 'battle'
-  audio.stage = g.region
-  accumulator += dt
+  audio.stage = save.settings.musicStage < 0 ? g.region : save.settings.musicStage
+  accumulator += dt * g.pace
   while (accumulator >= STEP && !g.outcome && !g.menu) {
     g.step(pilot ? pilot.move(g) : input.read())
     accumulator -= STEP

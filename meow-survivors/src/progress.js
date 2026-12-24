@@ -1,9 +1,11 @@
-import { catIds, maps, talents, price, modes, modifiers, clamp, regular } from './data.js'
-import { starter, offers, canRecruit, availableCats, openMap, unlocked } from './recruitment.js'
+import { catIds, maps, talents, price, modeFor, modes, modifiers, clamp, regular } from './data.js'
+import { starter, offers, legacyInvitations, canRecruit, availableCats, openMap, unlocked } from './recruitment.js'
 import { gear, oaths, known, maxSlots, hasOath, outfitOpen } from './collection.js'
 import { newStory, logStory } from './voyage.js'
 
-export { openMap, unlocked }
+import { openMode, routesFor, nextMain, modeRelic } from './routes.js'
+
+export { openMap, unlocked, openMode }
 
 const KEY = 'meow-survivors.v1'
 const upgradeIds = Object.keys(talents)
@@ -33,23 +35,32 @@ export const goals = {
   trials:  { stat: 'challenge',need: 2,    fish: 540, icon: 'seal' },
   hero:    { stat: 'heroes',   need: 9,    fish: 900, icon: 'trophy' },
   mastery: { stat: 'evolved',  need: 12,   fish: 950, icon: 'evo-crane' },
-  legend:  { stat: 'kills',    need: 20000,fish: 1200,icon: 'evo-paw' }
+  legend:  { stat: 'kills',    need: 20000,fish: 1200,icon: 'evo-paw' },
+  skyline: { stat: 'cleared',  need: 5,    fish: 900, icon: 'zenith' },
+  feasts:  { stat: 'bonus',    need: 8,    fish: 900, icon: 'creel' },
+  ordeals: { stat: 'challenge',need: 9,    fish: 1400,icon: 'omen' },
+  studio:  { stat: 'evolved',  need: 37,   fish: 3200,icon: 'evo-scroll' },
+  stage:   { stat: 'finale',   need: 1,    fish: 1800,icon: 'foe20' },
+  mail:    { stat: 'adventures',need: 3,   fish: 1300,icon: 'mail' },
+  rating:  { stat: 'ranked',   need: 5,    fish: 500, icon: 'trial' },
+  ambush:  { stat: 'encounters',need: 5,   fish: 650, icon: 'shade-paw' }
 }
 export const goalIds = Object.keys(goals)
 export const complete = (save, id) => save.records[goals[id].stat] >= goals[id].need
 export const unclaimed = save => goalIds.filter(id => complete(save, id) && !save.claimed.includes(id))
-export const openMode = (save, mode) => mode === 'night' || save.records.cleared > 0
-const stageRecord = () => ({ wins: 0, best: 0, kills: 0 })
+const stageRecord = () => ({ wins: 0, best: 0, kills: 0, level: 0, crown: false })
 
 export function freshSave() {
   return {
+    schema: 4, crossing: false, party: [], pearlsByCat: {}, reserve: 0, discoveries: [], introduced: [],
+    options: { cards: true, randomCard: false, shuffle: false, breakthrough: true },
     bank: 0, upgrades: emptyUpgrades(), hero: starter, ownedCats: [starter], stage: 0, mode: modes[0],
     flags: [], limitSlots: 0, oath: '', excluded: { gear: [], supplies: [] }, training: {}, outfits: {},
     pearls: 0, secrets: [], story: newStory(), recipes: [],
-    settings: { music: true, sounds: true, numbers: true, shake: true, light: false },
+    settings: { music: true, sounds: true, numbers: true, shake: true, light: false, background: true, tips: true, voice: false, turn: true, musicStage: -1 },
     records: { runs: 0, kills: 0, best: 0, level: 0, earned: 0, rescues: 0, friends: 0, evolved: 0,
       wins: 0, cleared: 0, heroes: 0, rounds: 0, storm: 0, bonus: 0, relics: 0, seals: 0, reapers: 0,
-      challenge: 0, bosses: 0, lamps: 0, rooms: 0, gifts: 0, unions: 0 },
+      challenge: 0, finale: 0, adventures: 0, encounters: 0, ranked: 0, bosses: 0, lamps: 0, rooms: 0, gifts: 0, unions: 0 },
     stages: maps.map(stageRecord),
     claimed: [], evolutions: [], winners: [], bestiary: [], relics: [], active: null
   }
@@ -62,18 +73,36 @@ export function readSave() {
     const old = JSON.parse(data)
     const base = freshSave()
     const save = { ...base, ...old, records: { ...base.records, ...old.records } }
-    if (Array.isArray(save.stages) && save.stages.length === 6) save.stages.push(stageRecord(), stageRecord())
+    if (Array.isArray(save.stages) && [6, 8].includes(save.stages.length)) {
+      while (save.stages.length < maps.length) save.stages.push(stageRecord())
+    }
     if (!old.records || !old.upgrades || !old.settings || !Array.isArray(old.stages) || !catIds.includes(save.hero) ||
         !maps[save.stage] || !modes.includes(save.mode) || !Number.isSafeInteger(save.bank) ||
         ![save.stages, save.claimed, save.evolutions, save.winners, save.bestiary, save.relics].every(Array.isArray) ||
         !maps.every((_, i) => save.stages[i] && Number.isInteger(save.stages[i].wins))) {
       throw new Error('Invalid Meow Survivors save')
     }
+    save.story = { ...base.story, ...old.story }
+    save.settings = { ...base.settings, ...old.settings }
+    if (!old.schema) {
+      save.stages = save.stages.map(s => ({ ...stageRecord(), ...s, crown: Boolean(s.wins) }))
+      save.introduced = legacyInvitations(save)
+      const legacy = ['chart', 'guide', 'till', 'deck', 'wrack', 'cipher']
+      legacy.push('almanac', 'lanternKey')
+      if (old.records.cleared) {
+        legacy.push(...Object.values(modeRelic))
+        for (const s of save.stages.slice(0, 8)) s.crown = true
+      }
+      save.relics = [...new Set([...save.relics, ...legacy])]
+      save.records.relics = save.relics.length
+    }
+    if (!routesFor(save).includes(save.stage)) save.stage = 0
     if (!old.flags && old.mode !== 'night') save.flags = [old.mode]
     if (!Object.hasOwn(old.records, 'bosses')) {
       save.records.bosses = save.bestiary.filter(type => type >= 12 && type <= 16).length
     }
     save.flags = modifiers.filter(id => save.flags.includes(id) && openMode(save, id))
+    save.mode = modeFor(save.flags)
     if (!hasOath(save, save.oath)) save.oath = ''
     if (!Number.isInteger(save.limitSlots) || save.limitSlots < 0 || save.limitSlots > maxSlots(save.relics)) save.limitSlots = 0
     for (const [hero, id] of Object.entries(save.outfits)) if (!outfitOpen(save, id)) delete save.outfits[hero]
@@ -154,6 +183,11 @@ export function collect(save) {
 export function settle(g, save) {
   if (g.story) {
     const report = logStory(g, save.story)
+    if (report.gift) {
+      save.records.adventures++
+      save.bank += 900
+      save.pearls += 6
+    }
     persist(save)
     return report
   }
@@ -165,7 +199,8 @@ export function settle(g, save) {
   const r = save.records
   const win = g.outcome === 'won' || g.dawn || g.round > 0
   const first = win && !stage.wins
-  const bonusMaps = [4, 5, 6, 7].filter(i => !openMap(save, i))
+  const lockedBefore = maps.map((_, i) => i).filter(i => !openMap(save, i))
+  const stormLocked = !openMode(save, 'storm', g.stage)
   const prize = g.bonus === 'vault' ? g.chests * 15 : 0
   const base = g.fish + Math.floor(g.kills / 22) + 18 * g.allies.length + 140 * Number(win) + 500 * g.reapers + prize
   const reward = Math.floor(base * (1 + .13 * g.difficulty) * (g.hard ? 1.55 : 1) * (g.flags.includes('mirror') ? 1.25 : 1)
@@ -184,20 +219,38 @@ export function settle(g, save) {
   r.bosses += g.bossKills
   r.rooms += g.rooms
   r.lamps += g.lamps
-  r.unions += g.unions.length
-  r.gifts += g.gifts.length
-  const pearls = Number(g.bossKills > 0) + g.rooms + Number(g.seals === 3) + 2 * Number(win) + 4 * g.reapers + g.round
+  r.ranked += g.ranked
+  r.encounters += g.encounters
+  save.reserve = Math.min(g.rolls, save.upgrades.keep)
+  for (const member of [g, ...g.members]) {
+    r.unions += member.unions.length
+    r.gifts += member.gifts.length
+  }
+  const pearls = Number(g.bossKills > 0) + g.rooms + Number(g.seals === 3) + 2 * Number(win) + (g.dawn && g.outcome === 'won' ? 6 : 0) + g.round
   save.pearls += pearls
-  for (const id of [...g.unions, ...g.gifts]) if (!save.recipes.includes(id)) save.recipes.push(id)
+  if (Object.keys(g.earnedDice).length) {
+    if (!save.pearlsByCat[g.hero]) save.pearlsByCat[g.hero] = {}
+    for (const [key, n] of Object.entries(g.earnedDice)) {
+      const ranks = save.pearlsByCat[g.hero]
+      ranks[key] = (ranks[key] || 0) + n
+    }
+  }
+  for (const cat of [g, ...g.members]) {
+    for (const id of [...cat.unions, ...cat.gifts]) if (!save.recipes.includes(id)) save.recipes.push(id)
+    for (const w of cat.arms) if (w.evolved && !save.evolutions.includes(w.id)) save.evolutions.push(w.id)
+    if (cat.arms.some(w => w.scroll) && !save.evolutions.includes('scroll')) save.evolutions.push('scroll')
+    for (const id of cat.retired) if (!save.evolutions.includes(id)) save.evolutions.push(id)
+  }
   for (const id of g.secrets) if (!save.secrets.includes(id)) save.secrets.push(id)
-  save.relics = g.relics.slice()
+  save.relics = [...new Set([...save.relics, ...g.relics])]
+  if (g.crossing) save.crossing = true
+  if (g.crown) stage.crown = true
+  stage.level = Math.max(stage.level, g.level)
   r.relics = save.relics.length
   stage.best = Math.max(time, stage.best)
   stage.kills = Math.max(g.kills, stage.kills)
   save.bank += reward
   for (const type of g.seen) if (!save.bestiary.includes(type)) save.bestiary.push(type)
-  for (const w of g.arms) if (w.evolved && !save.evolutions.includes(w.id)) save.evolutions.push(w.id)
-  for (const id of g.retired) if (!save.evolutions.includes(id)) save.evolutions.push(id)
   r.evolved = save.evolutions.length
   if (win) {
     stage.wins++
@@ -205,14 +258,18 @@ export function settle(g, save) {
     if (g.hard) r.storm++
     if (first && g.bonus) r.bonus++
     else if (first && g.challenge) r.challenge++
-    else if (first) r.cleared++
-    if (!save.winners.includes(g.hero)) save.winners.push(g.hero)
+    else if (first && regular(g.stage)) r.cleared++
+    if (first && g.stage === 22) r.finale++
+    for (const cat of [g, ...g.members]) if (!save.winners.includes(cat.hero)) save.winners.push(cat.hero)
     r.heroes = save.winners.length
   }
+  const opened = lockedBefore.filter(i => openMap(save, i))
+  const next = regular(g.stage) && nextMain(g.stage)
+  if (!routesFor(save).includes(save.stage)) { save.stage = 0; save.flags = []; save.mode = 'night' }
   persist(save)
-  return { reward, win, pearls, nextMap: first && g.stage < 3, bonusMaps: bonusMaps.filter(i => openMap(save, i)),
+  return { reward, win, pearls, nextMap: opened.includes(next) && next, bonusMaps: opened.filter(i => i !== next),
     gear: known(save, gear).filter(id => !oldGear.includes(id)),
     oaths: known(save, oaths).filter(id => !oldOaths.includes(id)),
     recruits: availableCats(save).filter(id => !previousCats.has(id)),
-    modes: first && regular(g.stage) && r.cleared === 1, goals: newGoal.filter(id => complete(save, id)) }
+    modes: stormLocked && openMode(save, 'storm', g.stage), goals: newGoal.filter(id => complete(save, id)) }
 }

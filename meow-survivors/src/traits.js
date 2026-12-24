@@ -21,8 +21,10 @@ export function updateTraits(g, moving) {
   let regen = g.s.regen
   if (trait.nap && resting(g)) regen += trait.nap
   if (trait.snuggle || trait.cuddle) {
-    g.neighbors = 0
-    for (const ally of g.allies) if (beside(g, ally)) g.neighbors++
+    const leader = g.member ? g.leader : g
+    g.neighbors = Number(g !== leader && beside(g, leader.p))
+    for (const m of leader.members) if (m !== g && !m.outcome && beside(g, m.p)) g.neighbors++
+    for (const ally of leader.allies) if (beside(g, ally)) g.neighbors++
     if (g.neighbors && trait.snuggle) regen += trait.snuggle
   }
   p.hp = Math.min(g.s.hp, p.hp + STEP * regen)

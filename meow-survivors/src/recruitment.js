@@ -1,4 +1,4 @@
-import { maps } from './data.js'
+import { openMap } from './routes.js'
 import { secrets } from './collection.js'
 
 export const starter = 'tabby'
@@ -72,13 +72,7 @@ for (const [stage, groups] of batches.entries()) {
   }
 }
 
-export function openMap(save, index) {
-  if (maps[index].challenge === 'relay') return save.records.cleared >= 1
-  if (maps[index].challenge === 'watch') return save.records.seals >= 3
-  if (maps[index].bonus === 'market') return save.records.kills >= 500
-  if (maps[index].bonus === 'vault') return save.records.evolved >= 2
-  return !index || save.stages[index - 1].wins > 0
-}
+export { openMap } from './routes.js'
 
 export const unlocked = (save, id) => save.ownedCats.includes(id)
 
@@ -87,16 +81,30 @@ function reached(save, stage, at) {
   return at === 'clear' ? record.wins > 0 : record.best >= at * 60
 }
 
+export const invitations = Object.fromEntries(Object.entries(secrets).map(([key, card]) => [card.hero, key]))
+export const partners = { genetta: 'lihua', jungleCurl: 'coon', dwelf: 'sphynx', templecat: 'siamese' }
+
+export function legacyInvitations(save) {
+  return Object.keys({ ...invitations, ...partners }).filter(id => {
+    const { stage, at } = offers.get(id)
+    return openMap(save, stage) && reached(save, stage, at)
+  })
+}
+
 export function canRecruit(save, id) {
   const offer = offers.get(id)
-  return Boolean(offer && !unlocked(save, id) && openMap(save, offer.stage)
-    && (reached(save, offer.stage, offer.at) || save.secrets.some(key => secrets[key].hero === id)))
+  if (!offer || unlocked(save, id) || !openMap(save, offer.stage)) return false
+  if (save.introduced.includes(id)) return true
+  if (invitations[id]) return save.secrets.includes(invitations[id])
+  if (partners[id]) return save.winners.includes(partners[id])
+  return reached(save, offer.stage, offer.at)
 }
 
 export function mapProgress(save, stage) {
   const groups = batches[stage]
   const available = id => unlocked(save, id) || canRecruit(save, id)
-  const next = groups.find(group => group.ids.some(id => !available(id)))
+  const milestones = groups.map(group => ({ ...group, ids: group.ids.filter(id => !invitations[id] && !partners[id]) }))
+  const next = milestones.find(group => group.ids.some(id => !available(id)))
   const total = groups.reduce((sum, group) => sum + group.ids.length, 0)
   const count = groups.reduce((sum, group) => sum + group.ids.filter(available).length, 0)
   return { next, count, total }

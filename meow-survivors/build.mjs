@@ -2,7 +2,9 @@ import { build } from 'esbuild'
 import sharp from 'sharp'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { page, escapeHTML } from './src/copy.js'
-import { charmIds, weaponIds, evolvedIcon, relicIds } from './src/data.js'
+import { charmIds, weaponIds, evolvedIcon } from './src/data.js'
+import { baseArts, workshopIds, signatureIds } from './src/arsenal.js'
+import { originalRelics } from './src/routes.js'
 import { originalCats, catSheets, catIds } from './src/cats.js'
 import { starter, batches } from './src/recruitment.js'
 
@@ -64,8 +66,7 @@ function seams(length, coverage) {
   return [...edges, length]
 }
 
-async function packCats(group, i) {
-  const name = 'cats-' + String(i + 1).padStart(2, '0')
+async function cutSheet(name, receive) {
   const master = sheet(name)
   const { data, info: { width, height } } = await master.clone().extractChannel('alpha').raw().toBuffer({ resolveWithObject: true })
   const rows = seams(height, y => {
@@ -73,7 +74,7 @@ async function packCats(group, i) {
     for (let x = 0; x < width; x++) if (data[y * width + x] > 96) ink++
     return ink
   })
-  for (const [row, id] of Object.keys(group).entries()) {
+  for (let row = 0; row < 4; row++) {
     const top = rows[row], bottom = rows[row + 1]
     const columns = seams(width, x => {
       let ink = 0
@@ -84,12 +85,47 @@ async function packCats(group, i) {
     await Promise.all([0, 1, 2, 3].map(pose => {
       const left = columns[pose]
       const image = master.clone().extract({ left, top, width: columns[pose + 1] - left, height: bottom - top })
-      return pack(pose === 3 ? id : id + pose, image, pose === 3 ? 282 : 144, 92)
+      return receive(image, row, pose)
     }))
   }
 }
 
+async function packCats(group, i) {
+  return cutSheet('cats-' + String(i + 1).padStart(2, '0'), (image, row, pose) => {
+    const id = Object.keys(group)[row]
+    return pack(pose === 3 ? id : id + pose, image, pose === 3 ? 282 : 144, 92)
+  })
+}
+
+async function coastalArt() {
+  const sheets = {
+    ...baseArts,
+    'route-props': numbered('garden', 16),
+    'sky-masters': workshopIds.slice(0, 16).map(evolvedIcon),
+    'sea-masters': [...[...workshopIds.slice(16, 19), 'scroll', ...signatureIds].map(evolvedIcon),
+      ...['paw', 'yarn', 'bell', 'feather', 'fish', 'bolt', 'crane'].map(id => 'shade-' + id)]
+  }
+  for (const [name, keys] of Object.entries(sheets)) {
+    await cutSheet(name, (image, row, col) => pack(keys[row * 4 + col], image, 144, 93))
+  }
+  for (const [set, prefix] of ['night', 'dawn'].entries()) {
+    for (const [file, key] of [['routes', 'stage'], ['tiles', 'tile']]) {
+      const master = sheet(prefix + '-' + file)
+      const { width, height } = await master.metadata()
+      for (let n = 0; n < 9; n++) {
+        const left = Math.round(n % 3 * width / 3) + 4, top = Math.round(Math.floor(n / 3) * height / 3) + 4
+        await pack(key + (8 + set * 9 + n), master.clone().extract({ left, top,
+          width: Math.floor(width / 3) - 8, height: Math.floor(height / 3) - 8 }), 428, 90)
+      }
+    }
+  }
+}
+
 async function artwork() {
+  await coastalArt()
+  await sprites('midnight-show', ['foe18', 'foe19', 'foe20', 'lionDawn'], 310,
+    [0, 597, 1254], [[0, 623, 1254], [0, 613, 1254]])
+  await pack('bazaar', sheet('post-bazaar'), 1254, 89)
   await pack('cover', sheet('cover'), 1672, 92)
   for (let i = 0; i < 4; i++) {
     const x = i % 2, y = Math.floor(i / 2)
@@ -138,12 +174,12 @@ async function artwork() {
     148, [0, 313, 622, 939, 1254], [[0, 313, 627, 939, 1254], split, split, [0, 313, 606, 940, 1254]])
   await sprites('guardians', ['foe16', 'rage', 'merchant', 'foe17'], 310, [0, 651, 1254],
     [[0, 608, 1254], [0, 610, 1254]])
-  await sprites('relics', [...relicIds, 'tower', 'lit', 'seal', 'broken', 'atlas', 'stall', 'cards', 'openChest'],
+  await sprites('relics', [...originalRelics, 'tower', 'lit', 'seal', 'broken', 'atlas', 'stall', 'cards', 'openChest'],
     160, [0, 313, 623, 938, 1254], [[0, 313, 623, 938, 1254], [0, 326, 623, 946, 1254]])
-  await sprites('weapons', [...weaponIds, 'coin', 'chest', 'can', 'xp'], 142, [0, 317, 624, 933, 1254])
-  await sprites('charms', [...charmIds, 'gift', 'trophy', 'home', 'journal'], 144, [0, 318, 613, 911, 1254],
+  await sprites('weapons', [...weaponIds.slice(0, 12), 'coin', 'chest', 'can', 'xp'], 142, [0, 317, 624, 933, 1254])
+  await sprites('charms', [...charmIds.slice(0, 12), 'gift', 'trophy', 'home', 'journal'], 144, [0, 318, 613, 911, 1254],
     [[0, 323, 598, 930, 1254], [0, 302, 626, 919, 1254], [0, 290, 650, 936, 1254], [0, 305, 600, 954, 1254]])
-  await sprites('evolved', [...weaponIds.map(evolvedIcon), 'box', 'potion', 'purse', 'candy'], 144,
+  await sprites('evolved', [...weaponIds.slice(0, 12).map(evolvedIcon), 'box', 'potion', 'purse', 'candy'], 144,
     [0, 311, 625, 923, 1254], [split, split, split, [0, 327, 612, 940, 1254]])
   // Parallel WebP encodes finish in different orders. Give esbuild the
   // same atlas order for a reproducible single-file download.
@@ -152,6 +188,7 @@ async function artwork() {
 
 const read = async name => (await readFile('src/' + name, 'utf8')).replaceAll('\r\n', '\n')
 const js = await build({
+  loader: { '.flac': 'binary' },
   entryPoints: ['src/main.js'], bundle: true, write: false, minify: true,
   target: 'es2020', charset: 'utf8',
   plugins: [{
@@ -164,7 +201,7 @@ const js = await build({
     }
   }]
 })
-const css = await read('style.css') + '\n' + await read('battle.css') + '\n' + await read('camp.css')
+const css = await read('style.css') + '\n' + await read('battle.css') + '\n' + await read('camp.css') + '\n' + await read('tides.css')
 const html = (await read('game.html'))
   .replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (typeof page[key] !== 'string') throw new Error('Missing page.' + key)

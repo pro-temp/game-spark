@@ -4,7 +4,7 @@
 
 在[《外星插班生》](https://pro-temp.github.io/game-spark/recess-riot/)里，用方向键走位，按 A 和 S 连击、抓摔和投掷，追着飞碟钥匙跑过十二站。也可以直接开一局[篮球乱斗](https://pro-temp.github.io/game-spark/recess-riot/#hoops)或[足球乱斗](https://pro-temp.github.io/game-spark/recess-riot/#match)。
 
-[《喵喵幸存者》](https://pro-temp.github.io/game-spark/meow-survivors/)支持[实机演示与接管](https://pro-temp.github.io/game-spark/meow-survivors/#demo)。选一只猫，穿过鼠群救伙伴，找齐地图神器，撑到 30 分钟迎战子夜死神。另有两张奖励地图、两张挑战地图和四章猫邮冒险。
+[《喵喵幸存者》](https://pro-temp.github.io/game-spark/meow-survivors/)支持[实机演示与接管](https://pro-temp.github.io/game-spark/meow-survivors/#demo)。带着最多四只猫夜巡，找齐地图神器，守到 30 分钟迎战子夜死神。可探索 5 张常规地图、8 张奖励地图、9 张挑战地图、特殊与隐藏关，以及三条邮路的 17 章冒险。
 
 点上方链接即可在线玩，支持键鼠和触屏。无需登录，进度保存在当前浏览器。两人一起玩《喵堡齐射》时，打开海图选择「双人对决」，共用一台设备轮流操作。
 

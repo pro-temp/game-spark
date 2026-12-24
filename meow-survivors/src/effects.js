@@ -21,6 +21,28 @@ export function floating(c, value, x, y, color, size) {
   c.fillText(value, x, y)
 }
 
+// Damage labels pulse continuously. Scaling the glyphs avoids rasterizing
+// new fonts and outlines for every hit on every frame.
+let digits
+function damageLabel(c, amount, crit, x, y, size) {
+  if (!digits) {
+    digits = document.createElement('canvas')
+    digits.width = 500
+    digits.height = 120
+    const brush = digits.getContext('2d')
+    for (let d = 0; d < 10; d++) {
+      floating(brush, d, d * 50 + 25, 48, '#fffdf0', 48)
+      floating(brush, d, d * 50 + 25, 108, '#ffdb45', 48)
+    }
+  }
+  const value = String(amount), advance = size * .65, scale = size / 48
+  const left = x - (value.length - 1) * advance / 2 - 25 * scale
+  for (let i = 0; i < value.length; i++) {
+    c.drawImage(digits, Number(value[i]) * 50, crit ? 60 : 0, 50, 60,
+      left + i * advance, y - size, 50 * scale, 60 * scale)
+  }
+}
+
 export function warning(c, h, fraction) {
   const { x, y, radius: r, length, angle } = h
   c.save()
@@ -140,10 +162,11 @@ function effect(c, f) {
     case 'hit':
     case 'heal':
     case 'hurt': {
-      const size = f.crit || kind !== 'hit' ? 26 : 18
-      const tint = kind === 'heal' ? '#83ffbd' : kind === 'hurt' ? '#ff7479' : f.crit ? '#ffdb45' : '#fffdf0'
-      const value = kind === 'hit' ? f.amount : kind === 'heal' ? ui.plus({ n: f.amount }) : ui.minus({ n: f.amount })
-      floating(c, value, x + f.shift * eased, y - 23 - eased * 43, tint, size * (1 + .22 * Math.sin(t * TAU)))
+      const size = (f.crit || kind !== 'hit' ? 26 : 18) * (1 + .22 * Math.sin(t * TAU))
+      const dx = x + f.shift * eased, dy = y - 23 - eased * 43
+      if (kind === 'hit') damageLabel(c, f.amount, f.crit, dx, dy, size)
+      else if (kind === 'heal') floating(c, ui.plus({ n: f.amount }), dx, dy, '#83ffbd', size)
+      else floating(c, ui.minus({ n: f.amount }), dx, dy, '#ff7479', size)
       break
     }
     case 'impact':
@@ -166,10 +189,33 @@ function effect(c, f) {
         x + f.vx * eased, y + f.vy * eased + t * t * 31, color, 3 * alpha + .2)
       break
     case 'beam': {
-      const end = offset(f, f.angle, f.reach)
-      line(c, x, y, end.x, end.y, color + '31', r * 2 * alpha)
-      line(c, x, y, end.x, end.y, color + 'b5', r * .77 * alpha)
-      line(c, x, y, end.x, end.y, '#fffce3', r * .2 * alpha)
+      c.save()
+      c.translate(x, y)
+      c.rotate(f.angle)
+      c.globalCompositeOperation = 'screen'
+      const width = r * alpha
+      for (const [size, tint] of [[1.18, color + '38'], [.48, color + 'ca'], [.13, '#fffce3']]) {
+        const v = size * width
+        c.beginPath()
+        c.moveTo(-v, 0)
+        c.bezierCurveTo(0, -v, f.reach * .68, -v * .86, f.reach, 0)
+        c.bezierCurveTo(f.reach * .68, v * .86, 0, v, -v, 0)
+        c.fillStyle = tint
+        c.fill()
+      }
+      if (!f.soft) {
+        flash(c, 'glint', f.reach * eased, 0, r * 1.07, alpha, 0, 2.5)
+        for (const side of [-1, 1]) {
+          const tail = width * side
+          c.beginPath()
+          c.moveTo(0, 0)
+          c.quadraticCurveTo(f.reach * .44, tail * (1.3 + t), f.reach, 0)
+          c.strokeStyle = color + 'ca'
+          c.lineWidth = 1.8
+          c.stroke()
+        }
+      }
+      c.restore()
       for (let i = 0; i < (f.soft ? 1 : 4); i++) {
         const d = f.reach * ((t + i * .2) % 1)
         const pt = offset(f, f.angle, d)

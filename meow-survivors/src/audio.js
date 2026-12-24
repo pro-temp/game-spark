@@ -1,3 +1,9 @@
+import voice from '../assets/announcer.flac'
+
+// Contiguous 2.2 s voice cues, in master order. The text-only trial cue
+// has no recorded slot.
+const cues = ['start', 'boss', 'revive', 'relic', 'evolve', 'friend', 'duel', 'cardBoss', 'midnight', 'cycle', 'won']
+
 // Original clocked score. A plucked pentatonic melody, bass and percussion
 // share a pulse. Switch harmony and instrumentation on the next beat.
 const themes = [
@@ -24,6 +30,7 @@ export class Audio {
     this.ctx = null
     this.phase = 'home'
     this.stage = 0
+    this.speakingUntil = 0
   }
 
   unlock() {
@@ -37,6 +44,12 @@ export class Audio {
       this.sfx = c.createGain()
       this.music.connect(limiter)
       this.sfx.connect(limiter)
+      this.announcer = c.createGain()
+      this.announcer.connect(limiter)
+      this.recording = c.decodeAudioData(voice.slice().buffer).catch(error => {
+        console.warn(error)
+        return null
+      })
       this.air = c.createBuffer(1, Math.floor(c.sampleRate * .23), c.sampleRate)
       const sample = this.air.getChannelData(0)
       for (let i = 0; i < sample.length; i++) sample[i] = (Math.random() - .5) * 2
@@ -48,6 +61,7 @@ export class Audio {
   apply() {
     if (!this.ctx) return
     this.music.gain.setTargetAtTime(this.settings.music && !document.hidden ? .56 : 0, this.ctx.currentTime, .02)
+    this.announcer.gain.setTargetAtTime(this.settings.voice && !document.hidden ? 1.35 : 0, this.ctx.currentTime, .02)
     this.sfx.gain.setTargetAtTime(this.settings.sounds && !document.hidden ? .68 : 0, this.ctx.currentTime, .02)
   }
 
@@ -116,7 +130,21 @@ export class Audio {
     }
   }
 
+  async announce(kind) {
+    if (!this.settings.voice || !this.ctx || document.hidden) return
+    const index = cues.indexOf(kind)
+    if (index < 0) return
+    const recorded = await this.recording
+    if (!recorded || this.ctx.currentTime < this.speakingUntil || document.hidden || !this.settings.voice) return
+    const source = this.ctx.createBufferSource()
+    source.buffer = recorded
+    source.connect(this.announcer)
+    source.start(0, index * 2.2, 2.2)
+    this.speakingUntil = this.ctx.currentTime + 2.2
+  }
+
   play(kind, weapon) {
+    if (this.settings.voice && cues.includes(kind)) this.announce(kind)
     if (!this.ctx || !this.settings.sounds || document.hidden) return
     const t = this.ctx.currentTime
     const tune = (notes, len = .125, volume = .11) => notes.forEach((n, i) =>

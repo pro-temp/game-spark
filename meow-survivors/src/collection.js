@@ -1,4 +1,4 @@
-import { cats, charmIds, weaponIds, MAX_WEAPONS } from './data.js'
+import { weapons, cats, charmIds, weaponIds, MAX_WEAPONS } from './data.js'
 
 // Lifetime records only grow. Read eligibility from these once per patrol,
 // so a suspended run keeps its own loot table even after a visit to camp.
@@ -7,54 +7,92 @@ export const gear = {
   feather: ['kills', 50], fish: ['rescues', 1], bolt: ['level', 8], ice: ['best', 300],
   tea: ['seals', 1], rocket: ['relics', 3], crane: ['friends', 3],
   star: ['bonus', 1], moon: ['cleared', 3],
+  kite: ['kills', 25], top: ['level', 4], blossomFan: ['best', 75], bamboo: ['level', 5],
+  brush: ['lamps', 4], emberLamp: ['lamps', 15], dice: ['relics', 2], sakura: ['best', 480],
+  fork: ['encounters', 1], marble: ['bosses', 1], ribbon: ['rescues', 2], shuttle: ['level', 20],
+  sunMirror: ['relics', 8], tideShell: ['relics', 10], loaf: ['earned', 600], parasol: ['bonus', 2],
+  anchor: ['rooms', 1], broom: ['kills', 800], chime: ['cleared', 2], nib: ['lamps', 25],
+  scope: ['challenge', 1], pinwheel: ['level', 32], drum: ['ranked', 1], pod: ['rescues', 5],
+  horseshoe: ['storm', 1], candle: ['encounters', 2], nacre: ['wins', 3], dragon: ['bosses', 6],
+  helm: ['seals', 3], moth: ['gifts', 1], quill: ['evolved', 5],
   steak: [], clock: [], scarf: [], shoe: [],
   magnet: ['kills', 100], heart: ['rescues', 1], eye: ['level', 6], guard: ['best', 180],
-  bag: ['cleared', 2], book: ['relics', 1], clover: ['evolved', 1], glass: ['cleared', 1]
+  bag: ['cleared', 2], book: ['relics', 1], clover: ['evolved', 1], glass: ['cleared', 1],
+  weight: ['kills', 450], coinTree: ['earned', 150], tonic: ['level', 3], quiver: ['kills', 30],
+  perfume: ['friends', 2], kettle: ['best', 90], emberHeart: ['bosses', 3]
 }
 
-export const oaths = {
+const lights = {
   silk: ['kills', 50], feast: ['rescues', 1], tidepool: ['seals', 1], meteor: ['bosses', 1],
-  solitary: ['evolved', 2], ink: ['cleared', 1], eclipse: ['challenge', 1], eclipseGold: ['reapers', 1]
+  hunter: [], river: [], shell: [], ember: ['level', 15], harvest: ['earned', 120],
+  windfall: ['lamps', 6], solar: ['best', 600], twins: ['friends', 2],
+  shade: ['evolved', 1], prism: ['relics', 3], spring: ['rescues', 4], frostbite: ['kills', 700],
+  fortune: ['earned', 850], relay: ['challenge', 1], comet: ['cleared', 2], tideWard: ['seals', 2],
+  generous: ['bonus', 1], lanternRain: ['lamps', 24]
 }
-export const shadowOaths = ['solitary', 'ink', 'eclipse', 'eclipseGold']
+const shadows = {
+  solitary: ['evolved', 2], ink: ['cleared', 1], eclipse: ['challenge', 1], eclipseGold: ['reapers', 1],
+  blood: ['bosses', 3], debt: ['earned', 1200], ghost: ['rooms', 1], swarm: ['kills', 2500],
+  twilight: ['best', 900], alchemy: ['level', 30], ruin: ['unions', 1], nightJob: ['lamps', 18],
+  blackIce: ['storm', 1], cycle: ['rounds', 1], oathbound: ['heroes', 3]
+}
+export const oaths = { ...lights, ...shadows }
+export const shadowOaths = Object.keys(shadows)
 export const oathIcons = { silk: 'yarn', feast: 'can', tidepool: 'conch', meteor: 'star',
-  solitary: 'evo-paw', ink: 'book', eclipse: 'evo-moon', eclipseGold: 'purse' }
+  hunter: 'evo-paw', river: 'potion', shell: 'guard', ember: 'evo-rocket', harvest: 'purse',
+  windfall: 'clover', solar: 'evo-star', twins: 'crane', shade: 'shade-bell', prism: 'shard', spring: 'kettle',
+  frostbite: 'ice', fortune: 'coinTree', relay: 'beacon', comet: 'evo-kite', tideWard: 'tide', generous: 'gift',
+  lanternRain: 'lantern', solitary: 'evo-paw', ink: 'book', eclipse: 'evo-moon', eclipseGold: 'purse',
+  blood: 'emberHeart', debt: 'weight', ghost: 'shade-crane', swarm: 'moth', twilight: 'evo-sunMirror',
+  alchemy: 'tonic', ruin: 'helm', nightJob: 'emberLamp', blackIce: 'iceWolf', cycle: 'loop', oathbound: 'fox' }
 
-export const supplies = ['can', 'potion', 'candy', 'purse', 'ice', 'nova', 'fever', 'choice']
+export const supplies = ['can', 'potion', 'candy', 'purse', 'ice', 'nova', 'fever', 'choice', 'evoBox', 'charmBox', 'creel', 'trial', 'omenCard']
 export const trackIds = ['might', 'vitality', 'stride']
 export const trainingCap = 12
 export const untrained = () => ({ might: 0, vitality: 0, stride: 0 })
 export const ready = (save, [key, need]) => !key || save.records[key] >= need
-export const known = (save, list) => Object.keys(list).filter(id => ready(save, list[id]))
-export const hasOath = (save, id) => !id || Boolean(oaths[id] && ready(save, oaths[id]))
+export const knows = (save, id) => save.discoveries.includes(id) || ready(save, gear[id])
+export const known = (save, list) => Object.keys(list).filter(id => list === gear ? knows(save, id) : hasOath(save, id))
+export const hasOath = (save, id) => !id || Boolean(oaths[id] && save.relics.includes('deck') &&
+  (!shadowOaths.includes(id) || save.relics.includes('lanternKey')) && ready(save, oaths[id]))
+export const sealCap = save => save.relics.includes('almanac') ? Math.min(50, 3 + save.relics.length + save.upgrades.seal * 4) : 0
 export const outfits = ['plain', 'bow', 'sailor', 'crown']
 export function outfitOpen(save, id) {
   if (id === 'plain') return true
   if (id === 'crown') return save.records.reapers > 0
   return outfits.includes(id) && save.relics.includes('lucky')
 }
-export const maxSlots = relics => MAX_WEAPONS + Number(relics.includes('sphere'))
-export const armSlots = g => g.oath === 'solitary' ? 1 : g.limitSlots || maxSlots(g.relics)
+export const maxSlots = () => MAX_WEAPONS
+export const armSlots = g => g.signs.includes('solitary') ? 1 : g.limitSlots || maxSlots(g.relics)
 
 export function formOf(hero) {
   const { weapon } = cats[hero]
-  if (['paw', 'bolt', 'rocket', 'moon'].includes(weapon)) return 'tiger'
-  if (['tea', 'ice', 'bell', 'yarn'].includes(weapon)) return 'lynx'
+  if (['paw', 'bolt', 'rocket', 'moon', 'dragon', 'drum', 'horseshoe', 'emberLamp', 'anchor', 'fork', 'sunMirror'].includes(weapon)) return 'tiger'
+  if (['tea', 'ice', 'bell', 'yarn', 'nacre', 'helm', 'loaf', 'parasol', 'tideShell', 'candle', 'sakura', 'chime'].includes(weapon)) return 'lynx'
   return 'leopard'
 }
 
 export function awaken(g) {
   if (g.form || g.level < 18 || !g.relics.includes('fox')) return
   g.form = formOf(g.hero)
+  const start = g.arms.find(w => w.id === cats[g.hero].weapon)
+  if (start && weapons[start.id].morph === g.hero) {
+    start.evolved = true
+    start.limit = start.delay = 0
+    for (const key of Object.keys(start.boost)) start.boost[key] = 0
+    g.event('evolve', g.p)
+  }
   g.event('awaken', g.p, { form: g.form })
   g.p.invuln = Math.max(g.p.invuln, 1.6)
 }
 
 export function catalog(save) {
-  const allowed = id => ready(save, gear[id]) && !save.excluded.gear.includes(id)
+  const allowed = id => knows(save, id) && !save.excluded.gear.includes(id)
   return {
     arms: weaponIds.filter(allowed),
     charms: charmIds.filter(allowed),
+    exclude: [...save.excluded.gear, ...save.excluded.supplies],
+    ground: charmIds.filter(id => knows(save, id)),
     supplies: supplies.filter(id => !save.excluded.supplies.includes(id))
   }
 }
@@ -65,6 +103,7 @@ export function toggleExclusion(save, group, id) {
     list.splice(list.indexOf(id), 1)
     return true
   }
+  if (save.excluded.gear.length + save.excluded.supplies.length >= sealCap(save)) return false
   const pool = catalog(save)
   const choices = group === 'supplies' ? pool.supplies : weaponIds.includes(id) ? pool.arms : pool.charms
   if (!choices.includes(id) || choices.length <= 1) return false
@@ -98,6 +137,35 @@ export const secrets = {
   keeper: { hero: 'tennessee', phrase: 'BELLKEEPER', clue: ['bosses', 3] },
   dawn: { hero: 'lykoi', phrase: 'SUNDIAL', clue: ['seals', 3] }
 }
+export const spells = {
+  suite: { phrase: 'MOONINN', clue: ['rooms', 1], map: 23 },
+  repeat: { phrase: 'SILKROAD', clue: ['bonus', 3], map: 24 },
+  return: { phrase: 'ENCORE', clue: ['finale', 1], map: 22 },
+  speed: { phrase: 'MOUSEGEAR', clue: ['level', 3], relic: 'windup' },
+  scroll: { phrase: 'INKSTONE', clue: ['lamps', 2], gear: 'brush' },
+  green: { phrase: 'SEEDLING', clue: ['kills', 100], gear: 'coinTree' },
+  paper: { phrase: 'STARBOOK', clue: ['bosses', 2], relic: 'deck' }
+}
+
+export const pearlStats = ['power', 'hp', 'speed', 'wisdom', 'draw', 'luck', 'greed']
+export function addPearl(ranks, key) {
+  ranks[key] = (ranks[key] || 0) + 1
+}
+export function refine(save, hero) {
+  if (!save.ownedCats.includes(hero) || save.pearls < 1) return ''
+  const id = pearlStats[Math.floor(Math.random() * pearlStats.length)]
+  if (!save.pearlsByCat[hero]) save.pearlsByCat[hero] = {}
+  addPearl(save.pearlsByCat[hero], id)
+  save.pearls--
+  return id
+}
+export function removePearls(save, hero) {
+  const dice = save.pearlsByCat[hero]
+  if (!dice) return
+  save.pearls += Object.values(dice).reduce((sum, n) => sum + n, 0)
+  delete save.pearlsByCat[hero]
+}
+
 export const hideouts = ['alley', 'ferry', 'maple', 'roof']
 export function introduce(g, id) {
   if (g.secrets.includes(id)) return
@@ -106,8 +174,17 @@ export function introduce(g, id) {
 }
 export function password(save, value) {
   const phrase = value.trim().toUpperCase()
-  const id = Object.keys(secrets).find(key => secrets[key].phrase === phrase)
+  if (!save.relics.includes('cipher')) return false
+  const codes = { ...secrets, ...spells }
+  const id = Object.keys(codes).find(key => codes[key].phrase === phrase)
   if (!id || save.secrets.includes(id)) return false
+  const code = codes[id]
+  if (code.gear && !save.discoveries.includes(code.gear)) save.discoveries.push(code.gear)
+  if (code.relic && !save.relics.includes(code.relic)) {
+    save.relics.push(code.relic)
+    save.records.relics = save.relics.length
+  }
+  if (id === 'repeat') save.crossing = true
   save.secrets.push(id)
   return id
 }
@@ -117,7 +194,14 @@ export function prepare(g, profile) {
   g.training = { ...(profile.training[g.hero] || untrained()) }
   g.outfit = profile.outfits[g.hero] || 'plain'
   g.limitSlots = profile.relics.includes('compass') ? profile.limitSlots : 0
+  g.availableCards = Object.keys(oaths).filter(id => hasOath(profile, id))
   g.oath = profile.oath
+  g.shades = []
+  g.rewardsDue = []
+  g.augments = []
+  g.dice = { ...profile.pearlsByCat[g.hero] }
+  g.earnedDice = {}
+  g.blood = g.smallChange = 0
   g.form = ''
   g.secrets = profile.secrets.slice()
   g.unions = []
@@ -126,7 +210,8 @@ export function prepare(g, profile) {
   g.fever = g.goldBonus = g.goldChain = g.lamps = g.choiceBoxes = 0
   g.chosen = false
   g.nextLamp = 4
-  g.nextChance = 82
+  g.nextChance = 60
+  g.dial = null
   g.lastChance = ''
   g.room = null
   g.rooms = g.beacons = g.wardens = 0

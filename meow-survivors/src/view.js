@@ -60,8 +60,8 @@ function landmark(c, site, g) {
   const { x, y, kind } = site
   const time = g.time
   if (!visibleSite(g, site)) return
-  if (kind === 'beacon' || kind === 'spark') {
-    const active = kind === 'beacon' ? site.index === g.beacons && g.elapsed >= site.at : site.index === g.room.lit
+  if (kind === 'beacon' || kind === 'spark' || kind === 'mark') {
+    const active = kind === 'mark' ? site.index === g.tokens : kind === 'beacon' ? site.index === g.beacons && g.elapsed >= site.at : site.index === g.room.lit
     const tint = site.done ? '#9affe2' : active ? '#ffb453' : '#b4bbde'
     circle(c, x, y, 46, tint + '25', tint, 2.2)
     if (active) rays(c, x, y, 79, time * .38, '#ffdf6938')
@@ -76,7 +76,7 @@ function landmark(c, site, g) {
   if (site.done && !tower) return
   const tint = site.done ? '#73ffdb' : tower ? '#ff775e' : relic ? '#ffdd69' : '#95fafd'
   const r = tower ? 62 : kind === 'shop' ? 56 : 39
-  if (kind === 'passage' || kind === 'exit') {
+  if (kind === 'passage' || kind === 'exit' || kind === 'gate') {
     rays(c, x, y, 85, time * .35, '#cd7cff60')
     circle(c, x, y, 52 + bob(time), '#170e30bf', '#db8fff', 3)
   }
@@ -107,7 +107,7 @@ function opponent(c, e, g, light) {
   }
   if (!light) shadow(c, x, y + r * .85, r * 1.05)
   const flip = e.wind > 0 || e.rush > 0 ? Math.cos(e.heading) > 0 : x < g.p.x
-  const art = type === REAPER && e.phase > 0 ? 'rage' : 'foe' + type
+  const art = type === REAPER && e.phase > 0 ? 'rage' : type === 20 && e.phase === 2 ? 'lionDawn' : 'foe' + type
   turn(c, art, x, y - jump, size, e.wind > 0 ? -.21 : walk * .073, flip)
   if (e.flash || g.freeze > 0 || e.slow > 0) {
     if (e.flash > .02) sparkle(c, x + (flip ? 1 : -1) * r * .64, y + r * .26, Math.min(14, r), '#fff9cae0')
@@ -138,7 +138,7 @@ function cat(c, g) {
     }
   }
   const frame = p.moving ? Math.floor(stride) % 4 : 3
-  const size = (g.form ? 96 : g.trait.radius ? 70 : 79) + g.meals * 3
+  const size = ((g.form ? 96 : g.trait.radius ? 70 : 79) + g.meals * 3) * (g.member ? .77 : 1)
   const y = p.y - 9 - g.meals + (p.moving ? 1.4 * Math.cos(stride * Math.PI) : bob(g.time) * .35)
   shadow(c, p.x, p.y + 20, size * .34)
   glow(c, p.x, p.y, 69, g.tick < g.angryUntil ? '#ff5942' : g.surge ? '#ff9a27' : '#ffe379')
@@ -233,7 +233,8 @@ function markers(c, g, view) {
   if (elite) marker(c, elite, 'foe' + elite.type, '#ff7e6a', view)
   if (loot) marker(c, loot, placeIcon(loot), loot.id === 'choice' ? '#ee8cfa' : loot.source === 'elite' ? '#b3dbff' : '#ffe15b', view)
   if (!g.pin) {
-    const relic = g.sites.find(s => ['relic', 'beacon', 'passage'].includes(s.kind) && !s.done)
+    const relic = g.sites.find(s => s.kind === 'mark' && s.index === g.tokens && !s.done) ||
+      g.sites.find(s => ['relic', 'beacon', 'passage'].includes(s.kind) && !s.done)
     if (relic) marker(c, relic, placeIcon(relic), '#ffdc67', view)
   } else marker(c, g.pin, placeIcon(g.pin), '#85fcff', view)
   if (g.boss) marker(c, g.boss, 'foe' + g.boss.type, '#ff6e65', view)
@@ -277,6 +278,27 @@ export class View {
     c.setTransform(cam, 0, 0, cam, -this.left * cam, -this.top * cam)
     c.lineCap = 'round'
     terrain(c, g, this)
+    const behind = b => this.settings.background && b.r >= 32
+    for (const b of g.shots) if (behind(b) && this.visible(b)) projectile(c, b, light)
+    for (const w of g.arms) if (w.laid && w.laid.length) {
+      c.beginPath()
+      c.moveTo(g.p.x, g.p.y)
+      for (let i = w.laid.length - 1; i >= 0; i--) c.lineTo(w.laid[i].x, w.laid[i].y)
+      c.strokeStyle = '#ff88bcbd'
+      c.lineWidth = 3
+      c.stroke()
+      for (const at of w.laid) {
+        glow(c, at.x, at.y, 23, '#ff507f')
+        sparkle(c, at.x, at.y, 9, '#ffd6ea')
+      }
+    }
+    for (const m of g.members) if (!m.outcome) {
+      for (const b of m.shots) if (this.visible(b)) projectile(c, b, true)
+      for (const z of m.zones) if (this.visible(z, z.r + 140)) area(c, z, true)
+      for (const w of m.arms) if (w.id === 'ice' || w.id === 'crane') {
+        for (const pt of satellites(m, w)) satellite(c, pt, w, m, true)
+      }
+    }
     for (const z of g.zones) if (this.visible(z, z.r + 140)) area(c, z, light)
     if (!g.dawn) {
       for (const d of g.drops) if (this.visible(d)) treasure(c, d, g.time, light)
@@ -286,7 +308,7 @@ export class View {
     for (const e of g.enemies) {
       if (!e.boss && this.visible(e, 97)) opponent(c, e, g, light)
     }
-    for (const b of g.shots) if (this.visible(b)) projectile(c, b, light)
+    for (const b of g.shots) if (!behind(b) && this.visible(b)) projectile(c, b, light)
     for (const w of g.arms) {
       if (w.id !== 'ice' && w.id !== 'crane') continue
       for (const pt of satellites(g, w)) satellite(c, pt, w, g, light)
@@ -296,7 +318,8 @@ export class View {
     for (const e of g.enemies) {
       if (e.wind > 0) warning(c, { x: e.x, y: e.y, angle: e.heading, length: e.range, radius: e.r }, 1 - e.wind / e.prepare)
     }
-    if (g.boss) opponent(c, g.boss, g, light)
+    for (const e of g.enemies) if (e.boss && this.visible(e, 145)) opponent(c, e, g, light)
+    for (const m of g.members) if (!m.outcome) cat(c, m)
     cat(c, g)
     for (const b of g.hostile) {
       if (!this.visible(b, 14)) continue
@@ -307,7 +330,11 @@ export class View {
     c.fillStyle = this.vignette
     c.fillRect(0, 0, this.canvas.width, this.canvas.height)
     c.setTransform(cam, 0, 0, cam, -this.left * cam, -this.top * cam)
-    markers(c, g, this)
+    if (!g.dive) markers(c, g, this)
+    if (g.ending) {
+      c.fillStyle = 'rgba(255,247,207,' + (1 - g.ending / 135) + ')'
+      c.fillRect(this.left, this.top, this.w, this.h)
+    }
     $('ouch').style.opacity = effects.damage * 2
   }
 }
