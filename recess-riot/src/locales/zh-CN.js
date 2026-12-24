@@ -1,0 +1,81 @@
+export const page = {
+  lang:'zh-CN',
+  title:'外星插班生',
+  intro:'阿噗和老爸来地球参加亲子运动会。跑过十二站，抢回飞碟钥匙！',
+  playfield:'外星插班生，横版动作游戏。方向键移动，A 轻拳或捡起，S 重击，空格跳跃，Esc 暂停。',
+  controls:'触屏操作',
+  stick:'拖动摇杆移动，推到底奔跑',
+  jump:'跳', light:'A', heavy:'S',
+  jab:'轻拳、捡起或投掷', kick:'重击或投掷',
+  tools:'游戏操作',
+  soundOn:'开启声音',soundOff:'关闭声音',full:'切换全屏',pause:'暂停',resume:'继续游戏',
+  noScript:'请先在浏览器中开启 JavaScript。',
+}
+
+export const menu = {
+  latin:'RECESS RIOT', play:'开始游戏', match:'足球乱斗', hoops:'篮球乱斗', help:'出招表', levels:'选关', back:'返回',
+  activities:'场景玩法', medal:'篮球比分',
+  exit:'回到标题', again:'再来一次', next:'继续游戏', retry:'重打本关', replay:'重新开打',
+  pause:'等一下！', lose:'被赶出去了！', score:'得分', combo:'最高连击', goals:'足球比分',
+  opponents:'击倒对手', defeated:({count})=>count+' 人',
+  high:({score})=>'最高分  '+score, recordCombo:({value})=>value+' 连击',
+  recordGoals:({us,them})=>us+' － '+them,
+  quality:'画质', hd:'细腻', sd:'复古', effects:'震屏', on:'开', off:'关',
+  notice:'当前浏览器无法保存进度，本次仍可正常玩。',
+  noFull:'浏览器不支持全屏',
+  ending:'赶上晚饭了！',
+  beatTime:({min,sec})=>min+' 分 '+sec+' 秒',
+  time:'用时',
+  chapter:({index,name})=>index+'  '+name,
+  toggle:({label,value})=>label+'　'+value,
+  how:({touch})=>[
+    [touch ? '摇杆' : '方向键','移动'],
+    [touch ? '推到底' : '双击左右','奔跑'],
+    [touch ? page.jump : '空格','跳跃'],
+    ['A','轻拳'],
+    ['S','重击'],
+    ['A + S','挑飞'],
+    ['↓ + S','滑铲'],
+    ['跳 + S','飞踢'],
+    ['跑 + S','旋风拳'],
+    ['贴近对手','抓人'],
+  ],
+  activitiesList:{
+    ball:['足球','S 射门'],
+    basket:['篮球','A 投篮'],
+    bag:['球包','↑+A 取　↓+A 收'],
+    gas:['道具','A 举起　S 扔出'],
+    castle:['沙堡','A 修好回血'],
+    pony:['木马和秋千','A 坐上　S 加力'],
+    kart:['四轮车','A 上下车　S 冲刺'],
+    signal:['路口','踩亮两盏灯'],
+  },
+}
+
+export const zones={
+  yard:'后操场',gym:'涂鸦球馆',alley:'零食巷',park:'火箭乐园',theatre:'双星戏台',pitch:'铁网球场',
+  track:'闪电车场',garage:'修车棚',camp:'橡果营地',crossing:'夜班车站',block:'榕树里',roof:'楼顶发射台',
+}
+export const names={
+  hero:'阿噗',cap:'小歪帽',specs:'四眼仔',plaits:'小辣椒',roller:'滑轮仔',brute:'铁头',
+  slinger:'纸团王',guard:'锅盖头',boot:'快脚',keeper:'门神',chief:'班长',tyre:'车轮王',pilot:'机甲同桌',
+  forward:'闪电手',center:'大中锋',ram:'冲天炮',builder:'沙堡小工',scout:'小队员',ranger:'弹弓手',
+  pilotRed:'红队车手',pilotBlue:'蓝队车手',archer:'营地队长',kite:'纸鸢',sun:'日影',moon:'月影',
+  marshal:'双枪同桌',drone:'小飞碟',
+}
+export const hud={
+  rage:'怒气', rush:'暴走！', next:'走！', versus:'VS', tie:'平局！', success:'你赢了！', defeat:'你输了！',
+  goal:'好球！', theirGoal:'被进球了！', clear:'搞定！',
+  hit:({n})=>n+' 连击！', heal:({hp})=>hp>0 ? '+'+hp : '+100', time:({sec})=>sec+' 秒',
+  block:'挡！', warn:'!', blast:'轰！',
+  score:({value})=>String(value).padStart(6,'0'),
+  us:names.hero, them:'校队',
+  bucket:({points})=>points+' 分！', dunk:'扣篮！',
+  signs:{
+    shop:'小卖部',repair:'补胎',wash:'洗车',lab:'科学小组',corner:'今日特价',van:'星际校车',
+    rocket:'火箭乐园',fair:'亲子运动会',stage:'双星杂技团',lantern:'戏',
+    skate:'闪电车场',pit:'维修站',finish:'冲线',camp:'橡果营地',archery:'吸盘箭',
+    crossing:'夜班车站',store:'榕树里',laundry:'洗衣店',noodle:'牛肉面',club:'桌球室',
+    garage:'修车',wall:'三分线',sport:'校际联赛',court:'涂鸦球馆',
+  },
+}

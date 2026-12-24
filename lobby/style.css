@@ -32,7 +32,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 h1,h2,p { margin: 0 }
 .symbols { position: absolute }
 .icon { width: 1.25em; height: 1.25em; stroke: currentColor; stroke-width: 1.9; fill: none; stroke-linejoin: round; stroke-linecap: round }
-.wrap { width: min(1320px, 92vw); margin-inline: auto }
+.wrap { width: min(1550px, 94vw); margin-inline: auto }
 header { background: #0d0e14c9; border-bottom: 1px solid #ffffff12 }
 .mast, .heading, .bar, nav, .brand, .save, .mode, .actions, h1, a, button { display: flex; align-items: center }
 .mast, .heading, .bar { justify-content: space-between }
@@ -57,9 +57,9 @@ h1::after {
   box-shadow: .26em 0 #ffcb4599, .52em 0 #ffcb4544;
 }
 .save { gap: 8px; font-size: 14px; color: var(--soft) }
-.games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px,1.6vw,24px) }
+.games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px,1.35vw,22px) }
 .game {
-  --space: clamp(17px, 2vw, 30px);
+  --space: clamp(15px, 1.32vw, 24px);
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -86,6 +86,8 @@ h1::after {
 .sky .art { background: url(sky.webp) center top / auto 100% no-repeat }
 .bay { --accent: #50efd1; --base: #06272e; background: var(--base) }
 .bay .art { bottom: 15%; background: url(rust-bay.webp) 54% top / cover no-repeat }
+.riot { --accent: #61e1b8; --base: #10252a; background: var(--base) }
+.riot .art { bottom: 23%; background: url(recess-riot.webp) 44% top / cover no-repeat; mask-image: linear-gradient(black 64%,transparent) }
 .game::before {
   content: "";
   position: absolute;
@@ -163,7 +165,7 @@ video { display: block; width: 100%; max-height: calc(92svh - 62px); aspect-rati
 #copy { width: min(90vw,438px) }
 #copy input { width: calc(100% - 40px); margin: 4px 20px 22px; background: #0d0e14; border: 1px solid #ffffff30; border-radius: 6px; font-size: 16px; padding: 10px }
 .notice:not(:empty) { pointer-events: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: max(26px,env(safe-area-inset-bottom)); padding: 11px 18px; border-radius: 10px; background: #fafdff; color: #10131a; font-size: 14px; font-weight: 700; box-shadow: 0 8px 28px #0007; white-space: nowrap }
-@media (max-width:1190px) {
+@media (max-width:1510px) {
   .wrap { width: 92vw }
   .mast { min-height: 72px }
   .game { --space: 17px; min-height: 440px }
@@ -173,12 +175,14 @@ video { display: block; width: 100%; max-height: calc(92svh - 62px); aspect-rati
   .mode { top: 16px; left: 16px }
   .sky .crew { width: 96%; left: 2%; top: 14% }
 }
-@media (min-width:741px) and (max-width:970px) {
+@media (min-width:1231px) and (max-width:1510px) and (min-height:521px) {
+  .details p { min-height: 3.3em }
+}
+@media (min-width:741px) and (max-width:1230px) {
   .games { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .bay { grid-column: 1 / -1; min-height: 278px }
-  .bay .art { left: 38%; bottom: 0; background-position: center 22%; mask-image: linear-gradient(90deg, transparent, black 30%) }
-  .bay::before { background: linear-gradient(90deg, var(--base) 28%, transparent 75%) }
-  .bay .details { width: 51% }
+  .game { min-height: clamp(325px, 37vh, 438px) }
+  .sky .crew { max-height: 47% }
+  main { padding-top: 28px }
 }
 @media (max-width:740px) {
   .wrap { width: min(91vw,535px) }
@@ -213,7 +217,7 @@ video { display: block; width: 100%; max-height: calc(92svh - 62px); aspect-rati
   .details p { font-size: 12px }
 }
 @media (max-height:520px) and (min-width:600px) {
-  .wrap { width: min(92vw,1050px) }
+  .wrap { width: min(94vw,1420px) }
   .mast { min-height: 50px }
   .brand { font-size: 18px }
   .brand img { width: 32px; height: 30px }
@@ -236,12 +240,8 @@ video { display: block; width: 100%; max-height: calc(92svh - 62px); aspect-rati
   .watch, .demo { min-width: 91px }
   .bay .art { bottom: 0 }
 }
-@media (max-height:520px) and (min-width:600px) and (max-width:970px) {
+@media (max-height:520px) and (min-width:600px) and (max-width:1230px) {
   .games { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .bay { grid-column: 1 / -1; min-height: 192px }
-  .bay .art { left: 38%; bottom: 0; background-position: center 27%; mask-image: linear-gradient(90deg, transparent, black 32%) }
-  .bay::before { background: linear-gradient(90deg, var(--base) 27%, transparent 79%) }
-  .bay .details { width: max(51%, 288px) }
 }
 @media (prefers-reduced-motion: reduce) {
   .game,.art,.actions a { transition: none }

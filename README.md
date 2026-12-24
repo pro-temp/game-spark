@@ -1,6 +1,8 @@
 # Game Spark
 
-**[进入游戏大厅](https://pro-temp.github.io/game-spark/)**　·　[尸潮突围](https://pro-temp.github.io/game-spark/dead-rush/)　·　[喵堡齐射](https://pro-temp.github.io/game-spark/sky-salvo/)　·　[锈湾防线](https://pro-temp.github.io/game-spark/rust-bay/)
+**[进入游戏大厅](https://pro-temp.github.io/game-spark/)**　·　[尸潮突围](https://pro-temp.github.io/game-spark/dead-rush/)　·　[喵堡齐射](https://pro-temp.github.io/game-spark/sky-salvo/)　·　[锈湾防线](https://pro-temp.github.io/game-spark/rust-bay/)　·　[外星插班生](https://pro-temp.github.io/game-spark/recess-riot/)
+
+在[《外星插班生》](https://pro-temp.github.io/game-spark/recess-riot/)里，用方向键走位，按 A 和 S 连击、抓摔和投掷，追着飞碟钥匙跑过十二站。也可以直接开一局[篮球乱斗](https://pro-temp.github.io/game-spark/recess-riot/#hoops)或[足球乱斗](https://pro-temp.github.io/game-spark/recess-riot/#match)。
 
 点上方链接即可在线玩，支持键鼠和触屏。无需登录，进度保存在当前浏览器。两人一起玩《喵堡齐射》时，打开海图选择「双人对决」，共用一台设备轮流操作。
 
@@ -16,6 +18,7 @@
 | --- | --- | --- |
 | [尸潮突围 · Dead Rush](https://pro-temp.github.io/game-spark/dead-rush/) | `Dead-Rush.html` | [游戏说明](dead-rush/README.md) |
 | [喵堡齐射 · Sky Salvo](https://pro-temp.github.io/game-spark/sky-salvo/) | `Sky-Salvo.html` | [游戏说明](sky-salvo/README.md) |
+| [外星插班生 · Recess Riot](https://pro-temp.github.io/game-spark/recess-riot/) | `Recess-Riot.html` | [游戏说明](recess-riot/README.md) |
 | [锈湾防线 · Rust Bay](https://pro-temp.github.io/game-spark/rust-bay/) | `Rust-Bay.html` | [游戏说明](rust-bay/README.md) |
 
 《尸潮突围》和《锈湾防线》需要支持 WebGL 2 的浏览器。角色、波次和局域网启动方式见游戏说明。[宣传片目录](pv/README.md)保留了两套独立工程。新片《高阶觉醒》穿插三维角色动作与实机战斗，可看 [1080p 完整版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension.mp4) 或 [720p 分享版](https://github.com/pro-temp/game-spark/releases/download/media-v1/Dead-Rush-Ascension-720p.mp4)。
@@ -28,6 +31,7 @@
 | --- | --- | --- |
 | 尸潮突围 | [dead-rush/src/locales/zh-CN.js](dead-rush/src/locales/zh-CN.js) | `npm --prefix dead-rush run build` |
 | 喵堡齐射 | [sky-salvo/src/locales/zh-CN.js](sky-salvo/src/locales/zh-CN.js) | `npm --prefix sky-salvo run build` |
+| 外星插班生 | [recess-riot/src/locales/zh-CN.js](recess-riot/src/locales/zh-CN.js) | `npm --prefix recess-riot run build` |
 | 锈湾防线 | [rust-bay/src/locales/zh-CN.js](rust-bay/src/locales/zh-CN.js) | `npm --prefix rust-bay run build` |
 
 喵堡齐射的开发版另运行 `npm --prefix sky-salvo run build:dev`。新增语言时复制本游戏的文案文件，翻译内容并更新 `page.lang`，再将该游戏 `src/copy.js` 的导出路径指向新文件。详见[文案约定](AGENTS.md#游戏文案)。
@@ -61,6 +65,8 @@ npm --prefix sky-salvo ci
 npm --prefix sky-salvo run build
 npm --prefix rust-bay ci
 npm --prefix rust-bay run build
+npm --prefix recess-riot ci
+npm --prefix recess-riot run build
 node tools/games.mjs check
 node tools/pages.mjs
 ```
@@ -87,11 +93,12 @@ node tools/pages.mjs
 
 1. 完成本地检查和试玩，将源码推送到 `main`。
 2. 打开 [Actions → 发布游戏大厅](https://github.com/pro-temp/game-spark/actions/workflows/pages.yml)，点 **Run workflow**，选择 `main` 并运行。
-3. [工作流](.github/workflows/pages.yml)先运行[素材检查](.github/workflows/assets.yml)。通过后安装锁定的依赖、构建三款游戏，按[大厅引用](tools/lobby.mjs)收集网页文件，再部署到 Pages。无需维护 `gh-pages` 分支。
+3. [工作流](.github/workflows/pages.yml)先运行[素材检查](.github/workflows/assets.yml)。通过后安装锁定的依赖、构建各款游戏，按[大厅引用](tools/lobby.mjs)收集网页文件，再部署到 Pages。无需维护 `gh-pages` 分支。
 4. 部署成功后，用未登录的浏览器验证游戏、预览和下载。对照构建日志中「收集网页文件并输出 SHA-256」的校验值，断网后打开下载的文件确认可以游玩。
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath .\Dead-Rush.html
 Get-FileHash -Algorithm SHA256 -LiteralPath .\Sky-Salvo.html
 Get-FileHash -Algorithm SHA256 -LiteralPath .\Rust-Bay.html
+Get-FileHash -Algorithm SHA256 -LiteralPath .\Recess-Riot.html
 ```
