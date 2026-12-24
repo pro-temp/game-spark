@@ -1,33 +1,115 @@
 import { charmCap } from './arsenal.js'
-import { distance2, offset, TAU, stats, KEEPER, regular } from './data.js'
+import { armCap, distance2, offset, TAU, stats, KEEPER, regular, weapons } from './data.js'
 import { clearGates, constrain, layout, landmarkPosition } from './terrain.js'
-import { spawn } from './horde.js'
+import { platforms, pullLever, transit } from './rail.js'
+import { beginEncounter, spawn } from './horde.js'
 import { burst } from './attacks.js'
 import { canAdd } from './forge.js'
-import { drawCards, improve, treasury } from './rewards.js'
+import { drawCards, hasCards, improve, treasury, undertow, charmChoices, evolutionChoices } from './rewards.js'
 import { sideTrip } from './routes.js'
 import { addPearl, pearlStats, awaken, hideouts, introduce } from './collection.js'
 
 export const shopStock = {
   can: 10, potion: 24, book: 40, nine: 95, pearl: 225, cards: 130,
   sunMirror: 165, tideShell: 165, pinwheel: 100, scope: 100, candle: 100,
-  charter: 155, pardon: 70, again: 170
+  charter: 155, charmBox: 105, pardon: 70, again: 170, skip: 19, ban: 27, roll: 32, coach: 44,
+  mercy: 186, album: 138, shout: 215
 }
 const rares = ['sunMirror', 'tideShell', 'pinwheel', 'scope', 'candle']
+const exclusive = { orchard: 'mercy', lagoon: 'album', drums: 'shout' }
+const delayed = {
+  windup: g => g.schoolWave >= 4,
+  postbag: g => g.elapsed >= 360 && g.relics.includes('thread'),
+  stone: g => g.tokens >= 4,
+  flock: g => g.tokens >= 6,
+  incense: g => g.duelWon,
+  quillCoat: g => g.beacons >= 6,
+  pearlCoat: g => g.wardens >= 3,
+  mothCoat: g => g.tokens >= 7,
+  chimes: g => g.tokens >= 5,
+  frostCoat: g => g.roundLamps >= 18
+}
+const vendor = g => g.relics.includes('till') || g.story || g.signs.includes('pawnshop')
+const weaponSale = g => !g.pacifist && !g.signs.includes('solitary')
+
+function restock(g) {
+  const stock = []
+  const keepsake = exclusive[g.bonus]
+  if (keepsake && !g.story && !g.relics.includes(keepsake)) stock.push(keepsake)
+  if (vendor(g)) {
+    stock.push('can', 'potion', 'book', 'nine')
+    if (g.pacifist && !g.usedBoxes.includes('charmBox')) stock.push('charmBox')
+    if (!g.story) stock.push(g.mode === 'endless' && g.round ? 'again' : 'pearl')
+    if (g.flags.includes('mirror')) {
+      stock.push('skip', 'ban', 'roll', 'pardon')
+      if (g.cards && hasCards(g)) stock.push('cards')
+      if (!g.usedBoxes.includes('evoBox') && weaponSale(g)) stock.push('charter')
+    }
+    if (weaponSale(g) && !g.signs.includes('pawnshop')) {
+      const options = rares.filter(id => canAdd(g, id))
+      if (options.length) stock.push(options[g.round % options.length])
+    }
+  }
+  g.stock = stock
+  g.shelf = stock.slice()
+  g.pawnSale = false
+  g.pawnListed = false
+  stockFor(g)
+}
+
+// A sign can be drawn after the first visit. Add its counter exactly once
+// per lap without replenishing services that have already been purchased.
 export function stockFor(g) {
-  const stock = ['can', 'potion', 'book', 'nine']
-  if (!g.story) stock.push('pearl')
-  if (!g.signs.includes('solitary')) {
-    const options = rares.filter(id => canAdd(g, id))
-    if (options.length) stock.push(options[g.round % options.length])
+  if (g.signs.includes('pawnshop') && !g.pawnListed) {
+    const extra = ['coach']
+    if (g.pacifist && !g.shelf.includes('charmBox') && !g.usedBoxes.includes('charmBox')) extra.push('charmBox')
+    if (weaponSale(g)) {
+      const candidates = g.loot.arms.filter(id => canAdd(g, id) && !g.shelf.includes(id))
+      for (let i = 0; i < Math.min(4, candidates.length); i++) extra.push(candidates[(i + g.round * 4) % candidates.length])
+    }
+    g.stock.push(...extra)
+    g.shelf.push(...extra)
+    g.pawnListed = true
   }
-  if (g.cards && g.availableCards.some(id => !g.signs.includes(id))) stock.push('cards')
-  if (g.flags.includes('mirror')) {
-    if (!g.usedBoxes.includes('evoBox') && !g.signs.includes('solitary')) stock.push('charter')
-    stock.push('pardon')
+  return g.shelf
+}
+
+function coached(g) {
+  for (const w of g.arms) {
+    if (!g.pacifist && w.rank < armCap(w.id) && !g.bans.includes(w.id)) return { kind: 'arm', id: w.id, rank: w.rank + 1 }
   }
-  if (g.mode === 'endless' && g.round) stock.push('again')
-  return stock
+  for (const [id, rank] of Object.entries(g.charms)) {
+    if (rank < charmCap(id) && !g.bans.includes(id)) return { kind: 'charm', id, rank: rank + 1 }
+  }
+}
+
+export function tradePrice(g, item) {
+  // Even the smallest full-health advance covers an empty-paw starter
+  // box, one coaching session and a few remaining fish.
+  const intro = item === 'charmBox' && g.pledged && !Object.keys(g.charms).length
+  const base = intro ? 34 : weapons[item] && !shopStock[item] ? 105 : shopStock[item]
+  return g.charms.hopMask ? Math.ceil(base / 2) : base
+}
+
+// Funds are checked separately. A spent or newly ineligible item is sold
+// out even if a prior visit (or a checkpoint) still has it on display.
+export function canTrade(g, item) {
+  if (!g.stock.includes(item)) return false
+  if (item === 'cards') return g.cards && hasCards(g)
+  if (item === 'coach') return Boolean(coached(g))
+  if (item === 'charmBox') return g.pacifist && !g.usedBoxes.includes(item) && charmChoices(g).length > 0
+  if (item === 'charter') return !g.usedBoxes.includes('evoBox') && weaponSale(g) && evolutionChoices(g).length > 0
+  if (weapons[item]) return weaponSale(g) && canAdd(g, item) && !g.pawnSale
+  return !g.relics.includes(item)
+}
+
+function openStall(g) {
+  const pos = landmarkPosition(g, -1.2, 840)
+  if (g.signs.includes('pawnshop')) {
+    // The counter follows a newly acquired sign, even far from the start.
+    Object.assign(pos, constrain(g, offset(g.p, -.75, 212), 56))
+  }
+  g.sites.push({ ...pos, kind: 'shop', id: 'merchant' })
 }
 
 export function survey(g) {
@@ -35,18 +117,21 @@ export function survey(g) {
   g.sites = []
   g.seals = 0
   g.pin = null
-  g.stock = stockFor(g)
-  g.shelf = g.stock.slice()
-  if (g.relics.includes('till') || g.story) g.sites.push({ ...pos(-1.2, 840), kind: 'shop', id: 'merchant' })
+  restock(g)
+  if (g.stock.length) openStall(g)
   if (!g.story) {
     for (const [i, id] of g.map.relics.entries()) {
       if (g.relics.includes(id) && !g.map.hidden) continue
-      const where = id === 'windup' ? { x: 85, y: 0 } : id === 'chart' ? { x: -98, y: 40 } :
+      if (delayed[id] || id === exclusive[g.bonus]) continue
+      const where = id === 'chart' ? { x: -98, y: 40 } :
         id === 'thread' ? { x: 3750, y: 0 } : pos(i * 2.34 - .33, 570 + 310 * i)
       g.sites.push({ ...where, kind: 'relic', id })
     }
     if (g.stage === 5 && g.flags.includes('mirror')) g.sites.push({ ...pos(.42, 1355), kind: 'gate', id: 'portal' })
     if (g.bonus === 'lagoon') g.drop('creel', pos(.6, 148))
+    if (g.relics.includes('bait') && g.map.duel) {
+      g.sites.push({ ...pos(2.27, 1210), kind: 'duel', id: 'foe' + g.map.duel, type: g.map.duel })
+    }
   }
   if (g.bonus === 'winds' || g.challenge === 'wheels') {
     for (let i = 0; i < (g.challenge ? 6 : 4); i++) {
@@ -60,7 +145,7 @@ export function survey(g) {
     }
     if (g.relics.includes('thread') && !g.map.hidden && !g.map.special) {
       for (const [i, id] of ['north', 'south', 'west', 'east'].entries()) {
-        g.sites.push({ ...pos(i * 1.57, 2600 + i * 308), kind: 'charm', id })
+        g.sites.push({ ...pos(i * 1.57, 2600 + i * 308), kind: 'charm', id, sealed: true, guard: false })
       }
     }
     if (g.stage === 8 || g.bonus === 'lesson' || g.map.special === 'suite') {
@@ -92,16 +177,23 @@ export function survey(g) {
     if (g.loot.exclude.includes(id)) g.drop('coin', place, 35)
     else g.sites.push({ ...place, kind: 'charm', id })
   }
+  platforms(g)
 }
 
 // Reopen the same stall, without duplicating map charms, rescued cats,
 // discovered rooms or main-stage bells. Trials must be completed each lap.
 export function revisit(g) {
-  g.stock = stockFor(g)
-  g.shelf = g.stock.slice()
+  restock(g)
   g.beacons = g.wardens = 0
+  g.train = null
+  if (g.stock.length && !g.sites.some(site => site.kind === 'shop')) openStall(g)
   for (const site of g.sites) {
-    if (['shop', 'beacon', 'mark'].includes(site.kind)) site.done = false
+    if (site.kind === 'shop') {
+      site.done = !g.stock.length
+      site.visited = false
+      if (!g.room) Object.assign(site, constrain(g, offset(g.p, g.turn ? 2.7 : -.45, 255), 56))
+    }
+    if (site.kind === 'beacon' || site.kind === 'mark') site.done = false
     if (g.challenge === 'watch' && site.kind === 'tower') {
       Object.assign(site, { id: 'tower', done: false, guard: false })
     }
@@ -126,8 +218,7 @@ function claim(g, site) {
     g.found.push(site.id)
   }
   if (site.id === 'thread') g.tokens++
-  if (site.id === 'till') g.sites.push({ ...landmarkPosition(g, -1.2, 840), kind: 'shop', id: 'merchant' })
-  if (site.id === 'oracle') g.extraSign = g.elapsed + 4
+  if (site.id === 'till' && !g.sites.some(s => s.kind === 'shop')) { restock(g); openStall(g) }
   for (const cat of [g, ...g.members]) {
     if (site.id === 'fox') cat.lives++
     awaken(cat)
@@ -139,12 +230,21 @@ function claim(g, site) {
 
 export function ring(g, guardian) {
   const site = guardian.site
+  if (site.kind === 'charm') {
+    g.guardKills++
+    site.sealed = site.guard = false
+    // The hunter can follow the player beyond the original pedestal.
+    if (!g.room) Object.assign(site, constrain(g, { x: guardian.x, y: guardian.y }, 48))
+    g.drop('coin', offset(site, 0, 40), 18)
+    g.event('route', site, { id: 'unsealed' })
+    return
+  }
   site.done = true
   site.id = 'lit'
   const watch = g.challenge === 'watch'
   if (watch) {
     g.wardens++
-    for (const e of g.enemies) if (e.type === KEEPER && e.hp > 0) {
+    for (const e of g.enemies) if (e.type === KEEPER && e.hp > 0 && !e.hunter) {
       const fraction = e.hp / e.max
       e.max = Math.ceil(e.baseMax * (2.4 + g.wardens * 1.35))
       e.hp = Math.ceil(e.max * fraction)
@@ -170,19 +270,30 @@ export function ring(g, guardian) {
 }
 
 export function trade(g, item) {
-  if (!g.stock.includes(item) || g.fish < shopStock[item]) return false
-  if (rares.includes(item) && (!canAdd(g, item) || g.signs.includes('solitary'))) return false
-  if (item === 'charter' && (g.usedBoxes.includes('evoBox') || g.signs.includes('solitary'))) return false
-  if (item === 'cards' && !drawCards(g, g.flags.includes('mirror'))) return false
-  g.fish -= shopStock[item]
-  g.stock.splice(g.stock.indexOf(item), 1)
+  if (!canTrade(g, item)) return false
+  const price = tradePrice(g, item)
+  const pledged = g.signs.includes('pawnshop')
+  if (g.fish < price + Number(pledged)) return false
+  if (item === 'cards' && !drawCards(g, false, 'shop')) return false
+  g.fish -= price
+  if (item !== 'coach') g.stock.splice(g.stock.indexOf(item), 1)
   switch (item) {
     case 'can': g.heal(g.s.hp); break
-    case 'potion': g.vacuum(); g.freeze = 7; break
+    case 'potion': undertow(g); g.freeze = 7; break
     case 'book': g.rolls += 3; g.banish += 2; break
     case 'nine': g.lives++; break
+    case 'roll': g.rolls++; break
+    case 'ban': g.banish++; break
+    case 'skip': g.skips++; break
+    case 'coach': {
+      const up = coached(g)
+      improve(g, up)
+      g.event('coach', g.p, { id: up.id, rank: up.rank })
+      break
+    }
     case 'pardon': g.bans = []; g.banish += 2; break
     case 'charter': treasury(g, 'evoBox'); break
+    case 'charmBox': treasury(g, 'charmBox'); break
     case 'again': g.lives++; g.heal(g.s.hp); g.p.invuln = 5; break
     case 'pearl': {
       const id = g.pick(pearlStats)
@@ -192,7 +303,14 @@ export function trade(g, item) {
       g.lastPearl = id
       break
     }
-    default: if (rares.includes(item)) improve(g, { kind: 'arm', id: item, rank: 1 })
+    case 'mercy': case 'album': case 'shout':
+      claim(g, { x: g.p.x, y: g.p.y, kind: 'relic', id: item })
+      break
+    default:
+      if (weapons[item]) {
+        improve(g, { kind: 'arm', id: item, rank: 1 })
+        if (pledged) g.pawnSale = true
+      }
   }
   if (!g.stock.length) g.sites.find(s => s.kind === 'shop').done = true
   return true
@@ -254,16 +372,44 @@ function ignite(g, site) {
 
 export function explore(g) {
   if (g.dawn || g.encounter || g.dive) return
+  if (g.signs.includes('pawnshop') && !g.pawnListed && !g.room) {
+    const shop = g.sites.find(s => s.kind === 'shop')
+    if (shop) {
+      stockFor(g)
+      shop.done = shop.visited = false
+    } else {
+      restock(g)
+      openStall(g)
+    }
+  }
   for (const site of g.sites) {
     if (site.done || !visibleSite(g, site)) continue
     const d = distance2(site, g.p)
+    if (site.kind === 'gate' && d >= 48 ** 2) site.busy = false
     if (site.kind === 'shop') {
       if (d > 116 ** 2) site.visited = false
       if (d < 61 ** 2 && !site.visited) {
         site.visited = true
+        stockFor(g)
         g.menu = { type: 'shop', cards: [] }
         if (g.pin === site) g.pin = null
         return
+      }
+    } else if (site.kind === 'duel') {
+      if (d < 105 ** 2) {
+        if (beginEncounter(g, site)) return
+        if (!site.busy) g.event('route', site, { id: 'busy' })
+        site.busy = true
+      } else site.busy = false
+    } else if (site.sealed) {
+      if (d < 196 ** 2 && !site.guard) {
+        const hunter = spawn(g, KEEPER, constrain(g, offset(site, g.turn ? 2.8 : -.34, 96), 40))
+        hunter.site = site
+        hunter.hunter = true
+        hunter.speed *= 1.44
+        hunter.max = hunter.hp = Math.ceil(hunter.max * 2.1 + 91 * g.level)
+        site.guard = true
+        g.event('route', hunter, { id: 'sealed' })
       }
     } else if (site.kind === 'tower') {
       if (d < 225 ** 2 && !site.guard) {
@@ -278,6 +424,10 @@ export function explore(g) {
         g.event('keeper', e)
       }
     } else if (d < 48 ** 2) {
+      if (site.kind === 'lever') {
+        pullLever(g, site)
+        continue
+      }
       if (site.kind === 'passage') return enterRoom(g, site)
       if (site.kind === 'hatch') {
         introduce(g, site.key)
@@ -287,7 +437,11 @@ export function explore(g) {
         return
       }
       if (site.kind === 'gate') {
-        if (g.boss || g.enemies.some(e => e.site)) return
+        if (g.boss || g.enemies.some(e => e.site || e.card)) {
+          if (!site.busy) g.event('route', site, { id: 'busy' })
+          site.busy = true
+          return
+        }
         site.done = true
         g.dive = { origin: { x: g.p.x, y: g.p.y }, ticks: 0, limit: sideTrip.seconds, drops: g.drops }
         g.drops = []
@@ -300,7 +454,7 @@ export function explore(g) {
       if (site.kind === 'mark') {
         if (site.index !== g.tokens) continue
         if (g.challenge === 'kiln') {
-          if (g.fish < 35) {
+          if (g.fish < 35 + Number(g.signs.includes('pawnshop'))) {
             if (g.tick % 90 === 0) g.event('toll', site)
             return
           }
@@ -326,10 +480,6 @@ export function explore(g) {
       if (g.menu) return
     }
   }
-  if (g.cards && g.elapsed >= g.extraSign) {
-    g.extraSign = Infinity
-    drawCards(g)
-  }
 }
 
 function lamp(g, angle) {
@@ -347,40 +497,85 @@ export function lootLamp(g, e) {
     if (!(g.lamps % 5)) g.drop('charmBox', offset(e, 2, 77))
   }
   if (g.challenge === 'drought') g.drop('xp', offset(e, 1, 38), 37)
-  const id = g.lamps % 32 === 22 ? 'evoBox' : g.lamps % 18 === 8 ? 'choice' : g.lamps % 5 === 1 ? 'fever' :
-    g.pick(['can', 'potion', 'candy', 'purse', 'ice', 'nova', 'omenCard', 'trial', 'charmBox', 'creel'])
+  const pool = ['can', 'potion', 'candy', 'purse', 'ice', 'nova', 'trial', 'charmBox', 'creel']
+  if (g.relics.includes('album')) pool.push('omenCard')
+  const id = g.lamps % 32 === 22 ? 'evoBox' : g.lamps % 18 === 8 ? 'choice' : g.lamps % 5 === 1 ? 'fever' : g.pick(pool)
   g.drop(id, e)
   g.drop('coin', offset(e, g.rng() * TAU, 38), 3)
   g.event('burst', e, { r: 53, color: '#ffb749' })
 }
 
-const chances = ['rain', 'pack', 'lanterns', 'snow', 'parcel']
+const prizes = ['rain', 'lanterns', 'snow', 'parcel', 'aid', 'cache', 'hunt']
+const setbacks = ['pack', 'fog', 'tax']
+const chances = [...prizes, ...setbacks]
 function surprise(g) {
-  const bad = g.rng() < .34 / (1 + g.s.luck)
-  const id = bad ? 'pack' : g.pick(chances.filter(key => key !== 'pack' && key !== g.lastChance))
+  const bad = g.rng() < .39 / (1 + Math.max(0, g.s.luck))
+  const options = (bad ? setbacks : prizes).filter(key => key !== g.lastChance && (key !== 'tax' || g.fish > 6))
+  const id = g.pick(options)
   g.lastChance = id
   g.nextChance = (Math.floor(g.time / 60) + 1) * 60
   g.dial = null
   const angle = g.rng() * TAU
   if (id === 'snow') { g.freeze = 6; g.vacuum() }
-  if (id === 'parcel') g.drop('choice', offset(g.p, angle, 115))
+  if (id === 'parcel') studyBox(g, 'choice', offset(g.p, angle, 115))
   if (id === 'rain') {
     for (let i = 0; i < 20; i++) g.drop(i % 2 ? 'xp' : 'coin', offset(g.p, angle + i * .5, 90 + i * 8), 6)
   }
   if (id === 'lanterns') for (let i = 0; i < 6; i++) lamp(g, angle + i * TAU / 6)
   if (id === 'pack') for (let i = 0; i < 3; i++) spawn(g, g.map.crowd[i], offset(g.p, angle + i * TAU / 3, 380), true)
+  if (id === 'aid') { g.heal(36); g.p.invuln = Math.max(g.p.invuln, 4) }
+  if (id === 'cache') g.drop('chest', offset(g.p, angle, 123), 1, 'vault')
+  if (id === 'hunt') g.drop('trial', g.p)
+  if (id === 'fog') {
+    for (let i = 0; i < 9; i++) {
+      g.hazards.push({ ...offset(g.p, angle + TAU * i / 9, 182), kind: 'spore', radius: 49,
+        angle: 0, length: 0, wind: 1.5, time: 1.5, damage: 15 })
+    }
+  }
+  if (id === 'tax') {
+    const amount = Math.min(7, Math.floor((g.fish - 1) / 6))
+    g.fish -= 6 * amount
+    for (let i = 0; i < 6; i++) {
+      g.drop('coin', constrain(g, offset(g.p, angle + TAU * i / 6, 189), 20), amount)
+    }
+  }
   g.event('chance', g.p, { id })
+}
+
+function studyBox(g, id, place) {
+  if (g.usedBoxes.includes(id)) g.drop('chest', place, 1, 'silver')
+  else g.drop(id, place)
+}
+
+function fieldPrizes(g) {
+  if (g.bonus === 'lesson' && g.elapsed >= (g.schoolWave + 1) * 60) {
+    g.schoolWave = Math.floor(g.elapsed / 60)
+    layout(g)
+    clearGates(g)
+    g.event('route', g.p, { id: 'school' })
+  }
+  for (const id of g.map.relics) {
+    if (!delayed[id] || !delayed[id](g) || g.relics.includes(id) || g.sites.some(s => s.id === id)) continue
+    const point = id === 'windup' ? { x: g.turn ? -686 : 686, y: 0 } :
+      constrain(g, offset(g.p, g.turn ? 2.74 : -.4, 156), 58)
+    const site = { ...point, kind: 'relic', id }
+    g.sites.push(site)
+    if (!g.pin || g.pin.done) g.pin = site
+    g.event('route', site, { id: 'reward' })
+  }
 }
 
 export function pulse(g) {
   if (g.dawn || g.dive || g.encounter) return
+  if (!g.story && !g.room) fieldPrizes(g)
+  if (g.train || g.bonus === 'rail') transit(g)
   if (g.elapsed >= g.nextSpecial) {
     if (g.bonus === 'rail') {
-      const ticket = { x: g.p.x + (g.turn ? -1 : 1) * 540, y: 60 }
+      const ticket = { x: g.p.x + (g.turn ? -1 : 1) * 620, y: g.nextSpecial % 100 ? -83 : 83 }
       g.drop('chest', ticket, 1, 'tower')
       for (let i = 0; i < 15; i++) g.drop('xp', offset(ticket, g.turn ? 0 : Math.PI, i * 33), 5)
     }
-    if (g.bonus === 'lesson') g.drop(g.nextSpecial % 240 ? 'choice' : 'charmBox', offset(g.p, 0, 118))
+    if (g.bonus === 'lesson') studyBox(g, g.nextSpecial % 240 ? 'choice' : 'charmBox', offset(g.p, 0, 118))
     if (g.bonus === 'lagoon') g.drop('creel', offset(g.p, g.rng() * TAU, 140))
     if (g.bonus === 'drums') g.drop('trial', g.p)
     g.nextSpecial += g.bonus === 'rail' ? 50 : 120

@@ -92,6 +92,22 @@ function explosion(c, f, t) {
   const radius = r * (.23 + .8 * expand)
   c.globalAlpha = alpha * (f.soft ? .5 : .85)
   switch (weapon) {
+    case 'jelly':
+    case 'tideShell':
+    case 'puff':
+      flash(c, 'swirl', x, y, radius * 1.2, .8, -.72 * t)
+      circle(c, x, y, radius, '#5dfce41c', '#abfff4ae', 2.8)
+      break
+    case 'emberLamp':
+    case 'candle':
+    case 'sunbird':
+      flash(c, 'fire', x, y, radius * 1.16, .79, t * 1.4)
+      circle(c, x, y, radius * .92, '', '#ffb36276', 2.1)
+      break
+    case 'shuttle':
+      flash(c, 'breeze', x, y, radius * 1.36, .84, t * 1.7)
+      circle(c, x, y, radius, '', color + '99', 1.6)
+      break
     case 'tea':
       circle(c, x, y, radius, '', '#e4fe9d77', 1.7)
       break
@@ -148,11 +164,70 @@ function lightning(c, f, t) {
   c.restore()
 }
 
+function ward(c, f, t) {
+  const { x, y } = f.anchor || f
+  const bubble = f.ward === 'foamWard'
+  const bell = f.ward === 'bellWard'
+  const r = bubble ? f.r * (.98 + .035 * Math.sin(25 * t)) : f.r * (1 - (1 - t) ** 3)
+  const color = bell ? '#ffd17a' : bubble ? '#92eaff' : '#50ffc7'
+  c.save()
+  c.translate(x, y)
+  c.rotate((bell ? -1 : 1) * t * 1.4)
+  circle(c, 0, 0, r, bubble ? '#74dfff2b' : color + '10', color + 'a8', 2.2)
+  if (bubble) {
+    circle(c, 0, 0, r * .91, '', '#f3fdffa1', 1)
+    c.beginPath()
+    c.arc(0, 0, r * .84, 3.66 - 1.4 * t, 4.33 - 1.4 * t)
+    c.lineWidth = 3.1
+    c.strokeStyle = '#fffee8e6'
+    c.stroke()
+  } else {
+    flash(c, bell ? 'soundwave' : 'swirl', 0, 0, r * 1.12, f.soft ? .3 : .67, .4 * t)
+    if (!f.soft) circle(c, 0, 0, r * .74, '', color + '77', 1.5)
+  }
+  if (!f.soft) for (let i = 0; i < 8; i++) {
+    c.rotate(TAU / 8)
+    sparkle(c, r, 0, (i % 2 ? 4 : 8) * (1 - t * .4), '#fff6c9')
+  }
+  c.restore()
+}
+
+function tide(c, f, t) {
+  const r = 36 + 100 * (1 - (1 - t) ** 2)
+  c.save()
+  c.translate(f.x, f.y)
+  c.rotate(t * 2.2)
+  flash(c, 'swirl', 0, 0, r * 1.11, .61)
+  if (!f.soft) for (let i = 0; i < 6; i++) {
+    c.rotate(TAU / 6)
+    c.beginPath()
+    c.moveTo(0, -r)
+    c.bezierCurveTo(r * .33, -r * .9, r * .68, -r * .44, r * .56, 0)
+    c.quadraticCurveTo(r * .49, -r * .68, 0, -r)
+    c.fillStyle = i % 2 ? '#83faff98' : '#a9fff873'
+    c.fill()
+    circle(c, 0, -r, 2 + 4 * (1 - t), '#a1edff4d', '#d5fcffac', 1.2)
+    if (f.crowned) sparkle(c, 0, -r * .82, 8 - t * 4, '#ffe78f')
+  }
+  c.restore()
+}
+
 function effect(c, f) {
   const { kind, color, x, y, r } = f
   const t = f.age / f.life, alpha = 1 - t, eased = 1 - alpha * alpha
   c.globalAlpha = Math.min(1, alpha * 1.8)
   switch (kind) {
+    case 'ward': ward(c, f, t); break
+    case 'tide': tide(c, f, t); break
+    case 'ricochet':
+      flash(c, 'glint', x, y, r * (1 + eased), .8, f.angle)
+      if (!f.soft) for (const side of [-1, 1]) {
+        const a = f.angle + side * .49
+        const inner = offset(f, a, eased * 26), outer = offset(f, a, eased * 64)
+        line(c, inner.x, inner.y, outer.x, outer.y, color, 3 * alpha)
+        sparkle(c, outer.x, outer.y, 6 * alpha, '#fff8c8')
+      }
+      break
     case 'meow':
       floating(c, ui.meow, x + 30, y - 48 - eased * 33, '#9fffec', 25)
       break
@@ -204,6 +279,7 @@ function effect(c, f) {
         c.fill()
       }
       if (!f.soft) {
+        if (f.evolved) flash(c, 'starlight', f.reach, 0, r * 1.63, .75 * alpha, t)
         flash(c, 'glint', f.reach * eased, 0, r * 1.07, alpha, 0, 2.5)
         for (const side of [-1, 1]) {
           const tail = width * side
@@ -241,7 +317,7 @@ function effect(c, f) {
   }
 }
 
-const lifetimes = { hit: .48, heal: .7, hurt: .7, meow: .72, growth: 1, burst: .42, beam: .36, arc: .25, danger: .35, cast: .19, impact: .19 }
+const lifetimes = { ward: .61, tide: .57, ricochet: .22, hit: .48, heal: .7, hurt: .7, meow: .72, growth: 1, burst: .42, beam: .36, arc: .25, danger: .35, cast: .19, impact: .19 }
 
 export class Effects {
   particles = []
@@ -292,8 +368,10 @@ export class Effects {
       if (e.kind === 'hit' && list.some(f => f.kind === 'hit' && f.age < .25 &&
         Math.abs(f.x - e.x) < (f.crit || e.crit ? 68 : 52) && Math.abs(f.y - e.y) < 28)) continue
       if (e.kind === 'burst' && list.length > max && e.r < 180) continue
+      if (e.kind === 'ricochet' && list.length >= max) continue
+      const life = e.ward === 'foamWard' ? e.duration || 1.5 : lifetimes[e.kind]
       list.push({ ...e, soft: settings.light || list.length > 82,
-        shift: Math.sin(e.x + g.tick) * 11, age: 0, life: lifetimes[e.kind] })
+        shift: Math.sin(e.x + g.tick) * 11, age: 0, life })
     }
   }
 

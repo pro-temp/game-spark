@@ -1,20 +1,20 @@
 import { trail, page, ui, heroes, lands, arms, charms, pacts, badges, expedition as trip, relics, signs, mastery, wares,
-  upgrades, camp, trek, vows, forge, patrol, rules, escapeHTML as esc } from './copy.js'
+  upgrades, gearText, nightbook as book, stampNotes, camp, trek, vows, forge, patrol, rules, escapeHTML as esc } from './copy.js'
 import { weapons, weaponFor, blessings, blessingIcons, evolvedIcon } from './data.js'
-import { shopStock, visibleSite } from './exploration.js'
+import { stockFor, tradePrice, canTrade, visibleSite } from './exploration.js'
 import { armor, cooldown, moveSpeed } from './traits.js'
-import { canEvolve } from './rewards.js'
+import { canEvolve, omenIcons } from './rewards.js'
 import { weaponIcon, placeName, placeIcon, stepsAway } from './hud.js'
-import { canAdd, rewardTypes, recipes } from './forge.js'
+import { rewardTypes, recipes } from './forge.js'
 import { objective, progressOf } from './voyage.js'
 import { oathIcons, armSlots, shadowOaths } from './collection.js'
 import { recipient } from './party.js'
-import { matchText, itemName } from './camp.js'
+import { matchText, itemName, storyProgress, tacticButton, storyNews } from './camp.js'
 import { pic, money, stamp, tag, key, action, icon, primary, heading, round, clock, quantity } from './widgets.js'
 
 const perkIcon = id => blessingIcons[blessings.indexOf(id)]
 const signIcon = id => oathIcons[id]
-const weaponName = w => w.shadow ? trail.duo({ name: arms[w.id][0] }) : w.scroll ? arms.scroll[2] : w.union ? forge.pairs[w.union][0] : arms[w.id][w.evolved ? 2 : 0]
+const weaponName = w => w.crowned ? gearText.crown[0] : w.shadow ? trail.duo({ name: arms[w.id][0] }) : w.scroll ? arms.scroll[2] : w.union ? forge.pairs[w.union][0] : arms[w.id][w.evolved ? 2 : 0]
 const marks = [
   ['rescue', ui.rescueHint], ['sign', trip.chooseSign], ['relic', trip.relicHelp], ['mastery', trip.chooseMastery]
 ]
@@ -36,6 +36,10 @@ function reward(g, card) {
       if (!weapon) return [id, charms[id][0], charms[id][1], level]
       return [id, charms[id][0], charms[id][1], level, weapon, arms[weapon][0], g.arms.some(w => w.id === weapon)]
     }
+    case 'ward': return [id, ...gearText.ward[id], book.ward]
+    case 'omen': return [omenIcons[id], ...gearText.omen[id], book.omens]
+    case 'shoal': return id === 'tideCrown' ? [id, ...gearText.crown, ui.evolve] :
+      [id, arms[id][0], gearText.shoal[id], gearText.form({ n: card.step + 1 })]
     case 'mask': return [id, ...charms[id], ui.charm]
     case 'complete': case 'evolve': {
       const form = card.scroll ? 'scroll' : id
@@ -86,6 +90,14 @@ export function decision(g) {
   if (type === 'level') {
     title = ui.upgraded
     subtitle = ui.levelInfo({ n: recipient(g).level })
+  } else if (type === 'ward') {
+    title = gearText.wardTitle
+    subtitle = gearText.wardHint
+    art = 'tideMask'
+  } else if (type === 'omen') {
+    title = gearText.omenTitle
+    subtitle = gearText.omenHint
+    art = 'album'
   } else if (type === 'mask') {
     title = trail.masks
     subtitle = trail.pickMask
@@ -116,7 +128,14 @@ export function decision(g) {
     } else if (type === 'mastery') title = trip.mastery
     else title = trip.relicTitle
   }
+  if (cards.some(card => card.kind === 'shoal')) {
+    title = gearText.tide
+    subtitle = gearText.evolution
+  }
   const buttons = []
+  if (type === 'sign' && g.menu.freeRoll > 0) {
+    buttons.push(action('roll', icon('roll') + esc(gearText.free({ n: g.menu.freeRoll })), 'ghost'))
+  }
   if (g.menu.opening) {
     buttons.push(action('decline', camp.empty, 'ghost'), action('randomSign', trail.option.randomCard, 'gold'))
   }
@@ -142,19 +161,23 @@ export function decision(g) {
   </div>`
 }
 
+const shopArt = {
+  nine: 'seal', again: 'seal', pardon: 'broken', charter: 'evoBox', skip: 'playbook',
+  roll: 'clover', ban: 'shadowBox', coach: 'album'
+}
+
 export function market(g) {
   return `${heading(trip.shop, 'accept', money(g.fish))}
     <div class="sheet">
       <div class="row merchant">${pic('merchant')}<p>${trip.shopInfo}</p></div>
-      ${g.shelf.map(id => {
-        const cost = shopStock[id]
-        const offer = wares[id] || arms[id]
-        const art = id === 'nine' || id === 'again' ? 'seal' : id === 'pardon' ? 'broken' : id === 'charter' ? 'evoBox' : id
-        const canBuy = g.stock.includes(id) && (!arms[id] || canAdd(g, id) && !g.signs.includes('solitary')) &&
-          (id !== 'charter' || !g.usedBoxes.includes('evoBox') && !g.signs.includes('solitary'))
+      ${stockFor(g).map(id => {
+        const cost = tradePrice(g, id)
+        const offer = wares[id] || arms[id] || relics[id]
+        const art = shopArt[id] || id
+        const canBuy = canTrade(g, id)
         return `<div class="award">${pic(art)}
           <div><b>${offer[0]}</b><p>${offer[1]}</p></div>
-          ${action('trade', canBuy ? money(cost) : trip.sold, 'price' + (cost > g.fish || !canBuy ? ' dim' : ''),
+          ${action('trade', canBuy ? money(cost) : trip.sold, 'price' + (cost + Number(g.pledged) > g.fish || !canBuy ? ' dim' : ''),
             `data-id="${id}" ${canBuy ? '' : 'disabled'}`)}
         </div>`
       }).join('')}
@@ -163,7 +186,7 @@ export function market(g) {
 }
 
 export function locations(g) {
-  const loot = g.drops.filter(d => d.id === 'chest' || d.id === 'choice')
+  const loot = g.drops.filter(d => ['chest', 'choice', 'creel', 'charmBox', 'evoBox'].includes(d.id))
   if (g.dive) return loot
   if (g.room) return [...g.sites.filter(s => visibleSite(g, s)), ...loot.filter(d => Math.hypot(d.x - g.room.x, d.y - g.room.y) < 435)]
   return [...g.boxes, ...g.sites, ...loot]
@@ -233,16 +256,20 @@ function details(g) {
   const s = g.s
   const percentage = n => ui.percent({ n: Math.round(n * 100) })
   const stats = [
-    [ui.hp, quantity(Math.ceil(g.p.hp), s.hp)], [ui.power, percentage(s.power)], [ui.armor, armor(g)],
+    g.pledged ? [book.balance, g.fish] : [ui.hp, quantity(Math.ceil(g.p.hp), s.hp)], [ui.power, percentage(s.power)], [ui.armor, armor(g)],
     [ui.speed, Math.round(moveSpeed(g))], [ui.crit, percentage(s.crit)], [ui.cooldown, percentage(cooldown(g) - 1)],
     [upgrades.greed[0], percentage(s.greed)], [upgrades.curse[0], percentage(s.curse)], [upgrades.charm[0], s.extra],
-    [ui.growth, percentage(s.xp)], [ui.area, percentage(s.area)], [ui.draw, s.magnet],
+    [ui.growth, percentage(g.pledged ? 0 : s.xp)], [ui.area, percentage(s.area)], [ui.draw, Math.round(s.magnet)],
+    [upgrades.preserve[0], percentage(s.preserve)], [upgrades.fever[0], percentage(s.fever)], [upgrades.mercy[0], percentage(s.defang)],
     [ui.luck, percentage(s.luck)], [trail.shotSpeed, percentage(s.velocity)], [ui.regen, Number(s.regen.toFixed(2))]
   ]
   const talents = [tag(patrol.limit({ n: armSlots(g) })), ...g.flags.map(id => tag(rules[id][0])),
     g.form ? tag(camp.forms[g.form][0], 'tint') : '',
+    g.ward ? tag(gearText.ward[g.ward][0], 'mint') : '',
+    g.pacifist ? tag(book.emptyPaws, 'tint') : '',
+    g.signs.includes('coinBurst') ? tag(book.firework({ n: g.sparkBonus }), 'mint') : '',
     ...g.perks.map(id => tag(pacts[id][0], 'mint')), ...g.signs.map(id => tag(vows[id][0], 'tint')),
-    ...g.augments.map(a => tag(trail.boon({ name: trail.omenCard[a.card], n: Math.ceil((a.end - g.tick) / 60) }), 'mint')),
+    ...g.augments.map(a => tag(trail.boon({ name: gearText.omen[a.card][0], n: Math.ceil((a.end - g.tick) / 60) }), 'mint')),
     ...g.arms.filter(w => w.mastery).map(w => tag((mastery[w.id] || trail.lesson)[0], 'tint'))]
   return `<div class="stats">${stats.map(row => key(...row)).join('')}</div>
     <div class="abilities">${talents.join('')}</div>
@@ -252,14 +279,15 @@ function details(g) {
 function gearDetails(g, result) {
   const list = [...g.arms, ...g.shades]
   const total = list.reduce((sum, w) => sum + w.damage, 0)
+  if (g.pacifist) return `<p class="explain">${esc(relics.mutePaw[1])}</p>`
   return list.map(w => {
     const id = w.id, arm = arms[id]
     const next = weapons[id].charm
     const title = weaponName(w)
-    const value = w.evolved ? ui.evolved : ui.lv({ n: w.rank })
+    const value = w.evolved || w.crowned ? ui.evolved : ui.lv({ n: w.rank })
     const ready = canEvolve(g, w)
     const pct = total ? Math.round(100 * w.damage / total) : 0
-    const status = w.shadow ? arm[1] : w.union ? forge.pairs[w.union][1] : ready ? ui.ready :
+    const status = w.crowned ? gearText.crown[1] : w.school ? gearText.form({ n: w.school.length }) : w.shadow ? arm[1] : w.union ? forge.pairs[w.union][1] : ready ? ui.ready :
       w.scroll ? arms.scroll[3] : w.evolved ? arm[3] : matchText(id)
     const boosts = Object.entries(w.boost).filter(([, n]) => n).map(([stat, n]) => tag(forge.statRank({ name: forge.stat[stat], n }))).join('')
     return `<div class="gear-line">${stamp(weaponIcon(w), '', w.evolved ? 'evo' : '')}
@@ -282,6 +310,7 @@ function squadDetails(g, result) {
   return g.members.map(m => `<section class="squad-report">
     <div class="row">${pic(m.hero)}<h3>${heroes[m.hero][0]}</h3>${tag(ui.lv({ n: m.level }))}
     ${tag(m.outcome ? trail.rest : ui.count({ n: Math.ceil(m.p.hp), max: m.s.hp }), 'mint')}</div>
+    ${result ? '' : tacticButton(m)}
     ${gearDetails(m, result)}
     <div class="abilities">${Object.entries(m.charms).map(([id, n]) => stamp(id, n)).join('')}</div>
   </section>`).join('')
@@ -303,7 +332,9 @@ export function pause(g, demo) {
           <div class="abilities">${action('pace', ui.paceLabel({ n: g.pace }), 'ghost')}
             ${g.relics.includes('shuffle') ? action('shuffle', trail.switch({ label: trail.random, state: g.shuffle ? ui.on : ui.off }), 'ghost') : ''}
             ${g.relics.includes('guide') ? action('manual', trail.guide, 'ghost') : ''}</div>
-          ${g.oath ? `<p>${esc(vows[g.oath][1])}</p>` : ''}
+          ${g.signs.length ? `<details class="sign-list"><summary>${book.effects}</summary>
+            ${g.signs.map(id => `<p><b>${esc(vows[id][0])}</b> ${esc(vows[id][1])}</p>`).join('')}</details>` : ''}
+          ${storyProgress(g)}
           ${g.form ? `<p>${esc(camp.forms[g.form][1])}</p>` : ''}
           ${details(g)}
         </section>
@@ -338,15 +369,15 @@ export function result(g, report) {
   const news = []
   let recruits = ''
   if (g.story) {
-    if (report.gift) news.push(trek.returned)
-    if (report.next) news.push(trek.pages[report.next][0])
-    else if (report.win) news.push(trek.complete)
+    news.push(...storyNews(report))
   } else if (report) {
     const newMaps = report.bonusMaps.slice()
     if (report.nextMap) newMaps.push(report.nextMap)
     for (const index of newMaps) news.push(ui.newMap({ name: lands[index][0] }))
     if (report.modes) news.push(ui.moreModes)
     if (g.round && g.outcome === 'missed') news.push(patrol.again({ n: g.round }))
+    for (const id of report.stamps) news.push(book.stamped({ name: stampNotes[id][0] }))
+    if (g.sparkBonus) news.push(book.firework({ n: g.sparkBonus }))
     for (const id of report.gear) news.push(camp.gearNews({ name: itemName(id) }))
     for (const id of report.oaths) news.push(camp.oathNews({ name: vows[id][0] }))
     for (const id of g.found) news.push(relics[id][0])

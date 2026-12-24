@@ -1,10 +1,12 @@
-import { trail, relics, camp as t, vows, ui, arms, charms, heroes, lands, rules, trek, forge, escapeHTML as esc } from './copy.js'
-import { armCap, weapons, weaponIds, charmIds, modifiers, evolvedIcon, dropIcon } from './data.js'
+import { trail, relics, camp as t, vows, ui, arms, charms, heroes, lands, rules, trek, forge, journey as j, escapeHTML as esc } from './copy.js'
+import { armCap, weapons, weaponIds, charmIds, modifiers, evolvedIcon, dropIcon, cats, talents } from './data.js'
 import { charmCap } from './arsenal.js'
 import { hasOath, sealCap, spells, knows, gear, oaths, ready, known, supplies, oathIcons, shadowOaths, secrets, outfits, outfitOpen,
-  untrained, trackIds, trainingCap, maxSlots, formOf } from './collection.js'
-import { chapters, routes, chapterOpen, kits, routeWeapons, remaining, points, completed, stock, stallPrice } from './voyage.js'
-import { canRecruit, offers, openMap, unlocked } from './recruitment.js'
+  untrained, trackIds, trainingCap, maxSlots, formOf, morphGate } from './collection.js'
+import { chapters, routes, chapterOpen, kits, routeWeapons, remaining, points, completed, stock, stallPrice,
+  junctions, routeOpen, postmarks, progressOf, markCount, marksOf, pointCaps, maxTier, couriers, kitUpgrades } from './voyage.js'
+import { canRecruit, offers, knownDistrict, unlocked, mapProgress, invitations, partners, recruitMissions } from './recruitment.js'
+import { squadFor, tacticFor } from './party.js'
 import { maps, modeOptions, modeRelic, openMode } from './routes.js'
 import { requirements, recipes } from './forge.js'
 import { pic, tag, icon, heading, action, clock, quantity, primary } from './widgets.js'
@@ -19,9 +21,65 @@ export const itemName = id => (arms[id] || charms[id])[0]
 export function requirement(save, rule) {
   const [stat, need] = rule
   if (!stat) return t.initial
-  const count = Math.min(need, save.records[stat])
+  const count = Math.min(need, rule[2] !== undefined ? rule[2] : save.records[stat])
   const progress = stat === 'best' ? quantity(clock(count), clock(need)) : quantity(count, need)
   return t.progress({ goal: t.requirements[stat], progress })
+}
+
+export function catCondition(hero) {
+  const { stage, at } = offers.get(hero)
+  const map = lands[stage][0]
+  if (invitations[hero]) return trail.invite({ map, clue: t.cluesList[invitations[hero]][0] })
+  if (partners[hero]) return trail.partner({ map, name: heroes[partners[hero]][0] })
+  const job = recruitMissions[hero]
+  if (job) {
+    if (job.weapon) return j.evolve({ map, weapon: arms[job.weapon][0] })
+    const name = heroes[job.hero][0]
+    const destination = lands[job.stage][0]
+    return stage === job.stage ? j.win({ name, destination }) : j.traveler({ map, name, destination })
+  }
+  if (!at) return ui.catMap({ map })
+  if (at === 'clear') return ui.catClear({ map })
+  return ui.catTime({ map, minutes: at })
+}
+
+export function mapCats(save, stage) {
+  const { count, total, next } = mapProgress(save, stage)
+  if (!total) return ''
+  const items = [ui.mapRecruits({ count, total })]
+  if (next) {
+    const n = next.ids.filter(id => !unlocked(save, id) && !canRecruit(save, id)).length
+    items.push(next.at === 'task' ? j.invites({ n }) : !next.at ? ui.mapOnOpen({ n }) :
+      next.at === 'clear' ? ui.mapOnClear({ n }) : ui.mapAtTime({ minutes: next.at, n }))
+  }
+  return `<small class="map-cats">${items.map(text => `<span>${esc(text)}</span>`).join('')}</small>`
+}
+
+export function tacticButton(m, inBattle = true) {
+  const [stance, effect] = j.orders[m.tactic]
+  const label = j.change({ hero: heroes[m.hero][0], stance, effect })
+  return action(inBattle ? 'battleTactic' : 'tactic', icon('roll') + esc(stance), 'tiny order-button',
+    `data-id="${m.hero}" title="${esc(label)}" aria-label="${esc(label)}"`)
+}
+
+export function crew(save, config) {
+  const active = squadFor(save, config.hero)
+  const group = [config.hero, ...active]
+  const choices = [...active, ...save.ownedCats.filter(id => !group.includes(id))]
+  return `${heading(trail.crew, 'back', tag(quantity(group.length, 4)))}
+    <div class="sheet">
+      <div class="row squad">${group.map(id => pic(id)).join('')}<p>${esc(j.crew)}</p></div>
+      <div class="award-list crew-list">${choices.map(hero => {
+        const team = active.includes(hero)
+        const [name, breed, talent] = heroes[hero]
+        const pick = action('mate', `${pic(hero)}<div><b>${esc(breed)}</b><p>${esc(talent)}</p></div>${pic(cats[hero].weapon)}${team ? icon('check') : ''}`,
+          team ? 'award chosen' : 'award', `data-id="${hero}" title="${esc(name)}" aria-pressed="${team}" ${!team && active.length === 3 ? 'disabled' : ''}`)
+        if (!team) return pick
+        const tactic = tacticFor(save, hero)
+        return `<div class="on-duty">${pick}<div class="row">${tacticButton({ hero, tactic }, false)}<p>${esc(j.orders[tactic][1])}</p></div></div>`
+      }).join('')}</div>${choices.length ? '' : note(trail.recruitFirst)}
+    </div>
+    <div class="foot">${action('solo', trail.solo, 'ghost')}${primary('back', ui.yes)}</div>`
 }
 
 export function bazaar(book, section) {
@@ -32,7 +90,7 @@ export function bazaar(book, section) {
     return action('stand', pic(id) + `<b>${esc(arms[id][0])}${bought.includes(id) ? icon('check') : ''}</b>`, 'stand',
       `data-id="${id}" data-x="${x}" data-y="${y}" style="left:${x}%;top:${y}%"`)
   })
-  const guide = chapters[routes[book.line][0]].hero
+  const guide = book.ranks[book.line].envoy || chapters[routes[book.line][0]].hero
   return `${heading(trek.market, 'back', tag(trek.stamps({ n: book.stamps }), 'mint'))}
     <div class="sheet">
       <div class="tabs stalls">${trek.rows.map((title, i) => action('street', title, i === section ? 'active' : '', `data-index="${i}"`)).join('')}</div>
@@ -95,6 +153,7 @@ function training(save, hero) {
   const canReset = trackIds.some(key => ranks[key])
   const form = formOf(hero)
   const [name, power] = t.forms[form]
+  const gate = morphGate(hero)
   const options = save.ownedCats.map(id => `<option value="${id}" ${hero === id ? 'selected' : ''}>${esc(heroes[id][0])} · ${esc(heroes[id][1])}</option>`)
   const images = ['steak', 'heart', 'shoe']
   return `<div class="training-head">
@@ -118,7 +177,7 @@ function training(save, hero) {
       `<span class="try-on">${pic(hero)}${id === 'plain' ? '' : pic(id, id)}</span>` + t.outfits[id] + (outfitOpen(save, id) ? '' : icon('lock')),
       outfit === id ? 'chosen' : '', `data-id="${id}" aria-pressed="${outfit === id}" ${outfitOpen(save, id) ? '' : 'disabled'}`)).join('')}</div>
     <p>${t.clothes}</p>
-    <div class="award awakening">${pic(form + 3)}<div>${esc(t.awakening({ name, power }))}</div>${icon(save.relics.includes('fox') ? 'check' : 'lock')}</div>`
+    <div class="award awakening">${pic(form + 3)}<div>${esc(j.awakening({ name, power, level: gate.level, relic: relics[gate.id][0] }))}</div>${icon(save.relics.includes(gate.id) ? 'check' : 'lock')}</div>`
 }
 
 function mysteries(save) {
@@ -136,7 +195,7 @@ function mysteries(save) {
       const [name, hint] = t.cluesList[id]
       const solved = save.secrets.includes(id)
       const found = solved || ready(save, clue)
-      const open = openMap(save, offers.get(hero).stage)
+      const open = knownDistrict(save, offers.get(hero).stage)
       const pick = solved && (unlocked(save, hero) || canRecruit(save, hero)) && !save.active
       const status = solved ? heroes[hero][0] : found ? t.code({ text: phrase }) : requirement(save, clue)
       return `<article class="award">${pic(solved ? hero : 'box')}<div><b>${esc(name)}</b>
@@ -165,15 +224,29 @@ export function modeHint(stage, id) {
   return trail.relicGate({ name: relics[key][0], place: where === -1 ? trail.house : lands[where][0] })
 }
 
+export function openingCard(save) {
+  const active = save.options.cards && save.relics.includes('deck')
+  const unarmed = save.options.pacifist && save.relics.includes('mutePaw')
+  if (!active) return { name: trail.disabled, desc: '', solitary: false }
+  if (save.options.randomCard) return { name: trail.option.randomCard, desc: '', solitary: false }
+  const blocked = unarmed && save.oath === 'solitary'
+  if (!save.oath || blocked) return { name: j.opening, desc: blocked ? j.noSolo : '', solitary: false }
+  const [name, desc] = vows[save.oath]
+  return { name, desc, solitary: save.oath === 'solitary' }
+}
+
 export function settings(save, config) {
   const flags = config.flags
   const hasSlot = save.relics.includes('compass')
+  const unarmed = save.options.pacifist && save.relics.includes('mutePaw')
+  const card = openingCard(save)
+  const limit = card.solitary ? 1 : save.limitSlots
   const slots = Array.from({ length: maxSlots(save.relics) + 1 }, (_, i) =>
-    option(i, i || t.automatic, save.limitSlots === i, !hasSlot && i > 0))
+    option(i, i || t.automatic, !unarmed && limit === i, unarmed || card.solitary || !hasSlot && i > 0))
   return `${heading(t.prepare, 'back', tag(lands[config.stage][0]))}
     <div class="sheet">
-      <div class="camp-intro">${title(save.oath ? vows[save.oath][0] : t.empty)}${action('deck', t.pickOath + icon('next'), 'tiny')}</div>
-      ${save.oath ? `<p>${esc(vows[save.oath][1])}</p>` : ''}
+      <div class="camp-intro">${title(card.name)}${action('deck', t.pickOath + icon('next'), 'tiny')}</div>
+      ${card.desc ? `<p>${esc(card.desc)}</p>` : ''}
       <div class="camp-intro">${title(t.modes)}${action('mode', rules.night[0], 'tiny', 'data-id="night"')}</div>
       <p>${t.modeHint}</p>
       <div class="rules-list">${modifiers.map(id => {
@@ -189,13 +262,16 @@ export function settings(save, config) {
         return action('preference', trail.option[id] + (enabled ? tag(active ? ui.on : ui.off) : icon('lock')),
           active ? 'active' : '', `data-id="${id}" aria-pressed="${active}" title="${esc(relics[relic][1])}"`)
       }).join('')}</div>
-      ${title(t.slotTitle)}<div class="tabs slots">${slots.join('')}</div><p>${t.slotHint}</p>
+      ${title(t.slotTitle)}<div class="tabs slots">${slots.join('')}</div><p>${unarmed ? j.unarmed : t.slotHint}</p>
     </div><div class="foot">${primary('back', ui.yes)}</div>`
 }
 
 export function matchText(id) {
   const record = weapons[id]
-  if (record.morph) return trail.morph({ name: heroes[record.morph][0] })
+  if (record.morph) {
+    const gate = morphGate(record.morph)
+    return j.morph({ hero: heroes[record.morph][0], level: gate.level, relic: relics[gate.id][0] })
+  }
   if (!record.charm && !record.chain) return arms[id][1]
   const items = requirements(id).map(key => record.full ? trail.need({ name: charms[key][0], n: charmCap(key) }) : charms[key][0])
   return trail.gear({ name: arms[id][0], n: armCap(id), items })
@@ -216,37 +292,114 @@ export function recipeBook(save) {
     }).join('')}</div>`
 }
 
-export function adventure(book) {
+const postName = key => j.postName[key] || trek.target[key]
+
+export function storyProgress(g) {
+  if (!g.story) return ''
+  return `<div class="postmarks">${postmarks[g.story].map(([key, need]) => {
+    const have = progressOf(g, key)
+    const kept = g.postmarks && g.postmarks.includes(key)
+    const mark = kept ? j.earned({ task: postName(key) }) : j.progress({ task: postName(key), have, need })
+    return tag(mark, kept || have >= need ? 'mint' : '')
+  }).join('')}</div>`
+}
+
+export function storyNews(report) {
+  const updates = []
+  if (report.earned) updates.push(j.newMarks({ n: report.earned }))
+  if (report.fish) updates.push(report.gift ? trek.returned : j.present(report))
+  if (report.done) updates.push(report.tier >= maxTier ? j.final : j.complete)
+  else if (report.next) updates.push(j.next({ name: trek.pages[report.next][0] }))
+  return updates
+}
+
+function mailCrew(book, rank) {
+  const name = rank.envoy ? heroes[rank.envoy][0] : j.defaultHero
+  const weapon = rank.loadout ? itemName(rank.loadout) : j.defaultGear
+  const count = markCount(book)
+  const button = (kind, id, picture, text, status, open = true) => {
+    const selected = rank[kind] === id
+    const attrs = `data-id="${id}" aria-pressed="${selected}" ${book.active || !open ? 'disabled' : ''}`
+    return action(kind, `${pic(picture)}<span>${esc(text)}${status ? `<small>${esc(status)}</small>` : ''}</span>${!open ? icon('lock') : selected ? icon('check') : ''}`,
+      'crew-pick' + (selected ? ' chosen' : ''), attrs)
+  }
+  return `<details class="dispatch">
+    <summary>${pic(rank.envoy || 'mail')}<b>${esc(name)}</b>${pic(rank.loadout || 'stall')}<b>${esc(weapon)}</b>${tag(j.prepare)}</summary>
+    <div class="camp-intro">${title(j.courier)}${tag(j.markCount({ count }), 'mint')}</div>
+    <div class="crew-picks">${button('envoy', '', 'mail', j.defaultHero)}
+      ${couriers(book).map(({ hero, ready, need, page }) => {
+        const gate = page ? j.pass({ name: trek.pages[page][0] }) : j.markCount({ count: need })
+        return button('envoy', hero, hero, heroes[hero][0], ready ? itemName(cats[hero].weapon) : gate, ready)
+      }).join('')}</div>
+    ${title(j.loadout)}
+    <div class="crew-picks">${button('loadout', '', 'stall', j.defaultGear)}
+      ${rank.purchases.map(id => button('loadout', id, id, itemName(id))).join('')}</div>
+    ${note(j.pack)}
+  </details>`
+}
+
+function letter(save, id, i) {
+  const book = save.story
   const rank = book.ranks[book.line]
+  const { stage, hero, target, minutes, need } = chapters[id]
+  const page = book.pages[id]
+  const open = chapterOpen(book, id, save)
+  const status = page ? trek.best({ time: clock(page.best), n: page.wins }) : ''
+  const aim = trek.goal({ time: clock(minutes * 60), task: trek.target[target], n: need })
+  const marks = marksOf(page)
+  const extras = postmarks[id].map(([key, n]) => {
+    const task = j.mark({ task: postName(key), n })
+    return marks.includes(key) ? tag(j.earned({ task }), 'mint') : tag(task)
+  }).join('')
+  return `<article class="chapter ${open ? '' : 'closed'}"><div class="postcard">${pic('stage' + stage)}${pic(rank.envoy || hero)}
+    ${page && page.wins ? icon('check') : open ? '' : icon('lock')}</div>
+    <div><b>${esc(trek.head({ n: i + 1, name: trek.pages[id][0] }))}</b>
+    <p>${esc(trek.pages[id][1])}</p><strong>${esc(aim)}</strong>
+    <div class="postmarks">${extras}</div>
+    <small>${esc(trek.gear({ n: routeWeapons(id, rank).length, oath: vows[chapters[id].oath][0] }))}</small>
+    ${status ? `<small>${esc(status)}</small>` : ''}
+    ${!open ? `<small>${trek.locked}</small>` : book.active ? '' : action('chapter', trek.open + icon('next'), 'tiny', `data-id="${id}"`)}</div></article>`
+}
+
+function promotion(book, rank) {
   const free = remaining(rank)
-  return `${heading(trek.title, 'back', `<div class="row chapter-mark">${pic('postage')}${tag(trek.stamps({ n: book.stamps }), 'mint')}</div>`)}
-    <div class="tabs voyages">${trek.routes.map((name, n) => action('route', name, n === book.line ? 'active' : '', `data-index="${n}"`)).join('')}</div>
+  const legacy = (rank.points.power || 0) + (rank.points.health || 0)
+  const capped = rank.tier >= maxTier
+  return `<div class="camp-intro">${title(trek.tier({ n: rank.tier, free }))}${action('ascend', capped ? ui.capped : trek.ascend, 'tiny', capped || !completed(book) || book.active ? 'disabled' : '')}</div>
+    ${note(j.tierInfo({ max: maxTier }))}${legacy ? note(j.retained({ n: legacy })) : ''}
+    ${rank.tier > maxTier ? note(j.oldTier({ max: maxTier })) : ''}
+    <div class="tabs rank-points">${points.map(key => {
+      const n = rank.points[key], cap = pointCaps[key]
+      return action('allocate', esc(j.stat({ name: j.pointName[key], n, cap })), '', `data-id="${key}" ${free && n < cap && !book.active ? '' : 'disabled'}`)
+    }).join('')}
+      ${action('allocate', trek.reset, '', `data-id="reset" ${Math.min(rank.tier, maxTier) > free && !book.active ? '' : 'disabled'}`)}</div>`
+}
+
+export function adventure(save) {
+  const book = save.story, rank = book.ranks[book.line]
+  const frame = `${heading(trek.title, 'back', `<div class="row chapter-mark">${pic('postage')}${tag(trek.stamps({ n: book.stamps }), 'mint')}</div>`)}
+    <div class="tabs voyages">${trek.routes.map((name, n) => action('route', (routeOpen(book, save, n) ? '' : icon('lock')) + esc(name), n === book.line ? 'active' : '', `data-index="${n}"`)).join('')}</div>
     <div class="sheet">
-      ${book.active ? `<div class="resume-story">${primary('resumeStory', trek.resume)}</div>` : ''}
-      <div class="camp-intro">${note(trek.instructions)}${action('bazaar', pic('stall') + trek.market, 'tiny stall-link')}</div>
-      <div class="chapters">${routes[book.line].map((id, i) => {
-        const { stage, hero, target, minutes, need } = chapters[id]
-        const page = book.pages[id]
-        const open = chapterOpen(book, id)
-        const status = page ? trek.best({ time: clock(page.best), n: page.wins }) : ''
-        const aim = trek.goal({ time: clock(minutes * 60), task: trek.target[target], n: need })
-        return `<article class="chapter ${open ? '' : 'closed'}"><div class="postcard">${pic('stage' + stage)}${pic(hero)}
-          ${page && page.wins ? icon('check') : open ? '' : icon('lock')}</div>
-          <div><b>${esc(trek.head({ n: i + 1, name: trek.pages[id][0] }))}</b>
-          <p>${esc(trek.pages[id][1])}</p><strong>${esc(aim)}</strong>
-          <small>${esc(trek.gear({ n: routeWeapons(id, rank).length, oath: vows[chapters[id].oath][0] }))}</small>
-          ${status ? `<small>${esc(status)}</small>` : ''}
-          ${!open ? `<small>${trek.locked}</small>` : book.active ? '' : action('chapter', trek.open + icon('next'), 'tiny', `data-id="${id}"`)}</div></article>`
-      }).join('')}</div>
-      <div class="camp-intro">${title(trek.tier({ n: rank.tier, free }))}${action('ascend', trek.ascend, 'tiny', !completed(book) || book.active ? 'disabled' : '')}</div>
-      ${note(trek.tierInfo)}
-      <div class="tabs rank-points">${points.map(key => action('allocate', trek.stats({ name: trek.pointName[key], n: rank.points[key] }), '', `data-id="${key}" ${free ? '' : 'disabled'}`)).join('')}
-        ${action('allocate', trek.reset, '', 'data-id="reset"')}</div>
-      ${title(trek.kits)}<p>${trek.kitsHelp}</p>
-      <div class="award-list">${Object.entries(kits).map(([id, cost], i) => {
-        const have = book.kits.includes(id)
-        return `<div class="award">${pic(['heart', 'magnet', 'guard', 'potion'][i])}<div><b>${trek[id][0]}</b><p>${trek[id][1]}</p></div>
-          ${action('kit', have ? trek.pack : trek.stamps({ n: cost }), 'tiny', `data-id="${id}" ${have || book.stamps < cost ? 'disabled' : ''}`)}</div>`
-      }).join('')}</div>
-    </div>`
+      ${book.active ? `<div class="resume-story">${primary('resumeStory', trek.resume)}</div>` : ''}`
+  if (!routeOpen(book, save)) {
+    const gate = junctions[book.line], missing = !save.relics.includes('postbag')
+    const picture = missing ? maps.findIndex(m => m.relics.includes('postbag')) : gate.stage
+    const map = lands[picture][0]
+    const hint = missing ? j.postbag({ relic: relics.postbag[0], map }) : j.junction({ chapter: trek.pages[gate.page][0], map })
+    return `${frame}<div class="route-seal">${pic('stage' + picture)}${title(trek.routes[book.line])}${note(hint)}</div></div>`
+  }
+  return `${frame}
+    <div class="camp-intro">${note(j.instructions)}${action('bazaar', pic('stall') + trek.market, 'tiny stall-link')}</div>
+    ${mailCrew(book, rank)}
+    <div class="chapters">${routes[book.line].map((id, i) => letter(save, id, i)).join('')}</div>
+    ${promotion(book, rank)}
+    ${title(trek.kits)}<p>${trek.kitsHelp}</p>
+    <div class="award-list">${Object.entries(kits).map(([id, cost]) => {
+      const have = book.kits.includes(id)
+      const [stat] = kitUpgrades[id]
+      const [name, effect] = trek[id] || j.kits[id]
+      return `<div class="award">${pic(talents[stat].icon)}<div><b>${esc(name)}</b><p>${esc(effect)}</p></div>
+        ${action('kit', have ? trek.pack : trek.stamps({ n: cost }), 'tiny', `data-id="${id}" ${have || book.stamps < cost ? 'disabled' : ''}`)}</div>`
+    }).join('')}</div>
+  </div>`
 }

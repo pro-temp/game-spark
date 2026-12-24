@@ -2,7 +2,9 @@ import { STEP as dt, TAU, bearing, distance2, offset, weapons, clamp } from './d
 import { excursion } from './moves.js'
 import { blocked } from './terrain.js'
 import { cooldown } from './traits.js'
-import { areaOf, velocity } from './forge.js'
+import { areaOf, velocity, persistence } from './forge.js'
+import { branchIds } from './arsenal.js'
+import { tickCharms } from './omens.js'
 
 export function closest(g, point, range, skip) {
   let target = null, best = range * range
@@ -15,24 +17,29 @@ export function closest(g, point, range, skip) {
 }
 
 export function burst(g, center, r, damage, w, color, knock = 55, chill = 0) {
+  let down = 0
   for (const e of g.enemies) {
     if (e.hp <= 0 || distance2(e, center) > (r + e.r) ** 2) continue
     g.hit(e, damage, w, knock)
+    if (e.hp <= 0 && !e.lantern) down++
     e.slow = Math.max(e.slow, chill)
   }
   g.event('burst', center, { r, color, weapon: w ? w.id : '' })
+  return down
 }
 
 function launch(g, w, from, angle, power, speed, life, radius, pierce, kind) {
   const shot = {
     kind, w, x: from.x, y: from.y, angle, power, speed: speed * g.s.velocity * (w ? velocity(w) : 1),
-    life: life * g.s.time, r: radius * (w ? areaOf(g, w) : g.s.area), age: 0, pierce, hit: new Set(), trail: []
+    life: life * g.s.time * (w ? persistence(w) : 1), r: radius * (w ? areaOf(g, w) : g.s.area),
+    age: 0, pierce: pierce + (w ? 2 * (w.boost.pierce || 0) : 0), hit: new Set(), trail: []
   }
   g.shots.push(shot)
   return shot
 }
 
 function strike(g, origin, angle, reach, thickness, power, w, color) {
+  if (w) reach *= persistence(w)
   const cos = Math.cos(angle), sin = Math.sin(angle)
   for (const e of g.enemies) {
     const x = e.x - origin.x, y = e.y - origin.y
@@ -41,7 +48,7 @@ function strike(g, origin, angle, reach, thickness, power, w, color) {
       g.hit(e, power, w, 35)
     }
   }
-  g.event('beam', origin, { angle, r: thickness, reach, color })
+  g.event('beam', origin, { angle, r: thickness, reach, color, weapon: w ? w.id : '', evolved: Boolean(w && w.evolved) })
 }
 
 export function orbit(g, i, count, distance, rotation) {
@@ -52,29 +59,66 @@ export function orbit(g, i, count, distance, rotation) {
 export function satellites(g, w) {
   const n = 2 + Math.floor(w.rank / 2) + g.s.count + w.boost.amount
   const ice = w.id === 'ice'
+  const speed = g.s.velocity * velocity(w)
   const result = []
   for (let i = 0; i < n; i++) {
-    result.push(orbit(g, i, n, ice ? 74 + w.rank * 4 : 66, (ice ? 2.84 : -1.51) * velocity(w)))
-    if (ice && w.evolved) result.push(orbit(g, i, n, 147, -2.32 * velocity(w)))
+    result.push(orbit(g, i, n, ice ? 74 + w.rank * 4 : 66, (ice ? 2.84 : -1.51) * speed))
+    if (ice && w.evolved) result.push(orbit(g, i, n, 147, -2.32 * speed))
   }
   return result
 }
 
 function impact(g, w, kind, at, power, r, delay) {
-  g.zones.push({ x: at.x, y: at.y, fromX: g.p.x, fromY: g.p.y, kind, w, r, power, delay, wait: delay, life: 0, tick: 0 })
+  if (kind === 'rocket' || kind === 'star' || w.id === 'shuttle') delay /= g.s.velocity * velocity(w)
+  g.zones.push({ x: at.x, y: at.y, fromX: g.p.x, fromY: g.p.y, kind, w, source: w.id,
+    r, power, delay, wait: delay, life: 0, tick: 0 })
 }
 
 const tools = { launch, strike, burst, impact, closest }
 
+const fireTools = new Set(['emberLamp', 'candle', 'rocket', 'dragon', 'sunbird'])
+function shoalAttack(g, w, from, target, damage) {
+  const school = w.school
+  if (school.includes('koi') && w.casts % 5 === 0) g.fish++
+  if (w.casts % 3 === 0) {
+    if (school.includes('jelly')) g.heal(1)
+    if (school.includes('eel')) {
+      const seen = new Set()
+      let start = from, next = target
+      for (let i = 0; next && i < 4; i++) {
+        g.event('arc', start, { toX: next.x, toY: next.y, color: '#76f2dd' })
+        g.hit(next, damage * .83, w, 32)
+        seen.add(next.id)
+        start = next
+        next = closest(g, start, 250 * areaOf(g, w), seen)
+      }
+    }
+  }
+  if (w.crowned) {
+    for (let i = 0; i < school.length; i++) {
+      const angle = w.casts * .78 + TAU * i / school.length
+      const fish = launch(g, w, offset(from, angle, 37), angle + .83, damage, 370, 1.58, 17, 7, school[i])
+      fish.seek = 5.5
+      fish.crowned = true
+    }
+    g.event('tide', from, { crowned: true })
+  }
+}
+
 function cast(g, w, from, target, bonus = 1) {
   const { rank, evolved: evo, id } = w
   const { power, color } = weapons[id]
+  if (g.charms.furMask && fireTools.has(id)) bonus *= 1.6
+  if (!w.school && branchIds.includes(id)) w.school = [id]
+  if (w.school && w.school.includes('sword')) bonus *= 1.2
   const a = bearing(from, target)
   g.event('cast', from, { weapon: id, angle: a, evolved: evo })
   const s = g.s, area = areaOf(g, w)
   const damage = power * (1 + (rank - 1) * .23) * (evo ? 1.32 : 1) * bonus * (1 + .12 * w.boost.power)
-  const extra = Math.floor(rank / 2) + s.count + w.boost.amount
-  const strength = damage * (1 + .12 * s.count)
+  if (w.school) shoalAttack(g, w, from, target, damage)
+  const count = s.count + w.boost.amount
+  const extra = Math.floor(rank / 2) + count
+  const strength = id === 'paw' || id === 'moon' ? damage : damage * (1 + .12 * s.count)
   const spread = (i, n, step) => a + (i - (n - 1) / 2) * step
   if (w.union === 'loom') {
     for (const side of [-1, 1]) {
@@ -91,9 +135,9 @@ function cast(g, w, from, target, bonus = 1) {
   switch (id) {
     case 'paw': {
       // Wide traveling slashes can cut through an entire line of mice.
-      const n = 1 + Math.floor((rank + 1) / 4) + Number(evo) + w.boost.amount
+      const n = 1 + Math.floor((rank + 1) / 4) + Number(evo) + count
       for (let i = 0; i < n; i++) {
-        const direction = w.boost.amount ? a + TAU * i / n :
+        const direction = count ? a + TAU * i / n :
           i === 2 ? a + Math.PI : !i ? a : a + (w.casts % 2 ? 1.04 : -1.04)
         launch(g, w, from, direction, strength, 465, .51 + rank * .045, 29 + 3 * rank, 25, id)
       }
@@ -104,7 +148,7 @@ function cast(g, w, from, target, bonus = 1) {
       break
     }
     case 'yarn': {
-      const n = 1 + Math.floor(rank / 3) + s.count + w.boost.amount
+      const n = 1 + Math.floor(rank / 3) + count
       for (let i = 0; i < n; i++) {
         launch(g, w, from, spread(i, n, .42), damage, 380, 1.85, 15 + rank * 2, 3 + rank, id)
       }
@@ -112,7 +156,7 @@ function cast(g, w, from, target, bonus = 1) {
     }
     case 'bell': {
       const r = (139 + rank * 13) * area
-      burst(g, from, r, strength, w, color, 177, .48 * s.time)
+      burst(g, from, r, strength, w, color, 177, .48 * s.time * persistence(w))
       if (w.mastery) for (const cat of g.allies) burst(g, cat, r * .62, strength * .47, w, color)
       if (evo) {
         impact(g, w, 'echo', from, strength, r * 1.25, .24)
@@ -154,11 +198,11 @@ function cast(g, w, from, target, bonus = 1) {
         if (e.hp <= 0 || distance2(e, from) > (147 + (31 + rank) * area + e.r) ** 2) continue
         if (crystals.some(c => distance2(e, c) <= (e.r + (31 + rank) * area) ** 2)) {
           g.hit(e, damage, w, 66)
-          e.slow = 1.7 * s.time
+          e.slow = Math.max(e.slow, 1.7 * s.time * persistence(w))
           if (w.mastery && !e.boss && !e.elite) e.frozen = 1
         }
       }
-      if (evo && w.casts % 4 === 0) burst(g, from, 203 * area, damage, w, color, 79, 2)
+      if (evo && w.casts % 4 === 0) burst(g, from, 203 * area, damage, w, color, 79, 2 * persistence(w))
       break
     }
     case 'tea':
@@ -186,7 +230,7 @@ function cast(g, w, from, target, bonus = 1) {
       break
     }
     case 'moon': {
-      const n = 1 + Math.floor(rank / 4) + Number(evo) + w.boost.amount
+      const n = 1 + Math.floor(rank / 4) + Number(evo) + count
       for (let i = 0; i < n; i++) {
         const dir = a + i * TAU / n
         const rays = evo ? [dir, dir + Math.PI / n] : [dir]
@@ -212,6 +256,18 @@ function cast(g, w, from, target, bonus = 1) {
     default:
       excursion(g, w, from, target, damage, extra, tools)
   }
+}
+
+function bounce(g, b) {
+  if (!g.signs.includes('luckyBounce') || b.ricochet) return
+  b.ricochet = true
+  // Copy the resolved flight once. Applying launch() again would double
+  // velocity, area, lifetime and pierce bonuses and reset the bounce limit.
+  const target = closest(g, b, 360, b.hit)
+  const angle = target ? bearing(b, target) : b.angle
+  const split = { ...b, power: b.power * .5, angle: angle + .44, hit: new Set(b.hit), trail: [] }
+  g.shots.push(split)
+  g.event('ricochet', b, { angle, r: b.r, color: weapons[b.kind].color })
 }
 
 function moveShots(g) {
@@ -266,12 +322,13 @@ function moveShots(g) {
       b.hit.clear()
       b.rebound++
       if (b.rebound > 5) continue
+      bounce(g, b)
     }
     if ((b.kind === 'bamboo' || b.kind === 'sword') && blocked(g, b)) continue
     for (const e of g.enemies) {
       if (e.hp <= 0 || distance2(e, b) > (e.r + b.r) ** 2 || b.hit.has(e.id)) continue
       b.hit.add(e.id)
-      g.hit(e, b.power, b.w, b.kind === 'paw' ? 177 : 51)
+      g.hit(e, b.power, b.w, b.ricochet ? 205 : b.kind === 'paw' ? 177 : 51)
       if (b.heal) { g.heal(1); b.heal = false }
       if (b.slow) e.slow = Math.max(e.slow, b.slow)
       if (b.splash && b.hit.size <= 3) burst(g, e, b.splash * areaOf(g, b.w), b.power * .7, b.w, weapons[b.kind].color)
@@ -286,6 +343,7 @@ function moveShots(g) {
         }
         const to = closest(g, e, 305, b.hit)
         b.angle = to ? bearing(b, to) : b.angle + Math.PI
+        bounce(g, b)
         break
       }
     }
@@ -302,17 +360,18 @@ function moveShots(g) {
 function updateZones(g) {
   let n = 0
   for (const z of g.zones) {
-    const color = weapons[z.kind === 'star' ? 'star' : z.w.id].color
+    const source = z.kind === 'star' ? 'star' : z.source || z.w.id
+    const color = weapons[source].color
     z.wait -= dt
     if (z.wait <= 0) {
       if (z.kind === 'tea' || z.kind === 'pool') {
         z.life += dt
         z.tick -= dt
         if (z.tick <= 0) {
-          burst(g, z, z.r, z.power, z.w, color, 0, z.w.id === 'jelly' ? 1.5 : .45)
+          burst(g, z, z.r, z.power, z.w, color, 0, source === 'jelly' ? 1.5 : .45)
           z.tick = .46
         }
-        if (z.life > 2.7 * g.s.time) continue
+        if (z.life > 2.7 * g.s.time * persistence(z.w)) continue
       } else {
         burst(g, z, z.r, z.power, z.w, color, 110)
         if (z.w.mastery && z.kind === 'rocket') {
@@ -332,6 +391,7 @@ function updateZones(g) {
 }
 
 export function attack(g) {
+  tickCharms(g, tools)
   const p = g.p
   const boost = g.haste > 0 ? .58 : 1
   for (const w of g.arms) {
@@ -346,7 +406,8 @@ export function attack(g) {
     cast(g, w, p, t)
     if (g.perks.includes('echo') && w.casts % 4 === 0) cast(g, w, p, t, .72)
     const speed = w.id === 'ice' ? 1.22 : 1
-    w.delay = weapons[w.id].interval * cooldown(g) * (1 - (w.rank - 1) * .047) * boost / (speed * (1 + .07 * w.boost.haste))
+    const tide = w.school && w.school.includes('octo') ? .85 : 1
+    w.delay = weapons[w.id].interval * cooldown(g) * tide * (1 - (w.rank - 1) * .047) * boost / (speed * (1 + .07 * w.boost.haste))
   }
   for (const shade of g.shades) {
     shade.delay -= dt

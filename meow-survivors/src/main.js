@@ -1,10 +1,11 @@
-import { trail, page, ui, heroes, expedition as trip, trek, camp } from './copy.js'
+import { nightbook as book, trail, page, ui, heroes, expedition as trip, trek, camp } from './copy.js'
 import { STEP, maps, modifiers, modeFor } from './data.js'
 import { $, heading, loadArt, loadParty, fill } from './widgets.js'
-import { freshSave, readSave, persist, unlocked, openMode, openMap, buy, refund, invested, settle, collect, recruit } from './progress.js'
-import { offers, canRecruit } from './recruitment.js'
+import { freshSave, readSave, switchSlot, persist, unlocked, openMode, openMap, buy, refund, invested, settle, collect, recruit } from './progress.js'
+import { offers, canRecruit, pendingPairs } from './recruitment.js'
 import { modeOptions, routesFor } from './routes.js'
-import { recipient, squadFor } from './party.js'
+import { clearedBy } from './nightbook.js'
+import { recipient, squadFor, crewTactic, cycleTactic } from './party.js'
 import { Run } from './run.js'
 import { snapshot, restore } from './checkpoint.js'
 import { View } from './view.js'
@@ -12,15 +13,15 @@ import { Hud } from './hud.js'
 import { Input } from './input.js'
 import { Audio } from './audio.js'
 import { Pilot } from './demo.js'
-import { trade } from './exploration.js'
+import { trade, tradePrice, canTrade } from './exploration.js'
 import { maxSlots, refine, removePearls, train, resetTraining, toggleExclusion, hasOath, password, secrets, outfitOpen } from './collection.js'
-import { chapters, chapterOpen, pack, buyKit, patronize, ascend, allocate, routes } from './voyage.js'
+import { chapterOpen, routeOpen, canLead, setEnvoy, setLoadout, pack, buyKit, patronize, ascend, allocate, routes } from './voyage.js'
 import { rewardTypes } from './forge.js'
 import * as lodge from './camp.js'
 import * as menus from './menus.js'
 import * as panels from './panels.js'
 
-const save = readSave()
+let save = readSave()
 const audio = new Audio(save.settings)
 const game = {
   screen: 'loading', history: [], tab: 'arms', config: null, query: '',
@@ -72,7 +73,8 @@ function show(screen, remember = true) {
       $('overlay').replaceChildren()
       menus.home(save)
       break
-    case 'crew': dialog(menus.crew(save, config), 'book workshop'); break
+    case 'slots': dialog(menus.saveSlots(save), 'compact slot-panel'); break
+    case 'crew': dialog(lodge.crew(save, config), 'book workshop'); break
     case 'roster': dialog(menus.roster(save, config.hero, game.query), 'roster'); break
     case 'offer': dialog(menus.purchase(save, config.hero), 'compact'); break
     case 'manual': dialog(heading(trail.guide) + `<div class="sheet">${menus.manual(save, recipient(g))}</div>`, 'book'); break
@@ -84,7 +86,7 @@ function show(screen, remember = true) {
       game.walker = { x: 50, y: 94, tx: 50, ty: 94, shop: '' }
       dialog(lodge.bazaar(save.story, game.street), 'book fair')
       break
-    case 'adventure': dialog(lodge.adventure(save.story), 'book workshop'); break
+    case 'adventure': dialog(lodge.adventure(save), 'book workshop'); break
     case 'shop': dialog(menus.shop(save)); break
     case 'refund': dialog(menus.confirmAction(ui.refundBody({ n: invested(save) }), 'reset'), 'compact'); break
     case 'journal':
@@ -144,7 +146,7 @@ function resumeRun(story = false) {
   let g
   try {
     g = restore(JSON.parse(owner.active))
-    if (story ? !chapterOpen(save.story, g.story) || chapters[g.story].hero !== g.hero :
+    if (story ? !chapterOpen(save.story, g.story, save) || !canLead(save.story, g.story, g.hero) :
       g.story || !unlocked(save, g.hero)) throw new Error('Unknown party leader')
   } catch (error) {
     console.warn(error)
@@ -170,7 +172,7 @@ function start(demo = false) {
 }
 
 function beginStory(id) {
-  if (save.story.active || !chapterOpen(save.story, id)) return
+  if (save.story.active || !chapterOpen(save.story, id, save)) return
   return enter(new Run(pack(save.story, id, freshSave(), save)), false, false)
 }
 
@@ -287,9 +289,12 @@ document.addEventListener('change', e => {
 function refresh() {
   const sheet = $('overlay').querySelector('.sheet,.select-body')
   const scroll = sheet.scrollTop
+  const expanded = [...sheet.querySelectorAll('details')].map(d => d.open)
   persist(save)
   show(game.screen, false)
-  $('overlay').querySelector('.sheet,.select-body').scrollTop = scroll
+  const next = $('overlay').querySelector('.sheet,.select-body')
+  next.querySelectorAll('details').forEach((d, i) => { if (expanded[i]) d.open = true })
+  next.scrollTop = scroll
 }
 
 function press(act, id, i) {
@@ -298,17 +303,40 @@ function press(act, id, i) {
   switch (act) {
     case 'start': case 'official': return official()
     case 'back': return back()
+    case 'slots': return show('slots')
+    case 'useSlot': {
+      const selected = switchSlot(save, i)
+      if (selected === save) return notice(ui.noSave)
+      save = selected
+      audio.settings = save.settings
+      audio.apply()
+      game.mentor = save.hero
+      game.config = null
+      game.query = game.albumQuery = ''
+      game.albumTop = 0
+      home()
+      return notice(book.switched({ n: i + 1 }))
+    }
     case 'quick': {
       if (save.active || !save.relics.includes('shuffle')) return
       const stages = routesFor(save).filter(i => openMap(save, i))
-      const missing = stages.filter(i => !save.stages[i].wins || maps[i].relics.some(key => !save.relics.includes(key)))
-      const cats = save.ownedCats.filter(id => !save.winners.includes(id))
-      const pick = (a, b) => { const list = a.length ? a : b; return list[Math.floor(Math.random() * list.length)] }
-      const stage = pick(missing, stages)
-      game.config = { stage, hero: pick(cats, save.ownedCats), flags: save.flags.filter(id => openMode(save, id, stage)) }
+      const pick = list => list[Math.floor(Math.random() * list.length)]
+      const missions = pendingPairs(save)
+      const unfinished = stages.filter(i => !save.stages[i].wins || maps[i].relics.some(key => !save.relics.includes(key)))
+      const duo = missions.length ? pick(missions) : null
+      const stage = duo ? duo.stage : pick(unfinished.length ? unfinished : stages)
+      const cats = save.ownedCats.filter(id => !clearedBy(save, id, stage))
+      const hero = duo ? duo.hero : pick(cats.length ? cats : save.ownedCats)
+      game.config = { stage, hero, flags: save.flags.filter(id => openMode(save, id, stage)) }
       return start()
     }
     case 'crew': return show('crew')
+    case 'tactic':
+      if (cycleTactic(save, id)) refresh()
+      return
+    case 'battleTactic':
+      if (!game.demo && crewTactic(g, save, id)) refresh()
+      return
     case 'mate': {
       if (!unlocked(save, id) || id === config.hero || !save.relics.includes('flock')) return
       const team = squadFor(save, config.hero)
@@ -387,6 +415,12 @@ function press(act, id, i) {
       if (routes[i]) save.story.line = i
       persist(save)
       return show('adventure', false)
+    case 'envoy':
+      if (setEnvoy(save.story, id)) refresh()
+      return
+    case 'loadout':
+      if (setLoadout(save.story, id)) refresh()
+      return
     case 'ascend': return show('ascend')
     case 'restartRoute':
       if (ascend(save.story)) persist(save)
@@ -394,7 +428,10 @@ function press(act, id, i) {
     case 'allocate':
       if (allocate(save.story, id)) refresh()
       return
-    case 'bazaar': game.street = 0; return show('bazaar')
+    case 'bazaar':
+      if (!routeOpen(save.story, save)) return notice(menus.modeUnlock('postbag'))
+      game.street = 0
+      return show('bazaar')
     case 'street': game.street = i; return show('bazaar', false)
     case 'stand': {
       const stall = document.querySelector(`.stand[data-id="${id}"]`)
@@ -444,6 +481,7 @@ function press(act, id, i) {
       return
     }
     case 'toggle':
+      if (id === 'voice' && !save.relics.includes('shout')) return notice(menus.modeUnlock('shout'))
       save.settings[id] = !save.settings[id]
       audio.apply()
       persist(save)
@@ -551,7 +589,12 @@ function press(act, id, i) {
     case 'randomSign': return choose(Math.floor(g.rng() * g.menu.cards.length))
     case 'accept': return choose(0)
     case 'trade':
-      if (!trade(g, id)) return notice(ui.poor)
+      if (!canTrade(g, id)) {
+        show('reward', false)
+        return notice(trip.sold)
+      }
+      if (g.fish < tradePrice(g, id) + Number(g.pledged)) return notice(g.pledged ? book.lastCoin : ui.poor)
+      if (!trade(g, id)) return notice(trip.sold)
       show('reward', false)
       audio.play('coin')
       return notice(id === 'pearl' ? trail.pearl[g.lastPearl] : trip.bought)

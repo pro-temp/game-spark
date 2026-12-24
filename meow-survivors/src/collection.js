@@ -1,8 +1,9 @@
 import { weapons, cats, charmIds, weaponIds, MAX_WEAPONS } from './data.js'
+import { morphRelics } from './routes.js'
 
 // Lifetime records only grow. Read eligibility from these once per patrol,
 // so a suspended run keeps its own loot table even after a visit to camp.
-export const gear = {
+const previousGear = {
   paw: [], yarn: [], bell: [],
   feather: ['kills', 50], fish: ['rescues', 1], bolt: ['level', 8], ice: ['best', 300],
   tea: ['seals', 1], rocket: ['relics', 3], crane: ['friends', 3],
@@ -22,6 +23,21 @@ export const gear = {
   perfume: ['friends', 2], kettle: ['best', 90], emberHeart: ['bosses', 3]
 }
 
+export const gear = {
+  ...previousGear,
+  tea: ['seals', 3], rocket: ['relics', 7], crane: ['squad', 1],
+  kite: ['heroes', 2], top: ['level', 14], blossomFan: ['hurryWins', 1], bamboo: ['runs', 2],
+  brush: ['lamps', 24], emberLamp: ['lamps', 145], dice: ['relics', 5], sakura: ['cleared', 2],
+  ribbon: ['rescues', 12], shuttle: ['level', 58], sunMirror: ['mirrorWins', 1],
+  tideShell: ['duels', 2], loaf: ['earned', 9600], broom: ['kills', 55000], nib: ['rooms', 3],
+  pinwheel: ['winds', 1], pod: ['friends', 3], candle: ['encounters', 3],
+  dragon: ['bosses', 48], helm: ['guardians', 1], quill: ['evolved', 12],
+  heart: ['rescues', 5], eye: ['heroes', 3], guard: ['cleared', 1],
+  book: ['relics', 6], clover: ['evolved', 4], glass: ['bonus', 2],
+  weight: ['stormMaps', 2], coinTree: ['earned', 5800], tonic: ['runs', 3], quiver: ['bosses', 24],
+  perfume: ['bonus', 1], kettle: ['best', 660], emberHeart: ['challenge', 1]
+}
+
 const lights = {
   silk: ['kills', 50], feast: ['rescues', 1], tidepool: ['seals', 1], meteor: ['bosses', 1],
   hunter: [], river: [], shell: [], ember: ['level', 15], harvest: ['earned', 120],
@@ -36,7 +52,28 @@ const shadows = {
   twilight: ['best', 900], alchemy: ['level', 30], ruin: ['unions', 1], nightJob: ['lamps', 18],
   blackIce: ['storm', 1], cycle: ['rounds', 1], oathbound: ['heroes', 3]
 }
-export const oaths = { ...lights, ...shadows }
+const keepsakes = {
+  pawnshop: ['railFare', 1], ghostWalk: ['emptyPaws', 1], luckyBounce: ['marbleRun', 1],
+  aurora: ['firstWatch', 1], coinBurst: ['lanternLoop', 1]
+}
+export const oaths = {
+  ...lights, ...shadows, ...keepsakes,
+  silk: ['orangeYarn', 1], feast: ['fiveCans', 1], comet: ['hurryWins', 2], shade: ['rival', 1],
+  relay: ['teamRace', 1], tideWard: ['guardians', 4], ghost: ['nightShift', 1],
+  alchemy: ['alchemyLab', 1], cycle: ['longHaul', 1], oathbound: ['mascot', 1],
+  blackIce: ['doubleStorm', 1], frostbite: ['frozenPier', 1], eclipse: ['mirrorWins', 1]
+}
+
+// Preserve previous rewards on a one-time migration. A later run must meet
+// the current requirements, even if the new goals use different counters.
+export function keepLicences(save) {
+  for (const [id, rule] of Object.entries(previousGear)) {
+    if (ready(save, rule) && !knows(save, id)) save.discoveries.push(id)
+  }
+  for (const [id, rule] of Object.entries({ ...lights, ...shadows })) {
+    if (ready(save, rule) && !ready(save, oaths[id])) save.legacyCards.push(id)
+  }
+}
 export const shadowOaths = Object.keys(shadows)
 export const oathIcons = { silk: 'yarn', feast: 'can', tidepool: 'conch', meteor: 'star',
   hunter: 'evo-paw', river: 'potion', shell: 'guard', ember: 'evo-rocket', harvest: 'purse',
@@ -44,7 +81,8 @@ export const oathIcons = { silk: 'yarn', feast: 'can', tidepool: 'conch', meteor
   frostbite: 'ice', fortune: 'coinTree', relay: 'beacon', comet: 'evo-kite', tideWard: 'tide', generous: 'gift',
   lanternRain: 'lantern', solitary: 'evo-paw', ink: 'book', eclipse: 'evo-moon', eclipseGold: 'purse',
   blood: 'emberHeart', debt: 'weight', ghost: 'shade-crane', swarm: 'moth', twilight: 'evo-sunMirror',
-  alchemy: 'tonic', ruin: 'helm', nightJob: 'emberLamp', blackIce: 'iceWolf', cycle: 'loop', oathbound: 'fox' }
+  alchemy: 'tonic', ruin: 'helm', nightJob: 'emberLamp', blackIce: 'iceWolf', cycle: 'loop', oathbound: 'fox',
+  pawnshop: 'pawnbell', ghostWalk: 'mistStep', luckyBounce: 'ricochet', aurora: 'dayCoin', coinBurst: 'coinSpark' }
 
 export const supplies = ['can', 'potion', 'candy', 'purse', 'ice', 'nova', 'fever', 'choice', 'evoBox', 'charmBox', 'creel', 'trial', 'omenCard']
 export const trackIds = ['might', 'vitality', 'stride']
@@ -54,8 +92,8 @@ export const ready = (save, [key, need]) => !key || save.records[key] >= need
 export const knows = (save, id) => save.discoveries.includes(id) || ready(save, gear[id])
 export const known = (save, list) => Object.keys(list).filter(id => list === gear ? knows(save, id) : hasOath(save, id))
 export const hasOath = (save, id) => !id || Boolean(oaths[id] && save.relics.includes('deck') &&
-  (!shadowOaths.includes(id) || save.relics.includes('lanternKey')) && ready(save, oaths[id]))
-export const sealCap = save => save.relics.includes('almanac') ? Math.min(50, 3 + save.relics.length + save.upgrades.seal * 4) : 0
+  (!shadowOaths.includes(id) || save.relics.includes('lanternKey')) && (ready(save, oaths[id]) || save.legacyCards.includes(id)))
+export const sealCap = save => save.relics.includes('almanac') ? Math.min(Object.keys(gear).length + supplies.length - 3, 3 + save.relics.length + save.upgrades.seal * 5) : 0
 export const outfits = ['plain', 'bow', 'sailor', 'crown']
 export function outfitOpen(save, id) {
   if (id === 'plain') return true
@@ -63,7 +101,7 @@ export function outfitOpen(save, id) {
   return outfits.includes(id) && save.relics.includes('lucky')
 }
 export const maxSlots = () => MAX_WEAPONS
-export const armSlots = g => g.signs.includes('solitary') ? 1 : g.limitSlots || maxSlots(g.relics)
+export const armSlots = g => g.pacifist ? 0 : g.signs.includes('solitary') ? 1 : g.limitSlots || maxSlots(g.relics)
 
 export function formOf(hero) {
   const { weapon } = cats[hero]
@@ -72,8 +110,15 @@ export function formOf(hero) {
   return 'leopard'
 }
 
+export function morphGate(hero) {
+  const id = morphRelics[hero]
+  return id ? { id, level: 70 } : { id: 'fox', level: 30 }
+}
+
 export function awaken(g) {
-  if (g.form || g.level < 18 || !g.relics.includes('fox')) return
+  if (g.form) return
+  const { id, level } = morphGate(g.hero)
+  if (g.level < level || !g.relics.includes(id)) return
   g.form = formOf(g.hero)
   const start = g.arms.find(w => w.id === cats[g.hero].weapon)
   if (start && weapons[start.id].morph === g.hero) {
@@ -194,8 +239,9 @@ export function prepare(g, profile) {
   g.training = { ...(profile.training[g.hero] || untrained()) }
   g.outfit = profile.outfits[g.hero] || 'plain'
   g.limitSlots = profile.relics.includes('compass') ? profile.limitSlots : 0
-  g.availableCards = Object.keys(oaths).filter(id => hasOath(profile, id))
-  g.oath = profile.oath
+  g.pacifist = !profile.storyId && profile.options.pacifist && profile.relics.includes('mutePaw')
+  g.availableCards = Object.keys(oaths).filter(id => hasOath(profile, id) && (!g.pacifist || id !== 'solitary'))
+  g.oath = profile.storyId || g.availableCards.includes(profile.oath) ? profile.oath : ''
   g.shades = []
   g.rewardsDue = []
   g.augments = []

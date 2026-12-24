@@ -57,7 +57,31 @@ export const giftIds = Object.keys(giftWeapons)
 export const boxes = ['choice', 'creel', 'evoBox', 'charmBox']
 export const secondBrush = 'scroll'
 export const charmCap = id => masks.includes(id) ? 1 : id === 'mimic' || id === 'bag' ? 3 :
-  id === 'emberHeart' ? 2 : mapCharms.includes(id) ? 7 : 5
+  id === 'emberHeart' ? 2 : mapCharms.includes(id) ? 8 : 5
+// Each attack family has its own set of useful limit upgrades. Projectile
+// count is reserved for moves that really do gain a new attack on each pick.
+export const limitFamilies = {
+  amount: new Set([
+    'paw', 'yarn', 'feather', 'fish', 'bolt', 'ice', 'rocket', 'moon', 'star', 'crane',
+    'kite', 'top', 'blossomFan', 'bamboo', 'brush', 'sakura', 'marble', 'ribbon',
+    'shuttle', 'sunMirror', 'broom', 'nib', 'pinwheel', 'pod', 'horseshoe', 'nacre',
+    'dragon', 'moth', 'quill', 'koi', 'sword', 'puff', 'eel', 'sunbird', 'iceWolf'
+  ]),
+  speed: new Set([
+    'paw', 'yarn', 'feather', 'fish', 'ice', 'crane', 'rocket', 'star',
+    'kite', 'top', 'bamboo', 'marble', 'ribbon', 'shuttle', 'sakura', 'nib',
+    'pinwheel', 'pod', 'horseshoe', 'nacre', 'dragon', 'moth', 'quill', 'koi',
+    'sword', 'puff', 'sunbird', 'iceWolf'
+  ]),
+  pierce: new Set([
+    'yarn', 'crane', 'feather', 'kite', 'top', 'bamboo', 'marble', 'sakura', 'nib',
+    'pod', 'horseshoe', 'nacre', 'dragon', 'moth', 'quill', 'koi', 'puff', 'sunbird'
+  ]),
+  linger: new Set([
+    'tea', 'ice', 'moon', 'bell', 'emberLamp', 'candle', 'jelly', 'fork', 'broom',
+    'helm', 'scope', 'octo', 'moth', 'horseshoe', 'iceWolf'
+  ])
+}
 export const baseArts = {
   'night-tools': workshopIds.slice(0, 16),
   'port-tools': [...workshopIds.slice(16), 'creel'],

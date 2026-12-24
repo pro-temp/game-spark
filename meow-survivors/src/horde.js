@@ -1,6 +1,17 @@
 import { stormRate, STEP as dt, TAU, distance2, offset, clamp, REAPER, KEEPER } from './data.js'
 import { blocked, constrain, entrance } from './terrain.js'
 import { finalCheck } from './voyage.js'
+import { hasCards } from './rewards.js'
+import { captainTime, cardTimes, chestFor, patrolFor } from './waves.js'
+
+export function tuneWave(g) {
+  const route = patrolFor(g)
+  g.nextSign = cardTimes(g)[0]
+  g.nextElite = route.first
+  g.nextWave = Math.ceil(route.wave / 2)
+  g.nextWeather = 19 + g.region * 4
+  if (g.bonus === 'rail') g.nextSpecial = 50
+}
 
 // Health, speed, touch damage and collision radius. The atlas uses the same order.
 const types = [
@@ -12,6 +23,9 @@ const types = [
   [4400, 49, 13, 41], [19000, 81, 21, 45], [68500, 69, 31, 61]
 ]
 
+const mirrorHealth = minute => 2.68 + minute * .061
+const mirrorSpeed = minute => 1 + Math.floor(minute / 2) * .012
+
 export function spawn(g, type, at, elite = false) {
   const [hp, speed, damage, radius] = types[type]
   const boss = type >= 12 && type !== KEEPER
@@ -21,22 +35,34 @@ export function spawn(g, type, at, elite = false) {
   if (type !== KEEPER) at = entrance(g, at, radius * (elite ? 1.65 : 1))
   const mirror = g.flags.includes('mirror')
   const minute = Math.floor(g.elapsed / 60)
-  const max = Math.ceil((elite ? eliteHP : hp * scale * lateWave) * (g.hard ? 1.32 : 1) * (1 + g.round)
-    * (mirror ? 1.5 + minute * .055 : 1) * (1 + g.s.curse))
+  const vitality = type === REAPER ? (240000 + g.difficulty * 5400) * g.level * (1 + Math.sqrt(g.level) / 22) :
+    elite ? eliteHP : hp * scale * lateWave
+  const force = type === REAPER ? 4100 + g.level * 52 : damage
+  const max = Math.ceil(vitality * (g.hard ? 1.32 : 1) * (1 + g.round)
+    * (mirror ? mirrorHealth(minute) : 1) * (1 + g.s.curse))
   const unit = {
     x: at.x, y: at.y, id: ++g.serial, type, elite, boss, hp: max, max,
     speed: speed * (boss ? 1 : .88 + g.rng() * .23 + .42 * g.progress + .06 * g.difficulty)
-      * stormRate(g) * (1 + g.round * .12 + (mirror ? minute * .009 : 0) + g.s.curse * .44),
-    damage: Math.ceil(damage * (elite ? 1.35 : 1) * (g.hard ? 1.18 : 1) * (1 + g.round * .2)),
+      * stormRate(g, 'enemy') * (mirror ? mirrorSpeed(minute) : 1) * (1 + g.s.curse * .44),
+    damage: Math.ceil(force * (elite ? 1.35 : 1) * (g.hard ? 1.18 : 1) * (1 + g.round * .25)),
     r: radius * (elite ? 1.65 : 1), angle: g.rng() * TAU, flash: 0,
     cooldown: boss ? 1.1 : 1 + g.rng() * 2, attack: 0, slow: 0, frozen: 0, pushX: 0, pushY: 0,
     phase: 0, shield: 0,
     wind: 0, rush: 0, dx: 0, dy: 0
   }
   if (elite || boss) {
-    const eligible = g.bonus === 'vault' || g.challenge === 'rush' || g.elapsed >= Math.min(600, g.duration / 3)
-    unit.chest = g.bonus === 'vault' ? 'vault' : eligible ? 'silver' : 'elite'
+    unit.chest = chestFor(g, elite)
     unit.crown = boss && type !== REAPER && g.elapsed >= g.duration * .72
+  } else if (type !== KEEPER) {
+    if (g.bonus === 'orchard' && !g.story && unit.id % 5 !== 0) {
+      unit.rooted = true
+      unit.speed = 0
+    }
+    if (g.s.defang > 0 && g.rng() < g.s.defang) {
+      unit.pacified = true
+      unit.max = unit.hp = Math.ceil(unit.max * .42)
+      unit.damage = 0
+    }
   }
   g.enemies.push(unit)
   if (boss) g.boss = unit
@@ -44,14 +70,33 @@ export function spawn(g, type, at, elite = false) {
 }
 
 function surge(g) {
-  const n = Math.floor(22 + g.progress * 27)
-  const a = g.rng() * TAU
+  const n = Math.floor((22 + g.progress * 27) * (1 + .12 * Math.min(g.round, 4)))
+  const style = patrolFor(g).style
+  const a = style === 'rail' ? (g.turn ? Math.PI : 0) :
+    style === 'climb' ? (g.turn ? 1 : -1) * Math.PI / 2 : g.rng() * TAU
   const wave = g.waves++
+  if (style === 'rail' || style === 'climb' || style === 'orchard') {
+    const gap = Math.floor(g.rng() * 5) - 2
+    for (let row = 0; row < 3; row++) {
+      for (let i = -4; i <= 4; i++) {
+        if (Math.abs(i - gap) <= 1) continue
+        const pos = offset(offset(g.p, a, 392 + row * 58), a + Math.PI / 2, i * 50)
+        spawn(g, g.map.crowd[(row + wave) % 8], pos)
+      }
+    }
+    g.event('wall', g.p)
+    return
+  }
+  if (style === 'star' && wave % 2 === 0) {
+    for (let i = 0; i < 5; i++) scouts(g, offset(g.p, a + i * TAU / 5, 375), g.map.crowd[(wave + i) % 8], 7)
+    g.event('ring', g.p)
+    return
+  }
   if (wave >= 3 && wave % 3 === 1) {
     procession(g, a, wave % 2 === 0)
     return
   }
-  const ring = wave % 2 === 0
+  const ring = wave % 2 === (style === 'flank' ? 1 : 0)
   for (let i = 0; i < n; i++) {
     const pos = ring ? offset(g.p, a + i * TAU / n, 380) :
       offset(offset(g.p, a, 425), a + Math.PI / 2, (i - n / 2) * 33)
@@ -109,6 +154,11 @@ function hazard(g, kind, at, radius, wind, damage, angle = 0, length = 0) {
 
 function weather(g) {
   const p = g.p
+  if (g.bonus === 'lesson' && !g.story) {
+    const angle = g.rng() * TAU
+    for (let i = 0; i < 5; i++) g.drop('xp', constrain(g, offset(p, angle + i * .33, i * 34 + 58), 24), 3)
+    return
+  }
   switch (g.region) {
     case 0:
       g.drop('can', offset(p, g.rng() * TAU, 220))
@@ -141,8 +191,8 @@ function pursuer(g) {
   const e = spawn(g, REAPER, offset(g.p, entrance, 260))
   if (g.seals === 3) {
     // The three bells damp the scaled pursuer, preserving difficulty modifiers.
-    e.hp = e.max = Math.ceil(e.max * (.026 + g.difficulty * .0045))
-    e.damage = Math.ceil(e.damage * .034)
+    e.hp = e.max = Math.ceil(e.max * (.009 + g.difficulty * .0014))
+    e.damage = Math.ceil(e.damage * .0046)
     e.speed *= .41
   }
   e.cooldown = 2.8
@@ -154,7 +204,8 @@ function pursuer(g) {
 function midnight(g) {
   if (g.mode === 'endless' && finalCheck(g)) return g.cycle()
   g.enemies.length = g.hostile.length = g.hazards.length = 0
-  g.shots.length = g.zones.length = 0
+  for (const cat of [g, ...g.members]) cat.shots.length = cat.zones.length = 0
+  g.train = null
   g.freeze = 0
   g.boss = null
   g.pin = null
@@ -163,7 +214,7 @@ function midnight(g) {
     g.outcome = 'won'
     return
   }
-  if (g.bonus && !g.map.chase || g.challenge || g.story || g.map.special || g.map.hidden) {
+  if ((g.bonus || g.challenge) && !g.map.chase || g.story || g.map.special || g.map.hidden || !finalCheck(g)) {
     g.outcome = finalCheck(g) ? 'won' : 'missed'
     return
   }
@@ -172,16 +223,52 @@ function midnight(g) {
   pursuer(g)
 }
 
-function schedule(g) {
-  if (g.challenge === 'rush') return (1 + g.chapter * 72)
-  if (g.map.special === 'finale') return [12, 270, 610][g.chapter]
-  const pace = g.bonus === 'drums' ? 180 : g.duration <= 1200 ? 240 : 300
-  return Math.min((g.chapter + 1) * pace, Math.ceil(g.duration / pace) > g.chapter ? g.duration - 60 : Infinity)
+export function beginEncounter(g, site) {
+  if (g.boss || g.room || g.dive || g.encounter || g.enemies.some(e => e.site || e.card)) return false
+  site.done = true
+  if (g.pin === site) g.pin = null
+  g.enemies = g.enemies.filter(e => e.lantern)
+  g.hostile.length = g.hazards.length = 0
+  for (const cat of [g, ...g.members]) cat.shots.length = cat.zones.length = 0
+  g.encounter = { ticks: 0, duel: site.type }
+  const rival = spawn(g, site.type, offset(g.p, g.turn ? 2.67 : -.47, 284), true)
+  rival.duel = rival.visitor = true
+  rival.max = rival.hp = Math.ceil(5 * rival.max + g.level * 74)
+  rival.r *= 1.25
+  rival.chest = 'silver'
+  g.event('duel', rival)
+  return true
+}
+
+function duel(g, visit) {
+  if (!g.enemies.some(e => e.duel && e.hp > 0)) {
+    g.enemies = g.enemies.filter(e => !e.visitor)
+    g.hostile.length = g.hazards.length = 0
+    g.encounter = null
+    g.duelWon = true
+    g.encounters++
+    g.p.invuln = Math.max(g.p.invuln, 2)
+    if (!g.relics.includes('printBlock')) {
+      g.relics.push('printBlock')
+      g.found.push('printBlock')
+      g.menu = { type: 'relic', cards: [{ kind: 'relic', id: 'printBlock' }] }
+      g.event('route', g.p, { id: 'print' })
+    }
+    g.event('victory', g.p)
+    return
+  }
+  if (visit.ticks % 210 !== 1 || g.enemies.length >= 48) return
+  const a = visit.ticks / 92
+  for (let i = 0; i < 7; i++) {
+    const pos = offset(g.p, a + i * TAU / 8, 334)
+    spawn(g, i % 3 === 0 ? visit.duel : g.map.crowd[1], pos).visitor = true
+  }
 }
 
 function sideBattle(g) {
   const visit = g.dive || g.encounter
   visit.ticks++
+  if (visit.duel) return duel(g, visit)
   const t = visit.ticks * dt
   if (visit.ticks >= visit.limit * 60 || g.encounter && visit.begun && !g.enemies.some(e => e.visitor)) {
     const won = g.dive || !g.enemies.some(e => e.visitor)
@@ -230,36 +317,31 @@ export function direct(g) {
     return
   }
   if (g.dive || g.encounter) return sideBattle(g)
+  if (g.map.special === 'finale' && g.roundBosses >= 3) { g.outcome = 'won'; return }
   if (g.clockTick - g.roundStart >= g.duration * 60) return midnight(g)
   g.progress = (g.elapsed / g.duration) ** .7
   if (g.flags.includes('mirror') && g.elapsed >= g.nextShift) {
     const minute = Math.floor(g.elapsed / 60)
     const start = g.nextShift / 60 - 1
-    const hp = (1.5 + minute * .055) / (1.5 + start * .055)
-    const speed = 1 + g.round * .12 + g.s.curse * .44
+    const hp = mirrorHealth(minute) / mirrorHealth(start)
+    const speed = mirrorSpeed(minute) / mirrorSpeed(start)
     for (const e of g.enemies) {
       if (e.lantern || e.hp <= 0) continue
       e.max = Math.ceil(e.max * hp)
       e.hp = Math.ceil(e.hp * hp)
       if (e.baseMax) e.baseMax *= hp
-      e.speed *= (speed + minute * .009) / (speed + start * .009)
+      e.speed *= speed
     }
     g.nextShift = (minute + 1) * 60
-  }
-  if (g.elapsed >= g.nextEncounter && g.elapsed + 35 < g.duration && !g.boss && !g.room && !g.enemies.some(e => e.site || e.card)) {
-    g.nextEncounter += 540
-    g.enemies = g.enemies.filter(e => e.lantern)
-    g.hostile.length = g.hazards.length = 0
-    g.encounter = { limit: 32, ticks: 0, wave: g.waves }
-    return sideBattle(g)
   }
   if (g.cards && g.elapsed >= g.nextSign) {
     const courier = spawn(g, g.map.crowd[3], offset(p, g.rng() * TAU, 340), true)
     courier.card = true
-    courier.chest = g.relics.includes('lanternKey') && g.rng() < .45 ? 'dark' : 'card'
-    const second = g.duration >= 1800 ? 1260 : g.duration * 2 / 3
+    courier.chest = g.signs.length >= 3 || !hasCards(g) ? 'silver' :
+      g.relics.includes('lanternKey') && g.rng() < .45 ? 'dark' : 'card'
+    const second = cardTimes(g)[1]
     g.nextSign = g.nextSign < second ? second : Infinity
-    g.event('cardBoss', courier)
+    g.event(courier.chest === 'silver' ? 'elite' : 'cardBoss', courier)
   }
   const rush = g.challenge === 'rush'
   const f = g.progress
@@ -267,9 +349,10 @@ export function direct(g) {
   // A breathing spell follows each formation, then the crowd closes in.
   const pulse = .95 + .22 * Math.sin(g.elapsed * .34)
   const pressure = (2.15 + f * 11.8 + f ** 4 * 8 + g.difficulty * .55) * pulse
-  const count = (g.hard ? 440 : 365) + g.s.extra
+  const route = patrolFor(g)
+  const count = (g.hard ? 440 : 365) + g.s.extra + Math.min(160, 48 * g.round)
   g.budget = Math.min(5, g.budget + dt * pressure * (g.boss ? .34 : 1)
-    * (g.hard ? 1.3 : 1) * (1 + g.round * .24 + g.s.curse + g.s.extra / 120))
+    * (g.hard ? 1.3 : 1) * (1 + g.round * .46 + g.s.curse + g.s.extra / 120))
   const available = Math.min(8, 2 + Math.floor(f * 11))
   const focus = Math.floor(g.elapsed / 60) % available
   if (n < count && !rush) {
@@ -279,16 +362,16 @@ export function direct(g) {
       spawn(g, type, offset(p, g.rng() * TAU, 457 + g.rng() * 108))
     }
     if (g.elapsed >= g.nextPack && !g.boss) {
-      const pack = Math.floor(6 + f * 12)
+      const pack = Math.floor((6 + f * 12) * (1 + Math.min(1.2, g.round * .28)))
       const type = g.region === 3 ? 6 : g.region === 1 ? 2 : 0
       scouts(g, offset(p, g.rng() * TAU, 471), type, pack)
-      g.nextPack = g.elapsed + (1.8 - f * .85) * (g.hard ? .85 : 1)
+      g.nextPack = g.elapsed + (1.8 - f * .85) * (g.hard ? .85 : 1) / (1 + .15 * g.round)
     }
   }
   // Consume the schedule even if a boss suppresses this formation. The player
   // should never have to fight several missed formations on consecutive ticks.
   if (!rush && g.elapsed >= g.nextElite && g.elapsed < g.duration - 7) {
-    g.nextElite += g.bonus === 'vault' ? 32 : 74
+    g.nextElite += route.elite
     if (!g.boss) {
       const type = g.map.crowd[(g.elites + 2) % 8]
       g.elites++
@@ -297,14 +380,14 @@ export function direct(g) {
     }
   }
   if (!rush && g.elapsed >= g.nextWave) {
-    g.nextWave += 35
+    g.nextWave += route.wave
     if (!g.boss && n < count) surge(g)
   }
   if (g.elapsed >= g.nextWeather) {
     g.nextWeather += g.region ? 26 : 47
     weather(g)
   }
-  if (g.elapsed >= schedule(g) && (!g.boss || rush)) {
+  if (g.elapsed >= captainTime(g) && (!g.boss || rush)) {
     g.chapter++
     const visiting = g.chapter === 2 || g.chapter === 4
     const type = g.map.special === 'finale' ? 17 + g.chapter : rush ? 12 + (g.chapter - 1) % 4 :
@@ -318,7 +401,7 @@ export function direct(g) {
 }
 
 function shoot(g, e, a, speed, radius = 7) {
-  speed *= stormRate(g)
+  speed *= stormRate(g, 'shot')
   g.hostile.push({ x: e.x, y: e.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
     age: 0, r: radius, damage: e.damage })
 }
@@ -443,9 +526,59 @@ function bossAttack(g, e, a, d) {
   }
 }
 
+// Marked rivals alternate their species' usual move and a telegraphed
+// signature attack. The escorts never inherit the signature.
+function rivalAttack(g, e, a, d) {
+  const p = g.p
+  const phase = e.attack % 4 === 1 ? 1 : -1
+  switch (e.type) {
+    case 3:
+      volley(g, e, a, 13, 120)
+      volley(g, e, a + Math.PI / 13, 13, 81)
+      break
+    case 4:
+      for (const sign of [-1, 1]) {
+        const point = offset(e, a + sign * 1.57, 78)
+        hazard(g, 'comet', point, 23, 1.32, e.damage, a - sign * .21, 508)
+      }
+      break
+    case 5:
+      e.shield = .85
+      for (let i = -1; i <= 1; i++) hazard(g, 'fork', offset(p, a + 1.57, i * 116), 49, 1.46, e.damage)
+      break
+    case 6:
+      for (let i = 0; i < 5; i++) {
+        const angle = a + phase * i * .52
+        hazard(g, 'comet', offset(p, angle, -160), 22, 1.16 + i * .15, e.damage, angle, 320)
+      }
+      break
+    case 7:
+      for (let i = 0; i < 4; i++) {
+        const ahead = { x: p.x + p.dx * 76 * i, y: p.y + p.dy * 76 * i }
+        hazard(g, 'fire', ahead, 54, 1.22 + .24 * i, e.damage)
+      }
+      break
+    case 8:
+      for (const sign of [-1, 1]) volley(g, e, a + sign * .72, 6, 144, .18)
+      break
+    case 9:
+      charge(e, a, Math.min(535, d + 177), 1.05)
+      for (const sign of [-1, 1]) hazard(g, 'fork', offset(p, a + sign * 1.57, 185), 51, 1.48, e.damage)
+      break
+    case 10:
+      charge(e, a, Math.min(420, d + 106), .82)
+      volley(g, e, a + phase * 1.57, 8, 156, .25)
+      break
+    case 11:
+      for (let i = 1; i < 8; i++) hazard(g, 'spore', offset(p, a + i * TAU / 8, 129), 51, 1.57, e.damage)
+      break
+  }
+}
+
 function specials(g, e, a, d) {
   if (e.boss) return bossAttack(g, e, a, d)
   e.cooldown = 3 + g.rng() * 2
+  if (e.duel && e.attack++ % 2 === 0) return rivalAttack(g, e, a, d)
   switch (e.type) {
     case 3: volley(g, e, a, 5, 117); break
     case 4: volley(g, e, a, 3, 147, .34); break
@@ -470,8 +603,8 @@ function separate(grid, e) {
       if (d >= need * need || d < .0001) continue
       const force = (need / Math.sqrt(d) - 1) * .21
       const fx = x * force, fy = y * force
-      if (!e.boss && !e.rush) { e.dx += fx; e.dy += fy }
-      if (!other.boss && !other.rush) { other.dx -= fx; other.dy -= fy }
+      if (!e.rooted && !e.boss && !e.rush) { e.dx += fx; e.dy += fy }
+      if (!other.rooted && !other.boss && !other.rush) { other.dx -= fx; other.dy -= fy }
     }
   }
   e.next = grid.get(key)
@@ -480,11 +613,14 @@ function separate(grid, e) {
 
 export function advanceHorde(g) {
   const p = g.p
+  const touchLight = g.pacifist || g.signs.includes('ghostWalk')
   g.grid.clear()
   for (const e of g.enemies) {
     if (e.hp <= 0) continue
     if (e.lantern) {
-      if (distance2(e, p) > 1000 ** 2) { e.expired = true; e.hp = 0 }
+      const d = distance2(e, p)
+      if (touchLight && d < (e.r + p.r + 7) ** 2) e.hp = 0
+      else if (d > 1000 ** 2) { e.expired = true; e.hp = 0 }
       continue
     }
     e.flash = Math.max(0, e.flash - dt)
@@ -493,7 +629,7 @@ export function advanceHorde(g) {
     e.frozen = Math.max(0, e.frozen - dt)
     const dx = p.x - e.x, dy = p.y - e.y
     const d = Math.sqrt(dx * dx + dy * dy) || 1
-    if (e.type === KEEPER && d > 335) {
+    if (e.type === KEEPER && !e.hunter && d > 335) {
       e.x += (e.site.x - e.x) * .06
       e.y += (e.site.y - e.y) * .06
       e.dx = e.dy = 0
@@ -506,6 +642,10 @@ export function advanceHorde(g) {
       e.rush = e.wind = e.dx = e.dy = 0
       continue
     }
+    if (e.rooted) {
+      e.dx = e.dy = e.pushX = e.pushY = 0
+      continue
+    }
     let speed = e.speed * dt
     if (e.type !== REAPER) {
       if (e.slow > 0) speed *= e.boss ? .78 : .48
@@ -514,7 +654,7 @@ export function advanceHorde(g) {
     if (e.frozen) speed = 0
     const tick = e.frozen || g.freeze > 0 && !e.boss ? 0 : dt
     e.cooldown -= tick
-    if (e.cooldown <= 0 && d < (e.boss ? 540 : 310) && tick) {
+    if (!e.pacified && e.cooldown <= 0 && d < (e.boss ? 540 : 310) && tick) {
       specials(g, e, Math.atan2(dy, dx), d)
     }
     if (e.wind > 0) {
@@ -543,7 +683,7 @@ export function advanceHorde(g) {
     e.y += e.dy
     e.next = null
     if (e.type !== REAPER && e.type !== 6 && e.type !== 1) constrain(g, e, e.r)
-    if (distance2(p, e) < (p.r + e.r) ** 2) {
+    if (!e.pacified && distance2(p, e) < (p.r + e.r) ** 2) {
       if (!e.frozen && (!g.freeze || e.boss)) g.hurt(e.damage, e, 'contact')
     }
   }

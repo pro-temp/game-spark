@@ -364,3 +364,31 @@ ROW 3: (1) mysterious open cardboard box with a swirling purple portal and stars
 ROW 4: (1) a pair of pale gold wooden fortune sticks tied with a scarlet thread, (2) a pair of deep violet magical fortune sticks with a silver crescent and tiny purple ribbon, (3) a small ivory sealed envelope with a bright orange paw wax seal and little blue feather wings, (4) a single perforated turquoise postage stamp featuring an orange tabby cat head with red scarf, slight tilt, no lettering.
 Precisely 16 icons arranged in four regular rows, each fully contained in its own transparent cell.
 ```
+
+## 夜巡手记 · 神器与分支
+
+两张原创 4 × 4 透明图集由内置 ImageGen 生成，经仓库导入工具逐像素核对。游戏构建时按行裁切，下列各图的条目从左到右、从上到下排列。
+
+### [trail-keepsakes.webp](trail-keepsakes.webp)
+
+`postbag` · `shout` · `bait` · `album` · `incense` · `pearlCoat` · `dragonCoat` · `frostCoat` · `mothCoat` · `quillCoat` · `stone` · `mutePaw` · `mercy` · `chimes` · `printBlock` · `lever`
+
+```text
+Use case: stylized-concept. One square production game sprite atlas on a fully transparent alpha background, for an original cozy cat night-patrol fantasy game. EXACTLY 4 evenly spaced rows and 4 evenly spaced columns, 16 separate special items. All sixteen individual objects are centered in their equal square cell and fit within the inner 76 percent of the cell. Strong gutters, no shared shadows, no contact between objects. No lettering, no numbers, no tile frames, no grid lines or dividers, no background or publicity art. Softly dimensional polished hand-painted chibi RPG icons with a crisp very dark wine-brown outline, thick readable silhouettes, jewel colors, bold warm gold edge lights, little enamel highlights, smooth cel shadow, clear even at 40px. All 16 are unique. Do not include anything else. Reading order, from left to right:
+Row 1: A caramel leather crossbody postal bag with tiny cat ears and a sealed letter sticking out. A gold megaphone shaped like a kitty's open mouth. A turquoise fish lure wrapped in glowing blue flame. An open antique illustrated field album with a cute kitten sketch in it.
+Row 2: A round brass incense censer with a glowing ruby under the lid and a single curling orange wisp. A white fluffy mantle lined with iridescent pearls, lavender clasp. A red dragon-head hood with horns and gold tiger stripes. A tiny icy-blue winter helmet with frosty triangular ear points.
+Row 3: A pair of dark night-purple moth wings with crescent designs and a jewel in the center. An emerald-blue peacock feather quill in a tiny golden inkwell. A deep green faceted gemstone with a vertical glowing cat-eye slit. A single pale-blue soft mitten paw with pink pads posed palm up.
+Row 4: Two soft paws cupping a glowing pink heart. A bamboo wind chime with several hanging copper pipes. A purple square wooden stamp block with a raised kitten paw print facing us. A golden railway signal lever with a large red ball handle and a short floor mounting, angled up.
+```
+
+### [tide-treasures.webp](tide-treasures.webp)
+
+`rainWard` · `foamWard` · `bellWard` · `tideCrown` · `pawnbell` · `mistStep` · `ricochet` · `dayCoin` · `coinSpark` · `concord` · `defang` · `preserve` · `feverBloom` · `shadowBox` · `playbook` · `wardrobe`
+
+```text
+Use case: stylized-concept. One square production game sprite atlas on a fully transparent alpha background, for an original cozy cat night-patrol fantasy game. EXACTLY 4 evenly spaced rows and 4 evenly spaced columns, 16 separate special items. All sixteen individual objects are centered in their equal square cell and fit within the inner 76 percent of the cell. Strong gutters, no shared shadows, no contact between objects. No lettering, no numbers, no tile frames, no grid lines or dividers, no background or publicity art. Softly dimensional polished hand-painted chibi RPG icons with a crisp very dark wine-brown outline, thick readable silhouettes, jewel colors, bold warm gold edge lights, little enamel highlights, smooth cel shadow, clear even at 40px. All 16 are unique. Do not include anything else. Reading order, from left to right:
+Row 1: an angled jade-green open paper parasol with a little hook handle. A pale opal-blue protective bubble encircled by one ocean foam wave. A bronze temple bell with gold zigzag patterns and a red cord. A magnificent golden king's crown with six tiny different colored fish circling it like a wreath.
+Row 2: A coin engraved with a cat silhouette and a sparkling ruby heart. A mint translucent feline paw floating inside a puff of lilac mist. Two orange ball comets bouncing away from each other with angular zigzag trajectories. A glowing golden sun coin with radiating flame tips.
+Row 3: A purse bursting with star-shaped gold pieces and red fireworks. Four colored gems tightly grouped into one clover-shaped piece of jewelry. A velvet fang-shaped charm surrounded by two little white flowers. A turquoise horseshoe decorated with a four-leaf clover.
+Row 4: A red-orange fire blossom with gold leaves. A dark midnight purple chest with feline ears and a cyan eye on its lid. A closed navy battle notebook with a shooting gold star pattern and bookmark. An ornate indigo and gold little cat-ear wardrobe with two doors.
+```

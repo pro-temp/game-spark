@@ -100,6 +100,10 @@ async function packCats(group, i) {
 async function coastalArt() {
   const sheets = {
     ...baseArts,
+    'trail-keepsakes': ['postbag', 'shout', 'bait', 'album', 'incense', 'pearlCoat', 'dragonCoat', 'frostCoat',
+      'mothCoat', 'quillCoat', 'stone', 'mutePaw', 'mercy', 'chimes', 'printBlock', 'lever'],
+    'tide-treasures': ['rainWard', 'foamWard', 'bellWard', 'tideCrown', 'pawnbell', 'mistStep', 'ricochet', 'dayCoin',
+      'coinSpark', 'concord', 'defang', 'preserve', 'feverBloom', 'shadowBox', 'playbook', 'wardrobe'],
     'route-props': numbered('garden', 16),
     'sky-masters': workshopIds.slice(0, 16).map(evolvedIcon),
     'sea-masters': [...[...workshopIds.slice(16, 19), 'scroll', ...signatureIds].map(evolvedIcon),
@@ -201,7 +205,7 @@ const js = await build({
     }
   }]
 })
-const css = await read('style.css') + '\n' + await read('battle.css') + '\n' + await read('camp.css') + '\n' + await read('tides.css')
+const css = await read('style.css') + '\n' + await read('battle.css') + '\n' + await read('camp.css') + '\n' + await read('tides.css') + '\n' + await read('nightbook.css')
 const html = (await read('game.html'))
   .replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (typeof page[key] !== 'string') throw new Error('Missing page.' + key)

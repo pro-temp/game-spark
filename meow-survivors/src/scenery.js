@@ -103,7 +103,10 @@ export function terrain(c, g, view) {
     field(c, g, { left: -view.left - view.w, top: -view.top - view.h, w: view.w, h: view.h, light: view.light }, -g.p.x)
     c.restore()
   } else field(c, g, view, g.p.x)
-  if (!g.room && !g.dive) drawWalls(c, g, view)
+  if (!g.room && !g.dive) {
+    if (g.bonus === 'rail' || g.challenge === 'kiln') tracks(c, g, view)
+    drawWalls(c, g, view)
+  }
   if (g.room) {
     const { x, y } = g.room
     c.fillStyle = '#100e37aa'
@@ -116,6 +119,161 @@ export function terrain(c, g, view) {
       sparkle(c, x + Math.cos(a) * 423, y + Math.sin(a) * 423, i % 3 === 0 ? 12 : 4, '#fff6cd')
     }
   }
+}
+
+function tracks(c, g, view) {
+  const sign = g.turn ? -1 : 1
+  for (const site of g.sites) {
+    if (site.kind !== 'lever' || site.y < view.top - 60 || site.y > view.top + view.h + 60) continue
+    const start = Math.max(view.left, site.x - (g.turn ? 1590 : 610))
+    const end = Math.min(view.left + view.w, site.x + (g.turn ? 610 : 1590))
+    if (start >= end) continue
+    c.fillStyle = '#14192e47'
+    for (let x = Math.ceil(start / 41) * 41; x < end; x += 41) c.fillRect(x, site.y - 27, 8, 57)
+    for (const y of [site.y - 18, site.y + 18]) {
+      c.fillStyle = '#0e183877'
+      c.fillRect(start, y - 3, end - start, 7)
+      c.fillStyle = '#ffc67575'
+      c.fillRect(start, y - 3, end - start, 2)
+    }
+    const fraction = Math.max(0, site.ready - g.tick) / 960
+    if (fraction > 0) {
+      c.strokeStyle = '#ffb568'
+      c.lineWidth = 4
+      c.beginPath()
+      c.arc(site.x, site.y, 40, -Math.PI / 2, TAU * (.75 - fraction))
+      c.stroke()
+    } else {
+      const run = g.motionTime * 86 % 55
+      c.strokeStyle = '#fff2a4a3'
+      c.lineWidth = 3
+      c.beginPath()
+      for (let i = 0; i < 3; i++) {
+        const x = site.x + (47 + i * 55 + run) * sign
+        c.moveTo(x, site.y - 8)
+        c.lineTo(x + sign * 8, site.y)
+        c.lineTo(x, site.y + 8)
+      }
+      c.stroke()
+    }
+  }
+}
+
+// A brass cat tram. The driving wheels rotate with distance so they stop
+// with the simulation, including during an upgrade or a checkpoint.
+export function drawTrain(c, g, light) {
+  const train = g.train
+  if (!train) return
+  const outline = '#252342'
+  c.save()
+  c.translate(train.x, train.y)
+  c.scale(train.sign, 1)
+  const enamel = (top, bottom, bright, base, shade) => {
+    const tint = c.createLinearGradient(0, top, 0, bottom)
+    tint.addColorStop(0, bright)
+    tint.addColorStop(.42, base)
+    tint.addColorStop(1, shade)
+    return tint
+  }
+  const stroke = (x, y, endX, endY, color, width) => {
+    c.strokeStyle = color
+    c.lineWidth = width
+    c.beginPath()
+    c.moveTo(x, y)
+    c.lineTo(endX, endY)
+    c.stroke()
+  }
+  const brass = enamel(-57, -45, '#ffed91', '#f7af47', '#993b2f')
+  const jade = enamel(-33, 11, '#88ffeb', '#238790', '#165064')
+  const amber = enamel(-27, 14, '#fff084', '#ffb23b', '#b54838')
+  const pale = '#fff4c9'
+  c.lineCap = 'round'
+  const panel = (x, y, w, h, radius, fill) => {
+    c.fillStyle = fill
+    c.strokeStyle = outline
+    c.lineWidth = 3
+    c.beginPath()
+    c.roundRect(x, y, w, h, radius)
+    c.fill()
+    c.stroke()
+  }
+  if (!light) {
+    glow(c, 60, 0, 116, '#ffb950')
+    for (let i = 0; i < 5; i++) {
+      const y = 10 - i * 11
+      const x = -90 - (train.distance * .7 + i * 29) % 57
+      stroke(x, y, -50, y, i % 2 ? '#ffcf7270' : '#adfff876', 2)
+    }
+    for (let i = 0; i < 7; i++) {
+      const t = (train.distance * .0015 + i / 7) % 1
+      const x = 17 - t * 207, y = -56 - 61 * t + Math.sin(10 * t) * 6
+      c.globalAlpha = .74 * (1 - t)
+      circle(c, x, y, 7 + t * 18, '#c8c6d4')
+      circle(c, x + 4, y - 4, 5 + t * 15, pale)
+      circle(c, x - 4, y - 6, 4 + t * 11, pale)
+      sparkle(c, -56 - t * 123, 21 + 8 * Math.sin(17 * t), 5 + 7 * t, '#ffea9a')
+    }
+    c.globalAlpha = 1
+  }
+  shadow(c, -8, 28, 76)
+  panel(-74, 7, 143, 19, 7, enamel(7, 22, '#ffd174', '#dd7943', '#802f3e'))
+  panel(-63, -49, 57, 61, 9, jade)
+  panel(-69, -57, 68, 12, 5, brass)
+  stroke(-63, -54, -8, -54, pale, 1.8)
+  panel(-54, -37, 38, 27, 6, enamel(-37, -10, '#307389', '#afe6ef', '#cfebd2'))
+  stroke(-46, -17, -34, -31, '#fffdda99', 5)
+  stroke(-37, -15, -26, -29, '#fffdda99', 2)
+  stroke(-61, 1, -12, 1, '#ffc858', 3)
+  panel(4, -49, 22, 29, 3, amber)
+  panel(-1, -57, 32, 12, 4, brass)
+  panel(-14, -28, 72, 43, 12, jade)
+  stroke(-7, -21, 29, -21, '#b4fff1', 2)
+  for (const x of [-2, 19]) {
+    stroke(x, -26, x, 10, '#673b37', 6)
+    stroke(x, -25, x, 9, amber, 3)
+  }
+  for (const x of [-57, -21, 8]) circle(c, x, 6, 2, '#ffdf7e', '#87383b', 1)
+  const angle = train.distance / 16
+  for (const x of [-48, -8, 31]) {
+    circle(c, x, 19, 16, outline, '#ffe09b', 3)
+    circle(c, x, 19, 11, '#913743', '#db7842')
+    for (let i = 0; i < 6; i++) {
+      const a = angle + TAU * i / 6
+      stroke(x, 19, x + 10 * Math.cos(a), 19 + 10 * Math.sin(a), '#efa752', 2)
+    }
+  }
+  const rx = 5 * Math.cos(angle), ry = 19 + 5 * Math.sin(angle)
+  stroke(-48 + rx, ry, 31 + rx, ry, outline, 7)
+  stroke(-48 + rx, ry, 31 + rx, ry, '#ffc557', 4)
+  for (const x of [-48, -8, 31]) circle(c, x + rx, ry, 4, pale, outline, 1.5)
+  c.fillStyle = amber
+  c.strokeStyle = outline
+  c.lineWidth = 3
+  c.beginPath()
+  c.moveTo(27, -12)
+  c.lineTo(22, -39)
+  c.lineTo(44, -28)
+  c.lineTo(66, -39)
+  c.lineTo(61, -12)
+  c.closePath()
+  c.fill()
+  c.stroke()
+  circle(c, 44, -8, 23, amber, outline, 3)
+  circle(c, 44, -8, 17, enamel(-26, 9, '#ffd16a', '#fff4bf', '#ffdf98'), '#f8ac4a', 2)
+  for (const sign of [-1, 1]) {
+    const x = 44 + 7 * sign
+    circle(c, x, -11, 3.4, outline)
+    circle(c, x - .9, -12.1, 1.1, pale)
+    for (const rise of [-2, 3]) stroke(44 + 11 * sign, -5, 44 + 21 * sign, -5 + rise, '#93433a', 1.2)
+    c.beginPath()
+    c.arc(44 + 2.8 * sign, -4, 2.8, 0, Math.PI)
+    c.strokeStyle = '#813433'
+    c.lineWidth = 1.5
+    c.stroke()
+  }
+  circle(c, 44, -6, 2.2, '#ab4553')
+  sparkle(c, 63, -22, 6, pale)
+  c.restore()
 }
 
 const landmarks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 8, 14, 15]

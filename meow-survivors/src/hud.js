@@ -1,4 +1,4 @@
-import { trail, ui, charms, foes, lands, heroes, relics, expedition as trip, forge, camp, trek, patrol, escapeHTML as esc } from './copy.js'
+import { gearText, nightbook as book, trail, ui, arms, charms, foes, lands, heroes, relics, expedition as trip, forge, camp, trek, patrol, escapeHTML as esc } from './copy.js'
 import { objective, progressOf } from './voyage.js'
 import { secrets } from './collection.js'
 import { distance2, evolvedIcon, dropIcon } from './data.js'
@@ -6,6 +6,7 @@ import { canEvolve, xpTarget } from './rewards.js'
 import { $, action, clock, quantity, fill, images, stamp, tag, pic } from './widgets.js'
 
 export function weaponIcon(w) {
+  if (w.crowned) return 'tideCrown'
   if (w.shadow) return 'shade-' + w.id
   if (w.scroll) return evolvedIcon('scroll')
   return w.union || (w.evolved ? evolvedIcon(w.id) : w.id)
@@ -19,6 +20,8 @@ export function placeIcon(site) {
 }
 export function placeName(site) {
   switch (site.kind) {
+    case 'duel': return book.rival({ name: foes[site.type][0] })
+    case 'lever': return book.lever
     case 'mark': return trail.mark({ n: site.index + 1 })
     case 'gate': return trail.gate
     case 'hatch': return trail.hatch
@@ -30,6 +33,7 @@ export function placeName(site) {
     case 'spark': return patrol.spark({ n: site.index + 1 })
     case 'exit': case 'passage': return patrol[site.kind]
     default:
+      if (['creel', 'evoBox', 'charmBox'].includes(site.id)) return camp.suppliesList[site.id][0]
       if (site.id === 'choice') return forge.choose
       if (site.id === 'chest') return site.source === 'elite' ? forge.silver : forge.gold
       return heroes[site.id][0]
@@ -39,8 +43,8 @@ export function placeName(site) {
 export const stepsAway = (site, p) => trip.distance({ n: Math.ceil(Math.sqrt(distance2(site, p)) / 32) })
 
 export function pack(g) {
-  const slots = g.arms.map(w => stamp(weaponIcon(w), w.union ? forge.union : w.evolved ? '' : w.rank,
-    w.union ? 'evo merged' : w.evolved ? 'evo' : canEvolve(g, w) ? 'ready' : '')).join('')
+  const slots = g.pacifist ? stamp('mutePaw') : g.arms.map(w => stamp(weaponIcon(w), w.union ? forge.union : w.evolved ? '' : w.rank,
+    w.union ? 'evo merged' : w.evolved || w.crowned ? 'evo' : canEvolve(g, w) ? 'ready' : '')).join('')
   const charms = Object.keys(g.charms).map(id => stamp(id, g.charms[id])).join('')
   const n = Math.max(1, g.arms.length, Object.keys(g.charms).length)
   return `<div style="--slots:${n}">${slots}</div><div style="--slots:${n}">${charms}</div>`
@@ -50,7 +54,8 @@ function message(e) {
   switch (e.kind) {
     case 'trial': return trail.trial
     case 'rated': return trail.rated({ n: e.n, name: trail.grades[e.grade] })
-    case 'omenCard': return trail.omenCard[e.card]
+    case 'omenCard': return gearText.omen[e.card][0]
+    case 'route': return trip.route[e.id]
     case 'daybreak': return trail.banner
     case 'toll': return trail.needFish
     case 'dive': return trail.cove
@@ -66,6 +71,8 @@ function message(e) {
     case 'spark': return patrol.spark({ n: e.count })
     case 'secret': return camp.secret({ name: heroes[secrets[e.id].hero][0] })
     case 'zoom': return heroes[e.hero][2]
+    case 'coach': return book.coached({ name: (arms[e.id] || charms[e.id])[0], rank: e.rank })
+    case 'purse': return e.amount ? book.gained({ n: e.amount }) : book.firework({ n: e.bonus })
     case 'item': return ui.pickup[e.id] || charms[e.id][0]
     case 'boss': return foes[e.type][0]
     case 'midnight': return e.sealed ? trip.vulnerable : trip.arrival
@@ -99,8 +106,10 @@ export class Hud {
     $('shout').textContent = ''
     $('tip').textContent = ''
     const wheel = $('wheel')
-    wheel.innerHTML = ['xp', 'foe4', 'lantern', 'ice', 'choice'].map((id, i) =>
-      `<span style="--angle:${i * 72}deg">${pic(id)}</span>`).join('') + '<i></i>'
+    const wheelIcons = ['xp', 'foe4', 'lantern', 'ice', 'choice', 'can', 'silver', 'trial', 'moth', 'coin']
+    this.stepAngle = 360 / wheelIcons.length
+    wheel.innerHTML = wheelIcons.map((id, i) =>
+      `<span style="--angle:${i * this.stepAngle}deg">${pic(id)}</span>`).join('') + '<i></i>'
     fill(wheel)
     this.touch = matchMedia('(pointer: coarse)').matches
     this.update(g)
@@ -128,9 +137,9 @@ export class Hud {
       $('loadout').innerHTML = gear
       fill($('loadout'))
     }
-    this.hp.style.transform = `scaleX(${p.hp / g.s.hp})`
-    this.xp.style.transform = `scaleX(${Math.min(1, g.xp / xpTarget(g.level))})`
-    $('hp-value').textContent = ui.count({ n: Math.ceil(p.hp), max: g.s.hp })
+    this.hp.style.transform = `scaleX(${g.healthRatio})`
+    this.xp.style.transform = `scaleX(${g.pledged ? g.pawnXP / 8 : Math.min(1, g.xp / xpTarget(g.level))})`
+    $('hp-value').textContent = g.pledged ? book.pouch({ n: g.fish }) : ui.count({ n: Math.ceil(p.hp), max: g.s.hp })
     $('life').textContent = g.lives ? ui.livesLeft({ n: g.lives }) : ''
     $('clock').textContent = clock(g.time)
     const pace = $('pace')
@@ -141,7 +150,8 @@ export class Hud {
     const goal = objective(g)
     const task = goal && trek.aim({ task: trek.target[goal.target], count: quantity(progressOf(g, goal.target), goal.need) })
     const side = g.dive || g.encounter
-    const timer = side && (g.dive ? trail.timer : trail.hunt)({ time: clock(Math.ceil(side.limit - side.ticks / 60)) })
+    const timer = side && side.duel ? book.rival({ name: foes[side.duel][0] }) :
+      side && (g.dive ? trail.timer : trail.hunt)({ time: clock(Math.ceil(side.limit - side.ticks / 60)) })
     $('objective').textContent = timer || (g.dawn ? trip.chase : g.room ? patrol.room : g.mode === 'endless' ? ui.nextRound({ n: g.round + 1 }) :
       task || (g.elapsed < 8 ? lands[g.stage][0] : trip.goal({ time: clock(g.duration) })))
     $('kills').textContent = g.kills
@@ -180,10 +190,11 @@ export class Hud {
     wheel.hidden = !g.dial
     if (g.dial) {
       const index = Object.keys(patrol.chance).indexOf(g.dial)
-      wheel.style.setProperty('--rotation', `${index * 72}deg`)
+      wheel.style.setProperty('--rotation', `${index * this.stepAngle}deg`)
       for (const [i, child] of Array.from(wheel.children).entries()) child.classList.toggle('winner', i === index)
       active.push(tag(patrol.chance[g.dial], 'mint'))
     }
+    if (g.ward) active.push(tag(gearText.ward[g.ward][0], 'mint'))
     if (g.fever) active.push(tag(patrol.streak({ time: Math.ceil(g.fever) }), 'tint'))
     if (g.streak >= 15) active.push(tag(ui.streak({ n: g.streak }), 'tint'))
     const content = active.join('')

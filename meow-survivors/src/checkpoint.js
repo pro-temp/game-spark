@@ -2,7 +2,8 @@ import { bind } from './party.js'
 import { Run } from './run.js'
 import { armCap, maps, randomSource, stats, weaponIds, charmIds } from './data.js'
 import { initTraits } from './traits.js'
-import { freshSave } from './progress.js'
+import { repairRoute } from './routes.js'
+import { freshSave, emptyUpgrades } from './progress.js'
 import { prepare, awaken } from './collection.js'
 import { boosts } from './forge.js'
 import { survey } from './exploration.js'
@@ -22,7 +23,7 @@ export function snapshot(g) {
   const { map, grid, rng, events, defeated, seen, boss, pin, enemies, members, shots, zones, ...run } = g
   const targets = [...g.boxes, ...g.sites, ...g.drops]
   return {
-    ...run, version: 4, rngState: rng.state(), seen: Array.from(seen), pin: targets.indexOf(pin),
+    ...run, version: 5, rngState: rng.state(), seen: Array.from(seen), pin: targets.indexOf(pin),
     primaryBoss: boss ? boss.id : 0,
     enemies: enemies.map(e => ({ ...e, site: g.sites.indexOf(e.site) })),
     ...weaponsInFlight(g),
@@ -32,10 +33,10 @@ export function snapshot(g) {
 
 export function restore(snapshot) {
   const { version, rngState, pin, ...data } = snapshot
-  if (![1, 2, 3, 4].includes(version) || !maps[data.stage] || !data.p || !data.arms.length || data.outcome) {
+  if (![1, 2, 3, 4, 5].includes(version) || !maps[data.stage] || !data.p || (!data.arms.length && !data.pacifist) || data.outcome) {
     throw new Error('Invalid Meow Survivors checkpoint')
   }
-  const g = Object.assign(Object.create(Run.prototype), { members: [], nextChest: 0 }, data)
+  const g = Object.assign(Object.create(Run.prototype), { members: [], nextChest: 0, sparkKills: 0 }, data)
   if (version < 4) {
     const profile = freshSave()
     profile.stage = g.stage
@@ -94,6 +95,16 @@ export function restore(snapshot) {
     // Previous runs had no barriers. Keep placed pickups and the hero accessible.
     g.bounds = { width: 0, height: 0, walls: [] }
   }
+  if (version < 5) {
+    g.upgrades = { ...emptyUpgrades(), ...g.upgrades }
+    g.pacifist = false
+    g.omenSet = [...new Set(g.augments.map(a => a.card))]
+    g.creditLimit = g.coinSparks = g.pawnXP = 0
+    for (const cat of [g, ...g.members]) {
+      for (const w of [...cat.arms, ...cat.shades]) w.boost = { ...boosts(), ...w.boost }
+    }
+  }
+  repairRoute(g, version)
   g.rng = randomSource(rngState)
   g.grid = new Map()
   g.events = []
@@ -114,7 +125,11 @@ export function restore(snapshot) {
   }
   for (const m of g.members) bind(g, m)
   for (const cat of [g, ...g.members]) {
+    const oldMax = cat.s.hp
     cat.s = stats(cat)
+    if (version < 5 && !cat.outcome) {
+      cat.p.hp = Math.min(cat.s.hp, Math.max(1, cat.p.hp / oldMax * cat.s.hp))
+    }
     const loadout = [...cat.arms, ...cat.shades]
     for (const b of cat.shots) {
       b.w = b.w < 0 ? null : loadout[b.w]

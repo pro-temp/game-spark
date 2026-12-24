@@ -1,5 +1,6 @@
 import { TAU, bearing, offset, distance2, weapons } from './data.js'
-import { areaOf } from './forge.js'
+import { areaOf, persistence } from './forge.js'
+import { limitFamilies } from './arsenal.js'
 
 // Each moving object is simulated on the fixed clock. Placed threads retain
 // their world coordinates until the next stop, including across a checkpoint.
@@ -10,8 +11,10 @@ export function excursion(g, w, origin, target, base, extra, tools) {
   const area = areaOf(g, w), angle = bearing(origin, target), face = Math.atan2(g.p.dy, g.p.dx)
   const alternating = casts % 2 ? 1 : -1
   const n = 1 + extra
+  const count = g.s.count + w.boost.amount
+  const baseCount = n - count
   const power = base * (w.mastery ? 1.22 : 1) * (w.evolved && art.chain ? 1.7 : 1)
-  const force = power * (1 + .12 * g.s.count + .08 * w.boost.amount)
+  const force = limitFamilies.amount.has(id) ? power : power * (1 + .12 * g.s.count)
   const spin = casts * 2.4
   const fire = (a, speed, life, radius, pierce, scale = 1, from = origin) =>
     launch(g, w, from, a, power * scale, speed, life, radius, pierce, id)
@@ -49,7 +52,7 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       })
       break
     case 'bamboo':
-      fan(Math.ceil(n / 2), .16, a => {
+      fan(Math.ceil(baseCount / 2) + count, .16, a => {
         const b = fire(a, 690, .81, 11, 3 + rank)
         b.slow = 1
         if (evo) b.splash = 48
@@ -108,6 +111,11 @@ export function excursion(g, w, origin, target, base, extra, tools) {
           fire(face, 570, .84, 19, 30, 1.36, point)
           if (evo) fire(face + Math.PI, 570, .84, 19, 30, 1.36, point)
         }
+        // A longer train still fires just once from each mark. Weave
+        // the additional threads at the muzzle to avoid quadratic fans.
+        for (let i = 1; i <= count; i++) {
+          fire(face + Math.ceil(i / 2) * .23 * (i % 2 ? 1 : -1), 570, .84, 19, 30, 1.36)
+        }
         w.laid.length = 0
       }
       break
@@ -120,7 +128,7 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       }
       break
     case 'sunMirror':
-      ring(evo ? n + 5 : Math.ceil(n / 2), a => beam(origin, a, 555, 21))
+      ring(evo ? n + 5 : Math.ceil(baseCount / 2) + count, a => beam(origin, a, 555, 21))
       if (evo) {
         pulse(origin, 240, 1.35)
         for (const e of g.enemies) if (e.type === 16) g.hit(e, e.max * .056, w)
@@ -150,7 +158,7 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       if (evo) ring(4, a => beam(target, a, 280, 35))
       break
     case 'broom':
-      for (let i = 0; i < 5; i++) beam(origin, face + (i - 2) * .4, 214, 39, .67)
+      for (let i = 0; i < 5 + count; i++) beam(origin, face + (i - 2 - count / 2) * .4, 214, 39, .67)
       if (evo) {
         beam(origin, face + Math.PI, 343, 85)
         for (const d of g.drops) if (d.id === 'coin' && distance2(origin, d) < 440 ** 2) d.pull = true
@@ -164,7 +172,7 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       if (evo && casts % 3 === 0) g.freeze = Math.max(g.freeze, .73)
       break
     case 'nib':
-      for (const v of [-1, 1]) fire(angle, 489, .95, 18, 9).sway = v * 6.6
+      fan(2 + count, .12, (a, i) => fire(a, 489, .95, 18, 9).sway = (i % 2 ? 1 : -1) * 6.6)
       break
     case 'scope': {
       let aim = target
@@ -185,10 +193,10 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       if (casts % 3 === 0) { lob(origin, 326, .27, 1.6); g.haste = Math.max(g.haste, .7) }
       break
     case 'pod':
-      fan(3 + Math.floor(n / 2), .28, a => fire(a, 418, .94, 13, 2).rebound = 1)
+      fan(3 + Math.floor(baseCount / 2) + count, .28, a => fire(a, 418, .94, 13, 2).rebound = 1)
       break
     case 'horseshoe':
-      fan(n, .38, a => { const b = fire(a, 371, 1.31, 22, 14); b.turn = 2.17 * alternating; b.slow = 1.3 })
+      fan(n, .38, a => { const b = fire(a, 371, 1.31, 22, 14); b.turn = 2.17 * alternating; b.slow = 1.3 * persistence(w) })
       break
     case 'candle':
       lob(origin, 107, .05, 1, 'pool')
@@ -214,7 +222,7 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       fan(n + 1, .64, a => {
         const b = fire(a, 210, 2.14, 18, 8)
         b.seek = 3.7
-        b.slow = evo ? 2.5 : .6
+        b.slow = (evo ? 2.5 : .6) * persistence(w)
         if (evo) b.repeat = .36
       })
       break
@@ -227,10 +235,12 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       break
     case 'koi':
       fan(n + 1, .32, a => fire(a, 338, 1.45, 18, 12).sway = 3)
-      if (casts % 5 === 0) g.fish++
       break
     case 'sword':
-      fire(angle, 740, .84, 33, 99, 1 + n * .35)
+      fire(angle, 740, .84, 33, 99, 1 + baseCount * .35)
+      for (let i = 1; i <= count; i++) {
+        fire(angle + Math.ceil(i / 2) * (i % 2 ? .21 : -.21), 697, .84, 25, 99)
+      }
       break
     case 'puff':
       pulse(origin, 118)
@@ -256,11 +266,13 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       break
     }
     case 'sunbird':
-      ring(4, a => fire(a + spin, 354, 1.05, 20, 8).splash = 61)
+      ring(4 + count, a => fire(a + spin, 354, 1.05, 20, 8).splash = 61)
       break
     case 'iceWolf': {
-      const wolf = from(spin, 122)
-      fire(bearing(wolf, target), 565, .93, 32, 25, 1.85, wolf).slow = 2.4
+      for (let i = 0; i <= count; i++) {
+        const wolf = from(spin + TAU * i / (count + 1), 122)
+        fire(bearing(wolf, target), 565, .93, 32, 25, 1.85, wolf).slow = 2.4 * persistence(w)
+      }
       break
     }
   }

@@ -797,6 +797,18 @@
     "alpha": true,
     "rgbaSha256": "78a9217a8e8b3709a8022826a5a6b5bb851d19fbb3f53d548e823840b6ecf600"
   },
+  "meow-survivors/assets/tide-treasures.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "df883f477f2478cd3b939a7c87a63e61e0a1b90d77a44246d8eba4f89430970f"
+  },
+  "meow-survivors/assets/trail-keepsakes.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "05938fe703099fe44b108e480fc986ce36343add813f8dcd9fbf91c560a7d1a6"
+  },
   "meow-survivors/assets/treasures.webp": {
     "width": 1254,
     "height": 1254,

@@ -1,5 +1,15 @@
 import { clamp } from './data.js'
 
+// On the express the cat can change lanes or lean into the wind, but the
+// floor never stops. Slow automatically while a rescue is in reach.
+export function guideInput(g, input) {
+  if (g.bonus !== 'rail' || g.story || g.encounter || g.dawn) return input
+  const sign = g.turn ? -1 : 1
+  const rescue = g.boxes.some(b => (b.x - g.p.x) ** 2 + (b.y - g.p.y) ** 2 < 83 ** 2)
+  const speed = rescue ? .09 : .54 + .33 * input.x * sign
+  return { x: sign * speed, y: input.y * .88 }
+}
+
 // The camera sees only a handful of solid walls. Both actors and the map
 // renderer use these rectangles; the small painted plants remain passable.
 export function layout(g) {
@@ -22,7 +32,14 @@ export function layout(g) {
     case 'vault': pair(330, 0, 36, 180); pair(0, 445, 185, 42); break
     case 'cathedral': blocks(335, 52, 120, 3); pair(160, 890, 140, 45); break
     case 'orchard': blocks(455, 74, 56, 4); pair(415, 0, 85, 49); break
-    case 'school': blocks(690, 225, 43, 3); break
+    case 'school':
+      if (g.story) { blocks(690, 225, 43, 3); break }
+      width = 450 + g.schoolWave * 88
+      height = 410 + g.schoolWave * 56
+      if (g.schoolWave >= 4) pair(460, -290, 128, 38)
+      if (g.schoolWave >= 8) pair(260, 618, 40, 90)
+      if (g.schoolWave >= 12) pair(1080, 32, 46, 215)
+      break
     case 'lagoon': pair(337, 125, 122, 144); pair(350, -565, 258, 85); break
     case 'kiln': pair(345, 330, 140, 95); pair(372, -265, 75, 162); break
     case 'arena': width = 510; height = 410; break
@@ -53,6 +70,7 @@ export function constrain(g, p, r = 14) {
   const { width, height, walls } = g.bounds
   if (width) p.x = clamp(p.x, r - width, width - r)
   if (height) p.y = clamp(p.y, r - height, height - r)
+  if (p === g.p && g.signs.includes('ghostWalk')) return p
   for (const block of walls) {
     const dx = p.x - block.x, dy = p.y - block.y
     const x = block.w + r - Math.abs(dx)
@@ -68,7 +86,7 @@ export function constrain(g, p, r = 14) {
 // A gate change can cover a box that was reachable when the round began.
 // Keep the same objects so pins and partially completed rescues stay valid.
 export function clearGates(g) {
-  for (const cat of [g, ...g.members]) constrain(g, cat.p, cat.p.r)
+  for (const cat of [g, ...g.members]) constrain(cat, cat.p, cat.p.r)
   for (const box of g.boxes) constrain(g, box, 56)
   for (const site of g.sites) if (!site.done) constrain(g, site, 58)
   for (const drop of g.drops) constrain(g, drop, 24)

@@ -68,6 +68,35 @@
 .resume-story { justify-content: center; margin-bottom: 18px }
 .chapter-mark { gap: 5px }
 .chapter-mark img { width: 31px; height: 31px }
+.on-duty { display: flex; flex-direction: column; gap: 7px }
+.on-duty .award { width: 100%; flex: 1 }
+.on-duty .row { gap: 8px }
+.on-duty p { font-size: .83em; line-height: 1.42 }
+.order-button { flex-shrink: 0; background: #155264; border-color: #77cfbd; color: #afffeb }
+.order-button .icon { min-width: 1em; color: inherit }
+.dispatch,.route-seal { margin: 12px 0; background: #13234dde; border-radius: 17px; border: 1px solid #637eae }
+.dispatch { padding: 10px 12px }
+.dispatch summary {
+  display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: .93em; color: var(--cream)
+}
+.dispatch summary:focus-visible { outline: 2px solid var(--mint); border-radius: 9px }
+.dispatch summary::-webkit-details-marker { display: none }
+.dispatch summary img { width: 39px; height: 39px }
+.dispatch summary .tag { margin-left: auto; flex-shrink: 0 }
+.route-seal { text-align: center; overflow: hidden; max-width: 520px; margin-inline: auto; padding-bottom: 20px }
+.route-seal>img { width: 100%; height: clamp(90px,24svh,205px); object-fit: cover }
+.route-seal .explain { padding-inline: 22px }
+.crew-picks { display: grid; grid-template-columns: repeat(auto-fit,minmax(148px,1fr)); gap: 7px; margin-bottom: 9px }
+.crew-pick {
+  justify-content: flex-start; text-align: left; gap: 6px; font-size: .88em; color: var(--cream);
+  padding: 8px; border-radius: 13px; border: 1px solid #566fa1; background: #344c7a
+}
+.crew-pick img { width: 41px; height: 41px; flex: 0 0 auto }
+.crew-pick small { display: block; font-size: .86em; color: #bcd4ff; margin-top: 3px }
+.crew-pick .icon { margin-left: auto; width: 1em; flex: none }
+.crew-pick.chosen small { color: #ffe5b3 }
+.postmarks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px }
+.postmarks .tag { font-size: .76em; white-space: normal; padding: 4px 8px }
 .recipe .combined { gap: 6px; flex-wrap: wrap }
 .recipe .combined img { width: clamp(26px,8.3vw,44px); height: clamp(26px,8.3vw,44px) }
 .chapters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
@@ -111,6 +140,17 @@
   .cards.many { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }
 @media(max-width:650px) and (orientation:portrait) {
+  .dispatch { padding: 7px }
+  .dispatch summary { gap: 4px; font-size: .85em }
+  .dispatch summary img { width: 30px; height: 30px }
+  .crew-picks { grid-template-columns: 1fr 1fr; gap: 6px }
+  .crew-pick { padding: 6px; gap: 4px }
+  .crew-pick img { width: 34px; height: 34px }
+  .crew-pick .icon { width: .88em }
+  .workshop .order-button { padding-inline: 11px; font-size: .9em }
+  .workshop .rank-points button { flex-basis: 40% }
+  .workshop .rank-points button:last-child { flex-basis: 100% }
+  .postmarks .tag { padding: 3px 5px }
   .map-picker .map-list { grid-template-rows: repeat(4,clamp(53px,8.8svh,85px)); gap: 7px }
   .map-picker .map-info { gap: 1px }
   .map-picker .map-main p { margin-bottom: 0 }

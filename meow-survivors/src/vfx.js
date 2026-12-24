@@ -30,18 +30,54 @@ function thread(c, b) {
   if (!points.length) return
   c.beginPath()
   c.moveTo(points[0], points[1])
-  for (let i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1])
+  const rounded = b.kind !== 'yarn' && !b.rebound
+  for (let i = 2; i < points.length; i += 2) {
+    const px = points[i], py = points[i + 1]
+    if (rounded && i + 2 < points.length) {
+      c.quadraticCurveTo(px, py, (px + points[i + 2]) / 2, (py + points[i + 3]) / 2)
+    } else c.lineTo(px, py)
+  }
   c.lineTo(b.x, b.y)
   c.lineJoin = 'round'
-  c.lineWidth = 6
-  c.strokeStyle = '#480e3566'
+  c.lineWidth = b.crowned || b.ricochet ? 9 : 6
+  c.strokeStyle = b.crowned ? '#57ffe44f' : b.ricochet ? '#ffe89740' : '#480e3566'
   c.stroke()
   c.lineWidth = 3.7
   c.strokeStyle = b.w.shadow ? '#a688ff' : b.w.evolved ? '#ffb233' : weapons[b.kind].color
   c.stroke()
   c.lineWidth = 1.2
-  c.strokeStyle = '#fff0c4'
+  c.strokeStyle = b.crowned ? '#fffad7' : '#fff0c4'
   c.stroke()
+}
+
+function clawMarks(c, size, age, evolved) {
+  const sweep = Math.sin(age * 12) * .12
+  c.save()
+  c.scale(size, size)
+  c.rotate(sweep)
+  c.beginPath()
+  for (const side of [-1, 0, 1]) {
+    const outer = side ? .76 : 1
+    const dx = side * .18
+    c.moveTo(dx - .36, -outer * .62)
+    c.bezierCurveTo(dx + .11, -.48, dx + .47, .05, dx - .02, outer * .69)
+    c.bezierCurveTo(dx + .29, .09, dx + .02, -.36, dx - .36, -outer * .62)
+  }
+  c.fillStyle = evolved ? '#fff1acdf' : '#fff9dfc7'
+  c.fill()
+  c.lineWidth = .012
+  c.strokeStyle = evolved ? '#ff8121a4' : '#ffbf4e80'
+  c.stroke()
+  c.restore()
+}
+
+function wake(c, age, r, length, tint) {
+  for (const side of [-1, 1]) {
+    const off = r * side * (.84 + Math.sin(age * 14) * .22)
+    streak(c, length * 1.24, 5, off, tint + '91')
+    const t = (1 + age * 5 + side * .25) % 1
+    circle(c, -length * t, Math.sin(age * 8) * 8 + off, 1.7 + 3 * t, '#78c4ff59', '#c4fbffbb', 1.1)
+  }
 }
 
 export function projectile(c, b, light) {
@@ -65,6 +101,7 @@ export function projectile(c, b, light) {
       c.globalAlpha = fade
       c.translate(x, y)
       c.rotate(angle)
+      clawMarks(c, size, age, evo)
       for (let i = 0; i < 7; i++) {
         const t = (i / 7 + age * 3) % 1
         const off = Math.sin(i * 11) * r
@@ -80,6 +117,7 @@ export function projectile(c, b, light) {
   c.save()
   c.globalAlpha = fade
   if (b.trail.length && !light) thread(c, b)
+  if (b.ricochet) sparkle(c, x, y, r * (1.4 + .2 * Math.sin(age * 23)), '#fff4ada9')
   if (kind === 'yarn') {
     glow(c, x, y, r * 2.2, tint)
     if (w.union === 'loom' && !light) flash(c, 'swirl', x, y, r * 1.85, .75, -age * 6)
@@ -92,15 +130,13 @@ export function projectile(c, b, light) {
     if (!light) {
       streak(c, length, r * .81, 0, tint + '3b')
       streak(c, length * .93, r * .23, 0, '#fffde79c')
-      if (kind === 'fish') {
-        for (let i = -1; i <= 1; i += 2) {
-          streak(c, length * 1.24, 5, r * i, '#8cdffba9')
-          const t = (age * 5 + i * .25) % 1
-          circle(c, -length * t, Math.sin(age * 8) * 8 + r * i, 2 + 4 * t, '#78c4ff59', '#c4fbffbb', 1.2)
-        }
-      }
+      if (kind === 'fish' || b.crowned) wake(c, age, r, length, b.crowned ? tint : '#8cdffb')
     }
-    if (b.turn || b.sway || b.seek || b.rebound) {
+    if (b.crowned) {
+      glow(c, 0, 0, r * 2.1, tint)
+      turn(c, id, 0, 0, clamp(r * 1.65, 24, 48), Math.sin(age * 16) * .22)
+      if (!light) sparkle(c, .4 * r, -.6 * r, 5.8, '#fff6a9')
+    } else if (b.turn || b.sway || b.seek || b.rebound) {
       const spin = b.turn || b.rebound ? age * 11 : Math.sin(age * 13) * .26
       glow(c, 0, 0, r * 1.72, tint)
       turn(c, id, 0, 0, clamp(r * 1.62, 23, 52), spin)
@@ -122,11 +158,19 @@ export function projectile(c, b, light) {
 
 export function area(c, z, light) {
   const { x, y, r, w, kind } = z
+  const source = kind === 'star' ? 'star' : z.source || w.id
+  const color = weapons[source].color
   if (kind === 'pool' && z.wait <= 0) {
-    const color = weapons[w.id].color
     circle(c, x, y, r * .92, color + '27', color + '97', 1.6)
-    flash(c, w.id === 'jelly' ? 'swirl' : 'fire', x, y, r, .45, z.life)
-    turn(c, w.evolved ? evolvedIcon(w.id) : w.id, x, y, 38, Math.sin(z.life * 6) * .14)
+    flash(c, source === 'jelly' ? 'swirl' : 'fire', x, y, r, .45, z.life)
+    if (!light) for (let i = 0; i < 7; i++) {
+      const h = (z.life * 1.23 + i * .311) % 1
+      const a = i * 2.4 + z.life * .73
+      const x0 = x + Math.cos(a) * r * .73, y0 = y + Math.sin(a) * r * .68 - h * 29
+      if (source === 'jelly') circle(c, x0, y0, 1 + 5 * h, '#9ce6fe39', '#faf1fca1', 1)
+      else sparkle(c, x0, y0, 5 - 4 * h, '#ffec9cbb')
+    }
+    turn(c, w.evolved ? evolvedIcon(source) : source, x, y, 38, Math.sin(z.life * 6) * .14)
     return
   }
   if (kind === 'tea' && z.wait <= 0) {
@@ -146,12 +190,26 @@ export function area(c, z, light) {
   if (kind === 'echo') return
   const t = z.wait / z.delay
   const star = kind === 'star'
-  const source = star ? 'star' : w.id
-  const color = weapons[source].color
   const sx = star ? x + 108 : z.fromX, sy = star ? y - 236 : z.fromY
   const arc = star ? 0 : 94
   const px = x + (sx - x) * t, py = y + (sy - y) * t - 4 * t * (1 - t) * arc
   const a = Math.atan2(y - sy + 4 * (1 - 2 * t) * arc, x - sx)
+  if (source === 'shuttle' && !light) {
+    const radius = (1 - t) * r * .8
+    c.save()
+    c.translate(x, y)
+    c.rotate(t * 1.7)
+    c.globalAlpha = .3 + .4 * (1 - t)
+    for (let i = 0; i < 4; i++) {
+      c.rotate(TAU / 4)
+      c.beginPath()
+      c.arc(0, 0, radius, .17, 1.16)
+      c.strokeStyle = color
+      c.lineWidth = 2.1
+      c.stroke()
+    }
+    c.restore()
+  }
   c.save()
   c.translate(px, py)
   c.rotate(a)
@@ -164,6 +222,9 @@ export function area(c, z, light) {
     if (w.union === 'festival' && !light) flash(c, 'glint', -20, 0, 36, .83, t, 1.82)
     flash(c, 'starlight', 0, 0, 51, 1, t)
     turn(c, id, 0, 0, 27, t * TAU)
+  } else if (source === 'shuttle') {
+    flash(c, 'breeze', -9, 0, 35, .83, 0, 1.25)
+    turn(c, id, 0, 0, 34, .67)
   } else if (kind === 'tea') {
     glow(c, 0, 0, 26, color)
     turn(c, id, 0, 0, 29, -a + t * 2)

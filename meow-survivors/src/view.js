@@ -1,6 +1,6 @@
 import { TAU, clamp, distance2, REAPER, KEEPER, dropIcon } from './data.js'
 import { $ } from './widgets.js'
-import { terrain, sprite, turn, glow, rays, shadow, circle, sparkle } from './scenery.js'
+import { drawTrain, terrain, sprite, turn, glow, rays, shadow, circle, sparkle } from './scenery.js'
 import { Effects, warning, bar, floating } from './effects.js'
 import { beside, resting, running, zooming } from './traits.js'
 import { ui } from './copy.js'
@@ -14,10 +14,14 @@ const bob = t => Math.sin(t * 3.8) * 4
 
 function treasure(c, d, t, light) {
   const { id, x, y } = d
-  const chest = id === 'chest' || id === 'choice'
+  const chest = ['chest', 'choice', 'evoBox', 'creel', 'charmBox'].includes(id)
   if (id === 'xp' || id === 'coin') {
     const size = id === 'coin' ? 24 : d.value > 5 ? 26 : d.value > 1 ? 19 : 14
-    if (d.value > 5) glow(c, x, y, size * 1.2, '#66c9ff')
+    if (d.packed) {
+      glow(c, x, y, 47, '#ff598e')
+      circle(c, x, y, 17 + bob(t) * .4, '#ff598e55', '#ffb99c', 2)
+      if (!light) rays(c, x, y, 31, t, '#f791b868')
+    } else if (d.value > 5) glow(c, x, y, size * 1.2, '#66c9ff')
     sprite(c, id, x, y, size)
     return
   }
@@ -88,7 +92,31 @@ function landmark(c, site, g) {
   if (!tower) sparkle(c, x + r * .6, y - r, 9 + bob(time), '#fff8bc')
 }
 
-function opponent(c, e, g, light) {
+// The same small creatures can appear hundreds of times in one frame.
+// Cache their walk and shadow together, leaving wind-ups, launches, bosses
+// and combat overlays on their original, continuously animated paths.
+const walkFrames = 13
+function gaitSheet(type, r, air, scale) {
+  const sheet = document.createElement('canvas')
+  const w = 2 * Math.ceil((1.61 * r + 2) * scale)
+  const lift = Math.ceil((air ? 12 : .2 * r) * scale)
+  const h = w + lift
+  sheet.width = w * walkFrames
+  sheet.height = 2 * h
+  const brush = sheet.getContext('2d')
+  for (let i = 0; i < walkFrames; i++) {
+    const phase = 2 * i / (walkFrames - 1) - 1
+    const step = air ? 7 + phase * 5 : Math.abs(phase) * r * .2
+    for (let j = 0; j < 2; j++) {
+      brush.setTransform(scale, 0, 0, scale, (i + .5) * w, j * h + w / 2 + lift)
+      shadow(brush, 0, r * .85, r * 1.05)
+      turn(brush, 'foe' + type, 0, -step, r * 2.84, phase * .073, j === 1)
+    }
+  }
+  return { sheet, w, h, width: w / scale, height: h / scale, center: (w / 2 + lift) / scale }
+}
+
+function opponent(c, e, g, light, crowd) {
   const { x, y, r, type, angle } = e
   if (e.lantern) {
     shadow(c, x, y + 19, 16)
@@ -99,16 +127,31 @@ function opponent(c, e, g, light) {
   }
   const walk = g.freeze > 0 ? .5 : Math.sin(g.time * (8 + e.speed * .042) + angle)
   const air = type === 1 || type === 6 || type === 8 || type === 15
-  const jump = air ? 7 + walk * 5 : Math.abs(walk) * r * .2
+  const airborne = e.lifted && g.tick - e.lifted < 27
+  const jump = airborne ? 38 * Math.sin(Math.PI * (g.tick - e.lifted) / 27) :
+    air ? 7 + walk * 5 : Math.abs(walk) * r * .2
   const size = r * (e.boss ? 2.95 : 2.84)
   if (e.elite || e.boss) {
     circle(c, x, y, r + 6, '#ff555525', e.elite ? '#ffbb48' : '#fd6964', 3)
     glow(c, x, y, size, e.elite ? '#ffbf46' : '#ff4646')
   }
-  if (!light) shadow(c, x, y + r * .85, r * 1.05)
-  const flip = e.wind > 0 || e.rush > 0 ? Math.cos(e.heading) > 0 : x < g.p.x
-  const art = type === REAPER && e.phase > 0 ? 'rage' : type === 20 && e.phase === 2 ? 'lionDawn' : 'foe' + type
-  turn(c, art, x, y - jump, size, e.wind > 0 ? -.21 : walk * .073, flip)
+  const rushing = e.wind > 0 || e.rush > 0
+  const flip = rushing ? Math.cos(e.heading) > 0 : x < g.p.x
+  if (crowd && type < 12 && !e.elite && !e.scout && !rushing && !airborne && !e.pacified) {
+    if (!crowd.sheets[type]) crowd.sheets[type] = gaitSheet(type, r, air, crowd.scale)
+    const { sheet, w, h, width, height, center } = crowd.sheets[type]
+    const pose = Math.round((walk + 1) * (walkFrames - 1) * .5)
+    c.drawImage(sheet, pose * w, flip ? h : 0, w, h, x - width / 2, y - center, width, height)
+  } else {
+    if (!light) shadow(c, x, y + r * .85, r * 1.05)
+    const art = type === REAPER && e.phase > 0 ? 'rage' : type === 20 && e.phase === 2 ? 'lionDawn' : 'foe' + type
+    if (e.pacified) c.globalAlpha = .58
+    turn(c, art, x, y - jump, size, e.wind > 0 ? -.21 : walk * .073, flip)
+    if (e.pacified) {
+      c.globalAlpha = 1
+      if (!light) sprite(c, 'mercy', x + r * .85, y - jump - r, 13)
+    }
+  }
   if (e.flash || g.freeze > 0 || e.slow > 0) {
     if (e.flash > .02) sparkle(c, x + (flip ? 1 : -1) * r * .64, y + r * .26, Math.min(14, r), '#fff9cae0')
     else circle(c, x, y - 5, r * 1.31, '#74ddff3e', '#b2f6ff92', 1.8)
@@ -182,7 +225,8 @@ function cat(c, g) {
       floating(c, ui.sleeping, p.x + p.facing * (22 + t * 15), y - 27 - t * 22, '#cdeaff', 12 + 8 * t)
     }
   }
-  bar(c, p.x, p.y + 32, 51, p.hp / g.s.hp, p.hp > g.s.hp * .26 ? '#80f5a9' : '#ff696c')
+  if (g.ward) sprite(c, g.ward, p.x + 23, p.y - 18 + bob(g.motionTime), 18)
+  bar(c, p.x, p.y + 32, 51, g.healthRatio, g.pledged ? '#ffd366' : g.healthRatio > .26 ? '#80f5a9' : '#ff696c')
 }
 
 function marker(c, pos, id, hue, view) {
@@ -213,7 +257,7 @@ function markers(c, g, view) {
   for (const d of g.drops) {
     if (d.id === 'chest' || d.id === 'choice') {
       if (!loot || distance2(d, g.p) < distance2(loot, g.p)) loot = d
-    } else if ((d.id === 'can' && g.p.hp < g.s.hp * .55) || d.id === 'gift') {
+    } else if ((d.id === 'can' && g.healthRatio < .55) || d.id === 'gift') {
       if (!help || distance2(d, g.p) < distance2(help, g.p)) help = d
     }
   }
@@ -256,6 +300,7 @@ export class View {
     this.h = height / this.scale
     this.light = this.settings.light
     this.ratio = Math.min(devicePixelRatio, this.light ? 1 : 2, Math.sqrt((this.light ? 1100000 : 2800000) / (width * height)))
+    this.crowd = this.light ? null : { scale: clamp(this.scale * this.ratio * 1.3, 1.5, 2), sheets: [] }
     const canvas = this.canvas
     canvas.width = Math.round(width * this.ratio)
     canvas.height = Math.round(height * this.ratio)
@@ -305,8 +350,9 @@ export class View {
       for (const site of g.sites) if (this.visible(site, 125)) landmark(c, site, g)
       for (const b of g.boxes) if (this.visible(b, 105)) box(c, b, g.time, g.rescueTicks)
     }
+    const crowd = g.enemies.length >= 120 ? this.crowd : null
     for (const e of g.enemies) {
-      if (!e.boss && this.visible(e, 97)) opponent(c, e, g, light)
+      if (!e.boss && this.visible(e, 97)) opponent(c, e, g, light, crowd)
     }
     for (const b of g.shots) if (!behind(b) && this.visible(b)) projectile(c, b, light)
     for (const w of g.arms) {
@@ -319,6 +365,7 @@ export class View {
       if (e.wind > 0) warning(c, { x: e.x, y: e.y, angle: e.heading, length: e.range, radius: e.r }, 1 - e.wind / e.prepare)
     }
     for (const e of g.enemies) if (e.boss && this.visible(e, 145)) opponent(c, e, g, light)
+    if (g.train) drawTrain(c, g, light)
     for (const m of g.members) if (!m.outcome) cat(c, m)
     cat(c, g)
     for (const b of g.hostile) {

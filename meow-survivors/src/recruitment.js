@@ -1,12 +1,13 @@
-import { openMap } from './routes.js'
+import { maps, openMap } from './routes.js'
 import { secrets } from './collection.js'
+import { clearedBy } from './nightbook.js'
 
 export const starter = 'tabby'
 
-// Each row is a map milestone in minutes, a starting price and the cats
-// it introduces. Prices rise by 20 per slot, independent of purchase order.
+// Keep the old districts and prices intact. A returning player can still
+// buy every recruit that had already appeared at a counter before schema 5.
 const batch = (at, price, ...ids) => ({ at, price, ids })
-export const batches = [
+const legacyBatches = [
   [
     batch(0, 40, 'british', 'siamese', 'lihua'),
     batch(2, 100, 'ragdoll', 'american', 'fold', 'devon', 'cow'),
@@ -65,13 +66,6 @@ export const batches = [
   ]
 ]
 
-export const offers = new Map()
-for (const [stage, groups] of batches.entries()) {
-  for (const { at, price, ids } of groups) {
-    ids.forEach((id, i) => offers.set(id, { stage, at, cost: price + i * 20 }))
-  }
-}
-
 export { openMap } from './routes.js'
 
 export const unlocked = (save, id) => save.ownedCats.includes(id)
@@ -84,27 +78,111 @@ function reached(save, stage, at) {
 export const invitations = Object.fromEntries(Object.entries(secrets).map(([key, card]) => [card.hero, key]))
 export const partners = { genetta: 'lihua', jungleCurl: 'coon', dwelf: 'sphynx', templecat: 'siamese' }
 
-export function legacyInvitations(save) {
-  return Object.keys({ ...invitations, ...partners }).filter(id => {
-    const { stage, at } = offers.get(id)
-    return openMap(save, stage) && reached(save, stage, at)
+export const recruitMissions = {
+  highlandFold: { hero: 'fold', stage: 0 },
+  highlandStraight: { hero: 'straight', stage: 11 },
+  devonLong: { hero: 'devon', stage: 1 },
+  neva: { hero: 'siberian', stage: 7 },
+  polycoon: { hero: 'coon', stage: 10 },
+  balinese: { hero: 'siamese', stage: 5 },
+  bengalLong: { hero: 'bengal', stage: 2 },
+  orientalLong: { hero: 'oriental', stage: 3 },
+  foreignWhiteLong: { hero: 'foreignWhite', stage: 8 },
+  munchkinLong: { hero: 'munchkin', stage: 4 },
+  burmillaLong: { hero: 'burmilla', stage: 5 },
+  curlLong: { hero: 'curl', stage: 17 },
+  toyger: { weapon: 'paw' }, vanCat: { weapon: 'fish' },
+  uralLong: { weapon: 'ice' }, peterbald: { weapon: 'bolt' },
+  bambino: { weapon: 'yarn' }, japaneseLong: { weapon: 'bell' }
+}
+
+// A row now travels to the corresponding stop. Special invitations have
+// permanent counters even when a one-off map has left the travel board.
+const districts = [
+  [0, 0, 0, 11, 7, 9, 6, 10], [1, 1, 1, 13, 12, 7, 18, 14],
+  [2, 2, 2, 15, 13, 19, 20, 16], [3, 3, 3, 22, 21, 8, 18, 23],
+  [4, 4, 17, 10, 11, 14], [5, 5, 12, 15, 19, 24]
+]
+const counters = { midnight: 0, mekong: 1, safari: 2, pantherette: 3, tennessee: 4, lykoi: 22 }
+const milestones = [0, 5, 10, 17, 'clear', 'task']
+export const batches = maps.map(() => [])
+export const offers = new Map()
+for (const [district, groups] of legacyBatches.entries()) {
+  groups.forEach(({ price, ids }, row) => {
+    const stop = districts[district][row]
+    ids.forEach((id, i) => {
+      const stage = invitations[id] ? counters[id] : stop
+      let at
+      if (invitations[id] || partners[id] || recruitMissions[id]) at = 'task'
+      else if (stage < 6) at = row === 0 ? 0 : row === 1 ? 5 : i < 2 ? 17 : 'clear'
+      else if (stage === 22 || stage === 24) at = 0
+      else at = [0, 5, 10, 'clear'][i]
+      const list = batches[stage]
+      let group = list.find(entry => entry.at === at)
+      if (!group) {
+        group = { at, ids: [] }
+        list.push(group)
+      }
+      group.ids.push(id)
+      offers.set(id, { stage, at, cost: price + i * 20 })
+    })
   })
+}
+for (const groups of batches) groups.sort((a, b) => milestones.indexOf(a.at) - milestones.indexOf(b.at))
+
+export function legacyInvitations(save, schema = 0) {
+  const ids = []
+  for (const [stage, groups] of legacyBatches.entries()) {
+    const record = save.stages[stage]
+    const prev = save.stages[stage - 1]
+    const open = stage === 0 || record.wins || record.best ||
+      (stage <= 3 ? prev.wins || prev.level >= [0, 15, 24, 32][stage] :
+        stage === 4 ? save.records.kills >= 500 : save.records.evolved >= 2)
+    if (!open) continue
+    for (const group of groups) for (const id of group.ids) {
+      // The pre-schema shop accepted either the timed milestone or its
+      // secret. In v4 the special invitation replaced the timed milestone.
+      const invite = invitations[id]
+      const qualifies = !schema ? reached(save, stage, group.at) || invite && save.secrets.includes(invite) :
+        invite ? save.secrets.includes(invite) : partners[id] ? save.winners.includes(partners[id]) : reached(save, stage, group.at)
+      if (qualifies) ids.push(id)
+    }
+  }
+  return ids
+}
+
+export function knownDistrict(save, stage) {
+  const record = save.stages[stage]
+  return Boolean(record.best || record.wins || openMap(save, stage) ||
+    stage === 24 && save.relics.includes('thread'))
+}
+
+export function pendingPairs(save) {
+  const pairs = []
+  for (const [cat, job] of Object.entries(recruitMissions)) {
+    if (!job.hero || unlocked(save, cat) || save.introduced.includes(cat)) continue
+    if (unlocked(save, job.hero) && openMap(save, job.stage) && knownDistrict(save, offers.get(cat).stage)
+      && !clearedBy(save, job.hero, job.stage)) pairs.push({ ...job, cat })
+  }
+  return pairs
 }
 
 export function canRecruit(save, id) {
   const offer = offers.get(id)
-  if (!offer || unlocked(save, id) || !openMap(save, offer.stage)) return false
+  if (!offer || unlocked(save, id)) return false
   if (save.introduced.includes(id)) return true
+  if (!knownDistrict(save, offer.stage)) return false
   if (invitations[id]) return save.secrets.includes(invitations[id])
   if (partners[id]) return save.winners.includes(partners[id])
+  const job = recruitMissions[id]
+  if (job) return job.weapon ? save.evolutions.includes(job.weapon) : clearedBy(save, job.hero, job.stage)
   return reached(save, offer.stage, offer.at)
 }
 
 export function mapProgress(save, stage) {
   const groups = batches[stage]
   const available = id => unlocked(save, id) || canRecruit(save, id)
-  const milestones = groups.map(group => ({ ...group, ids: group.ids.filter(id => !invitations[id] && !partners[id]) }))
-  const next = milestones.find(group => group.ids.some(id => !available(id)))
+  const next = groups.find(group => group.ids.some(id => !available(id)))
   const total = groups.reduce((sum, group) => sum + group.ids.length, 0)
   const count = groups.reduce((sum, group) => sum + group.ids.filter(available).length, 0)
   return { next, count, total }
@@ -121,9 +199,11 @@ export function availableCats(save) {
 export function listedCats(save) {
   const ids = availableCats(save)
   for (const stage of batches.keys()) {
-    if (!openMap(save, stage)) continue
+    if (!knownDistrict(save, stage)) continue
     const { next } = mapProgress(save, stage)
-    if (next) for (const id of next.ids) if (!ids.includes(id)) ids.push(id)
+    for (const group of batches[stage]) if (group === next || group.at === 'task') {
+      for (const id of group.ids) if (!ids.includes(id)) ids.push(id)
+    }
   }
   return ids
 }
