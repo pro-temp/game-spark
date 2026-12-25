@@ -1,5 +1,7 @@
 import { TAU, distance2, offset } from './data.js'
 import { flash } from './vfx.js'
+import { fleck } from './trails.js'
+import { beam, lightning } from './beams.js'
 import { ui } from './copy.js'
 import { glow, circle, sparkle } from './scenery.js'
 
@@ -86,82 +88,69 @@ function line(c, x0, y0, x1, y1, color, width) {
   c.stroke()
 }
 
+// Impact rings share the collision centre, but keep their own materials
+// and motion. A shell draws water in, while an anchor throws spray out.
+const rings = {
+  bell: 'chord', drum: 'taiko', parasol: 'canopy', chime: 'floe', ice: 'floe',
+  fish: 'breaker', anchor: 'breaker', tideShell: 'breaker', puff: 'foam', jelly: 'plasma',
+  tea: 'mint', bamboo: 'mint', emberLamp: 'blaze', candle: 'blaze', sunbird: 'blaze',
+  crane: 'blaze', rocket: 'fireworks', paw: 'blaze', bolt: 'plasma', star: 'novaLight',
+  shuttle: 'breeze', brush: 'inkSplash', yarn: 'thorns', ribbon: 'blossoms', marble: 'plasma',
+  pinwheel: 'blossoms', blossomFan: 'blossoms', sunMirror: 'corona', helm: 'taiko',
+  loaf: 'pawPrint', dice: 'novaLight', dragon: 'breaker'
+}
+const impactImages = {
+  paw: 'pawPrint', yarn: 'glint', ice: 'shatter', iceWolf: 'shatter', fish: 'foam',
+  koi: 'foam', tea: 'mint', feather: 'breeze', moon: 'starlight', star: 'starlight',
+  brush: 'inkSplash', nib: 'inkSplash', sakura: 'blossoms', bolt: 'plasma', moth: 'starlight'
+}
+const fragments = {
+  ice: 'ice', iceWolf: 'ice', chime: 'ice', sakura: 'petal', blossomFan: 'petal', ribbon: 'petal',
+  feather: 'down', quill: 'down', crane: 'paper', shuttle: 'down', kite: 'bow', broom: 'leaf',
+  bamboo: 'leaf', tea: 'leaf', pod: 'seed', nib: 'ink', brush: 'ink', fish: 'bubble', koi: 'bubble',
+  jelly: 'bubble', tideShell: 'bubble', anchor: 'bubble', puff: 'bubble', sword: 'bubble', nacre: 'pearl',
+  rocket: 'ember', dragon: 'ember', emberLamp: 'ember', sunbird: 'ember', candle: 'ember',
+  moth: 'scale', moon: 'scale', star: 'scale', marble: 'glint', yarn: 'ember'
+}
+
 function explosion(c, f, t) {
-  const { x, y, color, weapon, r } = f
+  const { x, y, color, weapon, r, evolved, soft } = f
   const alpha = 1 - t, expand = 1 - alpha ** 3
-  const radius = r * (.23 + .8 * expand)
-  c.globalAlpha = alpha * (f.soft ? .5 : .85)
-  switch (weapon) {
-    case 'jelly':
-    case 'tideShell':
-    case 'puff':
-      flash(c, 'swirl', x, y, radius * 1.2, .8, -.72 * t)
-      circle(c, x, y, radius, '#5dfce41c', '#abfff4ae', 2.8)
-      break
-    case 'emberLamp':
-    case 'candle':
-    case 'sunbird':
-      flash(c, 'fire', x, y, radius * 1.16, .79, t * 1.4)
-      circle(c, x, y, radius * .92, '', '#ffb36276', 2.1)
-      break
-    case 'shuttle':
-      flash(c, 'breeze', x, y, radius * 1.36, .84, t * 1.7)
-      circle(c, x, y, radius, '', color + '99', 1.6)
-      break
-    case 'tea':
-      circle(c, x, y, radius, '', '#e4fe9d77', 1.7)
-      break
-    case 'bell':
-      flash(c, 'soundwave', x, y, radius * 1.19, 1, t * .23)
-      circle(c, x, y, radius * .8, '', '#ffeb8da1', 1.9)
-      circle(c, x, y, radius * .62, '', '#ffe27252', 1.7)
-      break
-    case 'star': flash(c, 'starlight', x, y, radius * 1.57, 1, t * .32); break
-    case 'ice': flash(c, 'shatter', x, y, radius * 1.12, .83); break
-    case 'rocket': case 'yarn': case 'crane': case 'paw':
-      flash(c, 'blast', x, y, radius * 1.19, weapon === 'rocket' ? 1 : .61, Math.sin(x) * .64)
-      break
-    case 'bolt':
-      flash(c, 'glint', x, y, radius * 1.54, .98, t)
-      break
-    default:
-      flash(c, 'soundwave', x, y, radius * 1.18, .78, .76 * t)
-      circle(c, x, y, radius, color + '14', color + '99', 3)
-      break
+  const inward = f.inward
+  const radius = r * (inward ? 1 - .66 * t : .21 + .87 * expand)
+  const splash = rings[weapon]
+  c.globalAlpha = Math.min(1, 1.35 * alpha) * (soft ? .44 : .79)
+  if (!splash) {
+    flash(c, 'soundwave', x, y, radius * 1.13, .76, .76 * t)
+    circle(c, x, y, radius, color + '14', color + '99', 2)
+    return
+  }
+  const torque = weapon === 'bell' || weapon === 'star' ? .25 : inward ? -1.46 : .83
+  const spin = weapon === 'loaf' ? 0 : t * torque
+  flash(c, splash, x, y, radius, 1, spin)
+  if (soft) return
+  if (weapon === 'bell' || weapon === 'drum') {
+    flash(c, 'soundwave', x, y, radius * (.57 + t * .47), .79, -t * .47)
+  } else if (weapon === 'rocket' || weapon === 'star' || weapon === 'sunbird') {
+    flash(c, weapon === 'star' ? 'starlight' : 'blast', x, y, radius * .75, alpha, -t)
+  } else if (weapon === 'parasol' || weapon === 'chime') {
+    flash(c, evolved ? 'starlight' : 'glint', x, y, radius * .72, .66, -t * 1.6)
   }
 }
 
-function lightning(c, f, t) {
-  const dx = f.toX - f.x, dy = f.toY - f.y
-  const d = Math.sqrt(dx * dx + dy * dy), sections = Math.max(3, Math.ceil(d / 21))
-  c.save()
-  c.translate(f.x, f.y)
-  c.rotate(Math.atan2(dy, dx))
-  c.beginPath()
-  c.moveTo(0, 0)
-  for (let i = 1; i < sections; i++) {
-    const phase = f.x * .74 + i * 3.79 + Math.floor(t * 3)
-    const x = d * i / sections, y = Math.sin(phase) * 13
-    c.lineTo(x, y)
-    if (i % 3 === 1) {
-      c.lineTo(x + 5, y + (y < 0 ? -13 : 13))
-      c.lineTo(x + 19, y * 2)
-      c.moveTo(x, y)
+function rebound(c, f, t) {
+  const { x, y, weapon, angle } = f
+  const water = weapon === 'fish', yarn = weapon === 'yarn'
+  const r = Math.min(f.r, 36) * (.64 + 1.18 * (1 - (1 - t) ** 2))
+  const image = water ? 'foam' : yarn ? (f.evolved ? 'thorns' : 'glint') : weapon === 'pod' ? 'mint' : 'shatter'
+  flash(c, image, x, y, r, .81, angle - t)
+  if (!f.soft) {
+    const material = water ? 'bubble' : yarn ? 'bow' : weapon === 'pod' ? 'leaf' : 'glint'
+    for (let i = 0; i < 5; i++) {
+      const a = angle + 1.26 * i
+      fleck(c, material, x + r * Math.cos(a), y + r * Math.sin(a) - 12 * t, 5 * (1 - t), a)
     }
   }
-  c.lineTo(d, 0)
-  c.lineJoin = 'round'
-  c.strokeStyle = f.color + '36'
-  c.lineWidth = 12
-  c.stroke()
-  c.lineWidth = 4.7
-  c.strokeStyle = f.color
-  c.stroke()
-  c.lineWidth = 2.3
-  c.strokeStyle = '#fffff6'
-  c.stroke()
-  flash(c, 'glint', d, 0, 56, .88, t)
-  c.restore()
 }
 
 function ward(c, f, t) {
@@ -260,46 +249,14 @@ function effect(c, f) {
       explosion(c, f, t)
       break
     case 'spark':
-      line(c, x + f.vx * (eased - .21), y + f.vy * (eased - .21) + t * t * 31,
-        x + f.vx * eased, y + f.vy * eased + t * t * 31, color, 3 * alpha + .2)
+      fleck(c, f.material, x + f.vx * eased, y + f.vy * eased + t * t * 31,
+        f.size * (1 - t * .78), f.spin + t * 2)
       break
-    case 'beam': {
-      c.save()
-      c.translate(x, y)
-      c.rotate(f.angle)
-      c.globalCompositeOperation = 'screen'
-      const width = r * alpha
-      for (const [size, tint] of [[1.18, color + '38'], [.48, color + 'ca'], [.13, '#fffce3']]) {
-        const v = size * width
-        c.beginPath()
-        c.moveTo(-v, 0)
-        c.bezierCurveTo(0, -v, f.reach * .68, -v * .86, f.reach, 0)
-        c.bezierCurveTo(f.reach * .68, v * .86, 0, v, -v, 0)
-        c.fillStyle = tint
-        c.fill()
-      }
-      if (!f.soft) {
-        if (f.evolved) flash(c, 'starlight', f.reach, 0, r * 1.63, .75 * alpha, t)
-        flash(c, 'glint', f.reach * eased, 0, r * 1.07, alpha, 0, 2.5)
-        for (const side of [-1, 1]) {
-          const tail = width * side
-          c.beginPath()
-          c.moveTo(0, 0)
-          c.quadraticCurveTo(f.reach * .44, tail * (1.3 + t), f.reach, 0)
-          c.strokeStyle = color + 'ca'
-          c.lineWidth = 1.8
-          c.stroke()
-        }
-      }
-      c.restore()
-      for (let i = 0; i < (f.soft ? 1 : 4); i++) {
-        const d = f.reach * ((t + i * .2) % 1)
-        const pt = offset(f, f.angle, d)
-        flash(c, 'starlight', pt.x, pt.y, .83 * r, .75, f.angle, 2.2)
-      }
+    case 'beam': beam(c, f, t); break
+    case 'rebound': rebound(c, f, t); break
+    case 'arc':
+      lightning(c, f, t, Math.hypot(f.toX - x, f.toY - y), Math.atan2(f.toY - y, f.toX - x))
       break
-    }
-    case 'arc': lightning(c, f, t); break
     case 'danger': {
       const h = f.h
       const tint = h.kind === 'tide' ? '#74dfef' : '#ff664c'
@@ -317,7 +274,7 @@ function effect(c, f) {
   }
 }
 
-const lifetimes = { ward: .61, tide: .57, ricochet: .22, hit: .48, heal: .7, hurt: .7, meow: .72, growth: 1, burst: .42, beam: .36, arc: .25, danger: .35, cast: .19, impact: .19 }
+const lifetimes = { ward: .61, tide: .57, ricochet: .22, rebound: .29, hit: .48, heal: .7, hurt: .7, meow: .72, growth: 1, burst: .42, beam: .36, arc: .25, danger: .35, cast: .19, impact: .19 }
 
 export class Effects {
   particles = []
@@ -348,16 +305,17 @@ export class Effects {
       if ((e.kind === 'hit' || e.kind === 'burst') && list.length < max &&
           distance2(e, g.p) < 680 ** 2 && (!settings.light || e.fatal)) {
         if (e.kind === 'hit') {
-          const image = e.weapon === 'ice' ? 'shatter' : e.weapon === 'star' || e.weapon === 'moon' ? 'starlight' : 'glint'
+          const image = impactImages[e.weapon] || 'glint'
           list.push({ kind: 'impact', x: e.x, y: e.y, image, direction: e.direction,
             size: (e.crit ? 2.2 : 1.35) * Math.min(e.size, 25), age: 0, life: .19 })
         }
         const count = settings.light ? 1 : e.fatal ? 4 : 2
         for (let i = 0; i < count; i++) {
-          const dir = e.kind === 'hit' ? e.direction + i * .83 - 1.25 : g.time * 35 + i * 2.38
+          const dir = e.kind === 'hit' ? e.direction + (i - (count - 1) * .5) * .83 : g.time * 35 + i * 2.38
           const length = 27 + 26 * Math.cos(i * 5 + e.y) ** 2
           list.push({ kind: 'spark', x: e.x, y: e.y, vx: Math.cos(dir) * length,
-            vy: Math.sin(dir) * length - 22, color: i % 2 ? '#fff3a2' : '#ffbc6b', age: 0, life: .33 })
+            vy: Math.sin(dir) * length - 22, material: fragments[e.weapon] || 'spark',
+            size: e.crit ? 8.5 : 6.2, spin: dir, age: 0, life: .33 })
         }
       }
       if (!lifetimes[e.kind]) continue
@@ -368,7 +326,7 @@ export class Effects {
       if (e.kind === 'hit' && list.some(f => f.kind === 'hit' && f.age < .25 &&
         Math.abs(f.x - e.x) < (f.crit || e.crit ? 68 : 52) && Math.abs(f.y - e.y) < 28)) continue
       if (e.kind === 'burst' && list.length > max && e.r < 180) continue
-      if (e.kind === 'ricochet' && list.length >= max) continue
+      if ((e.kind === 'ricochet' || e.kind === 'rebound') && list.length >= max) continue
       const life = e.ward === 'foamWard' ? e.duration || 1.5 : lifetimes[e.kind]
       list.push({ ...e, soft: settings.light || list.length > 82,
         shift: Math.sin(e.x + g.tick) * 11, age: 0, life })

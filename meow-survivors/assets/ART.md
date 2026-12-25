@@ -2,7 +2,7 @@
 
 本目录的原画使用内置 ImageGen 生成。角色依据真实家猫的毛色、体态和毛长设计，围巾、招式和名字是虚构设定。原始 PNG 保留在生成端，使用仓库的 [素材导入工具](../../tools/assets.mjs) 逐张生成无损 WebP，完整 RGBA 校验记录见[原画校验表](../../tools/artwork.json)。未使用现成游戏贴图或音频。
 
-[构建脚本](../build.mjs) 从原画切出每格的完整主体，以适合渲染的尺寸内嵌。封面同时裁出 [大厅卡片](../../lobby/meow-survivors.webp)。游戏标题用 SVG 和语言文件里的文字排版，战斗光效由 [贴图混合与轨迹](../src/vfx.js) 和[命中粒子](../src/effects.js) 叠加在画布上。黑底光效使用滤色混合。背景音乐与音效由 [Web Audio 乐谱](../src/audio.js) 实时合成。
+[构建脚本](../build.mjs) 从原画切出每格的完整主体，以适合渲染的尺寸内嵌。封面同时裁出 [大厅卡片](../../lobby/meow-survivors.webp)。游戏标题用 SVG 和语言文件里的文字排版，战斗由[武器绘制](../src/vfx.js)、[尾迹](../src/trails.js)、[光束](../src/beams.js)和[命中粒子](../src/effects.js)分层绘制。黑底光效使用滤色或加亮混合，实体弹头和毛线保留透明通道。
 
 最初的三张步态图集各有 3 行、4 列。新增的 [cats-01.webp](cats-01.webp) 到 [cats-41.webp](cats-41.webp) 每张有 4 行、4 列，每行是同一只猫的 4 个落脚姿势。[角色表](../src/cats.js) 中的 `catSheets` 按文件编号和行号排列。构建时按行找透明间隔，避免把长尾和伸出的脚掌切在相邻格子里。第四帧也是选角立绘。对局按移动距离切换动作，停止时回到收步姿势。战场保留队长、随队成员和本局可救援伙伴的动作。
 
@@ -12,7 +12,102 @@
 
 新增 14 张图由内置 ImageGen 生成。道具和场景摆件按 4 × 4 的透明间隔切分，昼夜两组地图各有九张场景图和九张对应地面。晨曦剧场的三位守幕者和狮王第二套外观单独切分。星桥集市底图与可交互摊位分层绘制。图集中的物品顺序见[装备目录](../src/arsenal.js)，切分与内嵌规则见[构建脚本](../build.mjs)。
 
-[中文播报母带](announcer.flac)由 Sound 的同一个原创中文声线录制。两次录音选取了 11 条，剪去多余留白、调整电平并处理首尾，以每条 2.2 秒排列。金爪杯使用文字提示。母带为 48 kHz、16 位双声道，转码前后核对了全部 PCM。台词在[中文文案](../src/locales/zh-CN.js)的 `announcer` 中，播放顺序见[声音模块](../src/audio.js)。
+## 武器特效与音频
+
+内置 ImageGen 生成了三张战斗图集。[尾迹](wakes.webp)和[范围特效](rings.webp)各有 16 格，[实体部件](materials.webp)有 9 格。弯曲弹道记录最近 14 个逻辑帧的位置，反弹时在接触点结束上一段轨迹。飞散的花瓣、碎冰和水珠沿经过的位置逐渐消失。伤害结算使用原有碰撞形状。
+
+Sound 生成了全部配乐、英文语音和短音效。母带是 48 kHz、16 位双声道 FLAC，逐份核对解码后的采样率、声道数和完整 PCM。原始录音和续作文件留在本地。
+
+- [英文战斗播报](announcer.flac)使用同一个 VoiceCaster 声线，覆盖 12 个事件，含金爪挑战。每句单独剪去留白并调整响度。[台词](../src/locales/en-US.js)与[音频切点](../src/cues.js)共用事件 ID。播报期间音乐与音效暂时降低音量。
+- [效果音](effects.flac)含 48 个独立片段。按钮、翻页、选牌、猫叫、武器出招、命中、暴击、拾取及结算各有对应录音。播放切点单位为毫秒，耗时按实际录音计算。
+- [配乐打包](../soundtrack.mjs)将分段母带按原顺序接回，循环两端各用一帧相邻素材作填充，再编码成 160 kbps 立体声 MP3。[播放模块](../src/audio.js)跳过编码延迟和填充，按曲目切换淡入淡出。音频全部随 HTML 内嵌。
+
+| 场景 | 母带 | 循环时长 |
+| --- | --- | ---: |
+| 大厅 | [home](music/home.flac) | 38.4 秒 |
+| 月见小镇 | [town 1](music/town-1.flac)、[town 2](music/town-2.flac) | 64 秒 |
+| 风暴渔港 | [harbor](music/harbor.flac) | 42.044 秒 |
+| 枫火山道 | [ridge](music/ridge.flac) | 60 秒 |
+| 星落天台 | [rooftop](music/rooftop.flac) | 48 秒 |
+| 首领战 | [boss](music/boss.flac) | 48 秒 |
+
+## 武器图集提示词
+
+### [wakes.webp](wakes.webp)
+
+```text
+Use case: stylized-concept
+Asset type: game VFX texture atlas, 1.5:1 landscape 1536x1024 px. Black-backed for additive in-engine glow. Sixteen separate original hand-painted 2D projectile wakes arranged in an exact 4 columns by 4 rows grid. Each invisible cell is a landscape rectangle. Each streak flies HORIZONTALLY TO THE RIGHT with a concentrated thicker leading edge at the right, wisps breaking away into tiny pieces and tapering to the LEFT. NO projectile objects at the tips, only the beautiful trails they leave. Whole shapes, centered inside their cells with clear black space all around. On a perfect pure pitch BLACK background. NO visible separators, no labels, letters, frames, UI or marks.
+Style: premium fantasy action RPG anime effects, fluid tapered brush strokes with luminous white-hot glints, rich saturated color gradients and translucent light, striking value contrast. Rich chunky silhouettes with varied thickness, recognizable at thumbnail size. Each trail has a distinct material, NOT the same speed lines in different colors.
+Row 1 from left to right:
+1. A powerful cobalt and turquoise breaking ocean surf crest with curls of seafoam and white spray droplets.
+2. A mint jade swoop of flowing wind with soft feather barbs and a small airy spiral.
+3. A red-orange tongue of dragon fire with two licking flame tips, flying ember flecks and a molten gold core.
+4. A crystalline ice wake made of broken cyan glacier shards and sharp little diamond splinters.
+Row 2:
+5. Fluttering cloud of rosy sakura petals blowing off a bright pink blossom, separated floating petals.
+6. A royal violet magic mist full of sparkling butterfly scale dust with a few distinct tiny lilac butterfly silhouettes.
+7. A broad spattered blue indigo calligraphy brush smear with rough bristle ends and liquid ink splashes.
+8. A small rainbow shooting-star tail with parallel curved candy bands and four-point sparkles at the tip.
+Row 3:
+9. Brilliant forked yellow lightning crackling backward into branching narrow sparks.
+10. A delicate folded silk ribbon, curling pink and peach with luminous gold trim, distinct S folds and fishtail.
+11. A painterly golden orange tiger-claw rake of three tapered parallel slashing talon strokes with scattered sparks.
+12. Playful jade green burst of flying narrow bamboo leaves with a curl of leaf dust.
+Row 4:
+13. A ghostly crescent moon streak, a broad undulating lavender wave with stardust and tiny white crescent shapes.
+14. A bright brass-gold sun flare spear with an intense glow and drifting glittery sparks.
+15. An iridescent pearl wake, bubbles in pearly pink, blue and white, with a short luminous soft pastel cloud.
+16. A teal and gold dragon breath plume, roiling will-o'-the-wisp flame tips blowing left.
+Keep all margins clean and absolutely black. 4 by 4 evenly spaced array. No crossing gutters.
+```
+
+### [rings.webp](rings.webp)
+
+```text
+Use case: stylized-concept
+A SQUARE 2D fantasy action game VFX sprite sheet on a solid pure BLACK #000000 background for additive glow rendering. Production asset for a top-down hand-painted action game. EXACTLY sixteen evenly spaced, visually independent energy effects, in a perfect FOUR by FOUR grid. Each individual effect centered in one invisible square, seen orthographically straight overhead, perfect circle shape, fully contained in its own cell with 10% black padding on every side. NO grids or lines between cells, no text, no icons, no numbers, no weapons, no characters. Clean unlit negative space throughout the sheet.
+Art direction: Stunning hand-painted anime action VFX with a playful fantasy feel. Luminous and saturated jewel colors, fast tapered brush strokes, vivid white hot cores, flying fragments, clean delicate gradients to pure black. High contrast readable strong shapes, energetic. Most are airy CIRCULAR shockwaves, EMPTY BLACK center to keep the hero visible inside. No solid filled discs. Each cell completely isolated with a black margin. Top-down, no perspective.
+Row one, left to right:
+1. Golden bell sound ring with four tiny bright ringing bells of light, thin concentric vibrating arcs, small sparkles.
+2. Whirlpool of luminous blue water with three curling turquoise breaking whitecaps and foam.
+3. Swirling ring of emerald green tea and windblown fresh mint leaves, tiny gold flecks on the rim.
+4. Snowflake ice explosion, circle of six or eight big blue ice spires pointing outward, with ice chips scattered.
+Row two:
+5. Spectacular pink gold and violet festival firework burst, fine spark trails with glowing dots at the ends.
+6. A bright hot pink five point star impact with little gold sparkles scattering outward and prismatic purple confetti.
+7. Amethyst violet electric plasma circle of branching lightning and little sparks around black center.
+8. Shattered turquoise glowing soap bubbles and foam in a circular splash with iridescent edges.
+Row three:
+9. Fiery ring of licking golden red-orange flames with black open center and rising cinders.
+10. A brushy round splat of radiant indigo and electric blue ink droplets like a Japanese calligraphy ensō.
+11. A delicate circular whirl of individual drifting pink cherry blossom petals with a few whole five-petal flowers, empty center.
+12. A vigorous bright scarlet and gold Japanese festival drum shockwave, tomoe-like swirls and round gold studs around the perimeter.
+Row four:
+13. A circular halo of eight warm gold rotating rays, like a blazing solar corona, dark eclipse center.
+14. A dense bright burst of gold and orange impact spikes with one bold cartoon feline paw print in the center, three tiny scratch arcs.
+15. Explosive halo of many short triangular rose gold spikes, bright coral sparks and curls of hot pink thread.
+16. A round oriental parasol canopy of fine red-gold paper spokes and scalloped luminous gossamer pink edges decorated with little flowers, viewed from directly above.
+NO shapes touching other cells, generous black spacing, no ambient backgrounds.
+```
+
+### [materials.webp](materials.webp)
+
+```text
+Use case: stylized-concept
+Create a TRANSPARENT PNG 2D sprite sheet for an original hand-painted cat adventure game. Landscape, 1536 by 1024. Exactly NINE independent small horizontal sprites arranged in 3 columns and 3 rows on a TRANSPARENT background. Invisible equal rectangular cells. Each shape centered with comfortable empty margins and clear open space around it. No labels, borders, grids, light effects, glows, drop shadows or background. Rich colors, crisp cute anime mobile game rendering, bold plum ink outlines, gleaming highlights, soft cel shading. These are MATERIALS flying horizontally, drawn large to read even at tiny game sizes. Gentle natural curves with depth and foreshortening. Nothing else.
+Top row: three separate long wiggling trails of thick twisted yarn viewed from the side. NO ball at either end. Frayed fibers trailing at the LEFT, neatly exiting toward the RIGHT.
+Top LEFT: ONE bright cherry red wool cord trailing in a loose S curve, one large loop, tufts coming off it to the left and two champagne pink highlights spiralling down the twist.
+Top MIDDLE: ONE thicker red wool cord in a flowing loose loop wrapped with three conical shiny golden spikes and little golden thread around the braid.
+Top RIGHT: ONE midnight violet fuzzy strand of yarn looping back on itself with purple wisps, small violet tufts and highlights.
+Middle LEFT: ONE beautiful salmon-orange octopus tentacle with a single row of ivory pink suction cups. Thickest end at left, stretching out to a delicately curled pointing tip on right. A long horizontal shallow S-curve. Isolated arm only, no body.
+Middle CENTER: A sharp white origami paper dart flying toward the RIGHT with vivid vermilion folded edges and a few scattered tiny cream and red folded paper triangles fluttering in its wake on the left.
+Middle RIGHT: A slender jade green bamboo blow dart pointing RIGHT with gold sharp tip, red binding, little mint green fins.
+Bottom LEFT: Pink satin bow with golden bell knot on the RIGHT, and two short flowing glossy forked ribbons trailing off to the left, graceful, delicate and ornate.
+Bottom CENTER: A shining violet and gold calligraphy fountain pen nib, pointing RIGHT, drawing a short swooping stroke of deep purple ink which splatters off to the LEFT. No bottle.
+Bottom RIGHT: A single gorgeous golden peacock feather, rich teal eye, green silk barbs, a few little tufts trailing on the LEFT. Quill points to the RIGHT.
+No large ambient lighting or backgrounds. Transparent gutters. 3 columns by 3 rows. No other items.
+```
 
 ## 本次新增原画提示词
 

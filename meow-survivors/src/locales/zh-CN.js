@@ -226,7 +226,7 @@ export const heroes = {
 export const routeText = {
   relics: {
     postbag: ['失落邮袋', '带着引路银线，在绯月斗场坚持 6 分钟后拾取。开启猫咪邮路冒险。'],
-    shout: ['金喵喇叭', '向太鼓灯会的狸商购买，解锁设置里的中文战斗播报。'],
+    shout: ['金喵喇叭', '向太鼓灯会的狸商购买，解锁设置里的英文战斗播报。'],
     bait: ['幽蓝鱼饵', '贝壳浅滩的鱼饵会引来九位劲敌。循地图标记靠近目标，击败它后关卡时钟才会继续。'],
     album: ['灯影画册', '向贝壳浅滩的狸商购买。打破灯笼有机会掉落灯影牌，可挑选限时能力。'],
     incense: ['金爪香炉', '击败太鼓灯会的标记劲敌后拾取。解锁猫窝强化，每级延长招财和金爪杯的时间 6%。'],
@@ -650,7 +650,7 @@ export const badges = {
 }
 
 export const ui = {
-  tips: '新手引导', background: '大型投射物放在后景', voice: '战斗播报', turn: '镜像旋转地形', musicStage: '关卡配乐',
+  tips: '新手引导', background: '大型投射物放在后景', voice: '英文战斗播报', turn: '镜像旋转地形', musicStage: '关卡配乐',
   pace: ({ n }) => `${n}×`, paceLabel: ({ n }) => `局内快进 ${n}× · Tab`,
   windupHint: '在纸鸢学堂等书架移开四次，拾取发条鼠开启快进。',
   danger: '!', livesLeft: ({ n }) => `复活×${n}`, limitRank: ({ n }) => `突破+${n}`,
@@ -1005,18 +1005,4 @@ export const patrol = {
   sunrise: '天亮了，所有的钟都在为你鸣响。', dawn: '朝阳冠已开放', stamps: '夜巡纪念', again: ({ n }) => `无尽完成 ${n} 轮`,
   limit: ({ n }) => `武器栏 ${n}`, ended: '守卫已击败', signal: '镇钟守卫', tower: '金箱、密室与三钟奖励仍可获得。',
   chapterGoal: '按时完成本章目标。', timeToLight: ({ n, time }) => `第 ${n} 盏灯 · ${time} 开放`
-}
-export const announcer = {
-  start: '夜巡出发！',
-  boss: '首领来了！',
-  revive: '再来一命！',
-  relic: '发现神器！',
-  evolve: '武器进化！',
-  friend: '有伙伴在求救！',
-  duel: '小心伏击！',
-  trial: '金爪挑战！',
-  cardBoss: '星牌出现了！',
-  midnight: '死神来了！',
-  cycle: '下一轮，开始！',
-  won: '天亮了，回家吧！'
 }

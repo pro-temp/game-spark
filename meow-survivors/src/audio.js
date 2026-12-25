@@ -1,58 +1,84 @@
+import songs from 'virtual:music'
 import voice from '../assets/announcer.flac'
+import effects from '../assets/effects.flac'
+import { sounds, voices } from './cues.js'
 
-// Contiguous 2.2 s voice cues, in master order. The text-only trial cue
-// has no recorded slot.
-const cues = ['start', 'boss', 'revive', 'relic', 'evolve', 'friend', 'duel', 'cardBoss', 'midnight', 'cycle', 'won']
+const stages = ['town', 'harbor', 'ridge', 'rooftop']
+const casts = {
+  yarn: 'bounce', bell: 'bell', feather: 'flit', fish: 'splash',
+  bolt: 'zap', ice: 'glass', tea: 'bubbles', rocket: 'whip', moon: 'spell',
+  star: 'glint', crane: 'flutter', kite: 'flit', top: 'metal', blossomFan: 'flutter',
+  bamboo: 'whip', brush: 'bristle', emberLamp: 'flit', dice: 'rattle', sakura: 'bell',
+  fork: 'metal', marble: 'drop', ribbon: 'paper', shuttle: 'flit', sunMirror: 'spell',
+  tideShell: 'splash', loaf: 'throw', parasol: 'flutter', anchor: 'throw', broom: 'bristle',
+  chime: 'bell', nib: 'drop', scope: 'whip', pinwheel: 'flit', drum: 'drum',
+  pod: 'bounce', horseshoe: 'metal', candle: 'flit', nacre: 'glass', dragon: 'swipe',
+  helm: 'swipe', moth: 'flutter', quill: 'paper', koi: 'splash', sword: 'whip',
+  puff: 'drop', jelly: 'bubbles', octo: 'splash', eel: 'zap', sunbird: 'flutter', iceWolf: 'frost'
+}
+const contacts = {
+  bolt: 'snap', eel: 'snap', ice: 'frost', iceWolf: 'frost', chime: 'frost', marble: 'glass',
+  fish: 'splash', koi: 'splash', sword: 'splash', tideShell: 'splash', jelly: 'drop',
+  nib: 'drop', tea: 'drop', brush: 'drop', pod: 'drop', star: 'glint', moon: 'glint',
+  fork: 'metal', helm: 'metal', horseshoe: 'metal', bamboo: 'snap', quill: 'snap'
+}
+const impacts = { rocket: 'blast', anchor: 'boom', dragon: 'blast', emberLamp: 'blast',
+  sunbird: 'blast', loaf: 'crash', dice: 'rattle', star: 'bell', yarn: 'snap' }
+const swipes = ['swipe', 'slice', 'slip']
+const taps = ['smack', 'knock', 'thud']
+const pads = ['pad', 'whack', 'thud']
+const crits = ['punch', 'wallop']
+const drops = ['gem', 'glint']
+const voicesOfCats = ['cat', 'purr', 'rescue']
+const cues = {
+  click: ['tap', .49], back: ['wood', .34], flip: ['paper', .54], choose: ['card', .62],
+  roll: ['deal', .66], toggle: ['wood', .42], enter: ['flit', .46],
+  hurt: ['crash', .69], item: ['drop', .46], heal: ['sip', .45], revive: ['bloom', .62],
+  level: ['level', .52], tower: ['bell', .77], chest: ['coins', .67], relic: ['spell', .7],
+  evolve: ['bloom', .68], awaken: ['bloom', .64], barrier: ['metal', .54],
+  elite: ['pulse', .51], boss: ['boom', .73], midnight: ['drum', .76], duel: ['throw', .63],
+  cardBoss: ['deal', .6], trial: ['drum', .52], rated: ['coins', .62], tide: ['splash', .54],
+  ward: ['glass', .41], fever: ['coins', .62], omenCard: ['card', .6], cycle: ['bell', .69],
+  won: ['won', .72], lost: ['lost', .71]
+}
 
-// Original clocked score. A plucked pentatonic melody, bass and percussion
-// share a pulse. Switch harmony and instrumentation on the next beat.
-const themes = [
-  [50, 57, 59, 55, 50, 54, 55, 57],
-  [47, 43, 50, 45, 47, 50, 52, 45],
-  [45, 41, 43, 40, 45, 48, 43, 40],
-  [41, 48, 43, 45, 41, 43, 45, 48]
-]
-const phrases = [
-  [12, 16, 19, 21, 19, 16, 14, 12],
-  [19, 16, 14, 16, 12, 7, 9, 7],
-  [16, 19, 24, 26, 24, 21, 19, 16],
-  [9, 12, 14, 7, 4, 7, 9, 12]
-]
-const hz = n => 440 * 2 ** ((n - 69) / 12)
+function decode(ctx, bytes) {
+  return ctx.decodeAudioData(bytes.buffer).catch(error => {
+    console.warn(error)
+    return null
+  })
+}
 
 export class Audio {
   constructor(settings) {
     this.settings = settings
-    this.beat = 0
-    this.tick = 0
-    this.lastHit = this.lastGem = -1
-    this.lastCast = -1
     this.ctx = null
     this.phase = 'home'
     this.stage = 0
-    this.speakingUntil = 0
+    this.requested = ''
+    this.cooldowns = new Map()
+    this.hit = this.gem = this.cat = this.swipe = this.crit = 0
   }
 
   unlock() {
     if (!window.AudioContext) return
     if (!this.ctx) {
-      const c = new AudioContext()
-      this.ctx = c
+      const c = this.ctx = new AudioContext()
       const limiter = c.createDynamicsCompressor()
+      limiter.threshold.value = -8
+      limiter.knee.value = 6
+      limiter.attack.value = .003
+      limiter.release.value = .15
       limiter.connect(c.destination)
       this.music = c.createGain()
       this.sfx = c.createGain()
-      this.music.connect(limiter)
-      this.sfx.connect(limiter)
       this.announcer = c.createGain()
+      this.bed = c.createGain()
+      this.music.connect(this.bed)
+      this.sfx.connect(this.bed)
+      this.bed.connect(limiter)
       this.announcer.connect(limiter)
-      this.recording = c.decodeAudioData(voice.slice().buffer).catch(error => {
-        console.warn(error)
-        return null
-      })
-      this.air = c.createBuffer(1, Math.floor(c.sampleRate * .23), c.sampleRate)
-      const sample = this.air.getChannelData(0)
-      for (let i = 0; i < sample.length; i++) sample[i] = (Math.random() - .5) * 2
+      this.effects = decode(c, effects.slice())
       this.apply()
     }
     if (this.ctx.state === 'suspended') this.ctx.resume()
@@ -60,142 +86,146 @@ export class Audio {
 
   apply() {
     if (!this.ctx) return
-    this.music.gain.setTargetAtTime(this.settings.music && !document.hidden ? .56 : 0, this.ctx.currentTime, .02)
-    this.announcer.gain.setTargetAtTime(this.settings.voice && !document.hidden ? 1.35 : 0, this.ctx.currentTime, .02)
-    this.sfx.gain.setTargetAtTime(this.settings.sounds && !document.hidden ? .68 : 0, this.ctx.currentTime, .02)
+    const t = this.ctx.currentTime
+    const audible = !document.hidden
+    this.music.gain.setTargetAtTime(audible && this.settings.music ? .41 : 0, t, .035)
+    this.sfx.gain.setTargetAtTime(audible && this.settings.sounds ? .79 : 0, t, .014)
+    this.announcer.gain.setTargetAtTime(audible && this.settings.voice ? .85 : 0, t, .015)
+    if (this.settings.voice && !this.recording) this.recording = decode(this.ctx, voice.slice())
+    if (this.speaking && (!audible || !this.settings.voice)) this.speaking.stop(t + .04)
   }
 
-  tone(bus, time, freq, length, volume, wave = 'sine', to = freq) {
-    const c = this.ctx
-    const voice = c.createOscillator(), env = c.createGain()
-    voice.type = wave
-    voice.frequency.setValueAtTime(freq, time)
-    if (freq !== to) voice.frequency.exponentialRampToValueAtTime(to, time + length)
-    env.gain.setValueAtTime(.0001, time)
-    env.gain.exponentialRampToValueAtTime(volume, time + .008)
-    env.gain.exponentialRampToValueAtTime(.0001, time + length)
-    voice.connect(env)
-    env.connect(bus)
-    voice.start(time)
-    voice.stop(time + length + .01)
+  update(preview) {
+    if (!this.ctx || !this.settings.music || document.hidden) return
+    const selection = this.settings.musicStage
+    const stage = (selection < 0 ? this.stage : selection) % stages.length
+    const name = this.phase === 'battle' || preview && selection >= 0 ? stages[stage] : this.phase
+    if (this.requested !== name) this.changeSong(name)
   }
 
-  noise(bus, time, duration, volume, freq) {
+  async changeSong(name) {
+    this.requested = name
+    // Keep only the playing loop decoded. Leaving a menu or killing a boss
+    // can change the selection before the previous decode has completed.
+    const { data, start, length } = songs[name]
+    const str = atob(data)
+    const bytes = new Uint8Array(str.length)
+    for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i)
     const c = this.ctx
-    const source = c.createBufferSource(), env = c.createGain(), filter = c.createBiquadFilter()
-    source.buffer = this.air
-    filter.type = 'bandpass'
-    filter.frequency.value = freq
-    filter.Q.value = .82
-    env.gain.setValueAtTime(volume, time)
-    env.gain.exponentialRampToValueAtTime(.0001, time + duration)
-    source.connect(filter)
-    filter.connect(env)
-    env.connect(bus)
-    source.start(time)
-    source.stop(time + duration)
-  }
-
-  update() {
-    if (!this.ctx || !this.settings.music || document.hidden || this.ctx.state !== 'running') return
-    const c = this.ctx
-    if (this.tick < c.currentTime) this.tick = c.currentTime + .02
-    const battle = this.phase !== 'home', threat = this.phase === 'boss'
-    const tempo = threat ? .103 : battle ? .124 : .171
-    while (this.tick < c.currentTime + .14) {
-      const step = this.beat % 16, bar = Math.floor(this.beat / 16)
-      const base = themes[threat ? 2 : this.stage % 4][bar % 8]
-      const minor = threat || this.stage % 4 === 1 || this.stage % 4 === 2
-      const time = this.tick
-      const pluck = (note, amp, length) => {
-        this.tone(this.music, time, hz(note), length, amp, 'triangle')
-        this.tone(this.music, time, hz(note + 12), .15, amp * .27)
-      }
-      if (step % 4 === 0 || step === 11 && battle) {
-        pluck(base - 12 + (step === 12 ? 7 : 0), .118, .53)
-      }
-      if (step % 2 === 0 && (bar % 4 !== 3 || step < 10)) {
-        let interval = phrases[(bar + Math.floor(bar / 8)) % 4][step / 2]
-        if (minor && [4, 9].includes(interval % 12)) interval--
-        if (bar % 16 < 12 || step % 4 === 0) pluck(base + interval, .072, .47)
-      }
-      if (step === 6 || step === 14) pluck(base + (minor ? 3 : 4), .047, .59)
-      if (battle) {
-        if (step % 4 === 0 || threat && step === 10) this.tone(this.music, time, 148, .21, .18, 'sine', 46)
-        if (step % 8 === 4) this.noise(this.music, time, .17, .108, 1950)
-        if (step % 4 === 2 || threat && step % 2) this.noise(this.music, time, .07, .039, 8100)
-      }
-      this.beat++
-      this.tick += tempo
+    const pending = decode(c, bytes)
+    this.pending = pending
+    const buffer = await pending
+    if (!buffer || this.pending !== pending) return
+    const t = c.currentTime
+    if (this.song) {
+      this.song.fade.gain.cancelScheduledValues(t)
+      this.song.fade.gain.setTargetAtTime(0, t, .14)
+      this.song.source.stop(t + .75)
     }
+    const source = c.createBufferSource(), fade = c.createGain()
+    source.buffer = buffer
+    source.loop = true
+    source.loopStart = start
+    source.loopEnd = start + length
+    fade.gain.value = 0
+    fade.gain.setTargetAtTime(1, t, .16)
+    source.connect(fade).connect(this.music)
+    source.start(t, start)
+    this.song = { source, fade }
   }
 
   async announce(kind) {
-    if (!this.settings.voice || !this.ctx || document.hidden) return
-    const index = cues.indexOf(kind)
-    if (index < 0) return
-    const recorded = await this.recording
-    if (!recorded || this.ctx.currentTime < this.speakingUntil || document.hidden || !this.settings.voice) return
-    const source = this.ctx.createBufferSource()
-    source.buffer = recorded
+    if (!this.ctx || !this.settings.voice || document.hidden) return
+    const buffer = await this.recording
+    if (!buffer || document.hidden || !this.settings.voice) return
+    const c = this.ctx, t = c.currentTime
+    if (this.speaking) {
+      if (kind !== 'won' && kind !== 'midnight') return
+      this.speaking.stop()
+    }
+    const [offset, duration] = voices[kind]
+    const source = this.speaking = c.createBufferSource()
+    source.buffer = buffer
     source.connect(this.announcer)
-    source.start(0, index * 2.2, 2.2)
-    this.speakingUntil = this.ctx.currentTime + 2.2
+    // Duck the mix separately from the three independent mute switches.
+    this.bed.gain.setTargetAtTime(.5, t, .025)
+    source.onended = () => {
+      if (this.speaking !== source) return
+      this.speaking = null
+      this.bed.gain.setTargetAtTime(1, c.currentTime, .13)
+    }
+    source.start(t, offset / 1000, duration / 1000)
   }
 
-  play(kind, weapon) {
-    if (this.settings.voice && cues.includes(kind)) this.announce(kind)
-    if (!this.ctx || !this.settings.sounds || document.hidden) return
+  async sample(id, volume, rate = 1, pan = 0) {
+    const buffer = await this.effects
+    if (!buffer || !this.settings.sounds || document.hidden) return
+    const [offset, duration] = sounds[id]
+    const c = this.ctx, source = c.createBufferSource(), gain = c.createGain()
+    source.buffer = buffer
+    source.playbackRate.value = rate
+    gain.gain.value = volume
+    source.connect(gain)
+    if (pan) {
+      const position = c.createStereoPanner()
+      position.pan.value = Math.max(-.56, Math.min(.56, pan))
+      gain.connect(position).connect(this.sfx)
+    } else gain.connect(this.sfx)
+    source.start(0, offset / 1000, duration / 1000)
+  }
+
+  ready(key, spacing) {
     const t = this.ctx.currentTime
-    const tune = (notes, len = .125, volume = .11) => notes.forEach((n, i) =>
-      this.tone(this.sfx, t + len * i, hz(n), len * 2.55, volume, 'triangle'))
+    if (this.cooldowns.get(key) > t) return false
+    this.cooldowns.set(key, t + spacing)
+    return true
+  }
+
+  // Several stars or a whole row of crystals can land in a single tick.
+  // Let the previous note decay before replaying the same recording.
+  combat(id, volume, pan) {
+    if (!this.ready(id, sounds[id][1] * .00072)) return
+    this.sample(id, volume, .93 + Math.random() * .14, pan)
+  }
+
+  play(kind, weapon, crit = false, pan = 0) {
+    if (!this.ctx || document.hidden) return
+    if (this.settings.voice && voices[kind]) this.announce(kind)
+    if (!this.settings.sounds) return
     switch (kind) {
-      case 'cast':
-        if (t - this.lastCast < .13) return
-        this.lastCast = t
-        if (weapon === 'bell' || weapon === 'star' || weapon === 'ice') {
-          this.tone(this.sfx, t, weapon === 'bell' ? 784 : 1175, .27, .043)
-          this.tone(this.sfx, t + .014, 1568, .24, .022)
-        } else if (weapon === 'bolt' || weapon === 'moon') {
-          this.noise(this.sfx, t, .14, .10, 2950)
-          this.tone(this.sfx, t, 720, .13, .039, 'triangle', 125)
-        } else if (weapon === 'rocket') {
-          this.tone(this.sfx, t, 472, .21, .044, 'triangle', 920)
-          this.noise(this.sfx, t + .24, .2, .2, 428)
-        } else if (weapon === 'yarn' || weapon === 'tea') {
-          this.tone(this.sfx, t, 215, .115, .078, 'sine', 416)
-        } else {
-          this.noise(this.sfx, t, .18, .134, 1260)
-          this.noise(this.sfx, t + .035, .12, .077, 2470)
+      case 'cast': {
+        if (!this.ready('cast', .12)) return
+        const id = weapon === 'paw' ? swipes[this.swipe++ % swipes.length] : casts[weapon]
+        this.combat(id, .25, pan)
+        break
+      }
+      case 'hit': {
+        if (!this.ready(crit ? 'critical' : 'hit', crit ? .21 : .09)) return
+        const bank = weapon === 'paw' || weapon === 'yarn' ? pads : taps
+        const id = crit ? crits[this.crit++ % crits.length] : contacts[weapon] || bank[this.hit++ % bank.length]
+        this.combat(id, crit ? .42 : .28, pan)
+        break
+      }
+      case 'burst':
+        if (impacts[weapon] && this.ready('burst', .26)) this.combat(impacts[weapon], .28, pan)
+        break
+      case 'rebound':
+        if (this.ready('rebound', .31)) {
+          const id = weapon === 'fish' ? 'splash' : weapon === 'yarn' ? 'pad' : 'bounce'
+          this.combat(id, .2, pan)
         }
         break
-      case 'hit':
-        if (t - this.lastHit < .084) return
-        this.lastHit = t
-        this.tone(this.sfx, t, 310, .087, .052, 'triangle', 86)
-        this.noise(this.sfx, t, .09, .06, 1750)
+      case 'xp':
+        if (this.ready('xp', .14)) this.sample(drops[this.gem++ % drops.length], .15)
         break
-      case 'xp': case 'coin':
-        if (t - this.lastGem < .096) return
-        this.lastGem = t
-        this.tone(this.sfx, t, kind === 'xp' ? 955 : 1220, .14, .048, 'sine', 1530)
+      case 'coin':
+        if (this.ready('coin', .21)) this.sample('coins', .33, 1.15)
         break
-      case 'click': tune([72, 79], .046, .09); break
-      case 'hurt': this.tone(this.sfx, t, 277, .24, .19, 'triangle', 60); break
-      case 'rescue': case 'cat': case 'meow':
-        this.tone(this.sfx, t, 426, .13, .17, 'triangle', 809)
-        this.tone(this.sfx, t + .11, 811, .31, .13, 'triangle', 465)
+      case 'cat': case 'meow': case 'rescue':
+        if (this.ready('cat', .76)) this.sample(kind === 'rescue' ? 'rescue' : voicesOfCats[this.cat++ % voicesOfCats.length], .52)
         break
-      case 'item': case 'heal': tune([69, 74], .085); break
-      case 'level': tune([74, 78, 81, 86], .086); break
-      case 'tower': case 'relic': case 'chest': tune([62, 69, 74, 78, 81], .105); break
-      case 'revive': case 'evolve': tune([62, 66, 71, 74, 78, 81, 86]); break
-      case 'elite': case 'boss': case 'midnight':
-        this.tone(this.sfx, t, 130, .81, .18, 'triangle', 56)
-        tune([50, 49, 45], .18)
-        break
-      case 'won': tune([62, 66, 69, 74, 69, 74, 81, 86], .135); break
-      case 'lost': tune([69, 65, 64, 57], .21); break
+      default:
+        if (cues[kind] && this.ready(kind, kind === 'level' ? 1.3 : .13)) this.sample(...cues[kind])
     }
   }
 }

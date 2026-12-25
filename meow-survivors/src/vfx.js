@@ -1,3 +1,4 @@
+import { fleck, sweep, wake } from './trails.js'
 import { images } from './widgets.js'
 import { TAU, weapons, evolvedIcon, clamp } from './data.js'
 import { glow, circle, turn, sparkle } from './scenery.js'
@@ -12,42 +13,6 @@ export function flash(c, image, x, y, radius, alpha, spin = 0, aspect = 1) {
   c.rotate(spin)
   c.drawImage(images[image], -radius * aspect, -radius, 2 * radius * aspect, 2 * radius)
   c.restore()
-}
-
-function streak(c, length, width, offset, tint) {
-  c.fillStyle = tint
-  c.beginPath()
-  c.moveTo(4, 0)
-  c.quadraticCurveTo(-length * .2, offset - width, -length, offset)
-  c.quadraticCurveTo(-length * .26, offset + width, 4, 0)
-  c.fill()
-}
-
-// The line follows the actual bounce history. A straight ribbon would cut
-// through the target at each rebound.
-function thread(c, b) {
-  const points = b.trail
-  if (!points.length) return
-  c.beginPath()
-  c.moveTo(points[0], points[1])
-  const rounded = b.kind !== 'yarn' && !b.rebound
-  for (let i = 2; i < points.length; i += 2) {
-    const px = points[i], py = points[i + 1]
-    if (rounded && i + 2 < points.length) {
-      c.quadraticCurveTo(px, py, (px + points[i + 2]) / 2, (py + points[i + 3]) / 2)
-    } else c.lineTo(px, py)
-  }
-  c.lineTo(b.x, b.y)
-  c.lineJoin = 'round'
-  c.lineWidth = b.crowned || b.ricochet ? 9 : 6
-  c.strokeStyle = b.crowned ? '#57ffe44f' : b.ricochet ? '#ffe89740' : '#480e3566'
-  c.stroke()
-  c.lineWidth = 3.7
-  c.strokeStyle = b.w.shadow ? '#a688ff' : b.w.evolved ? '#ffb233' : weapons[b.kind].color
-  c.stroke()
-  c.lineWidth = 1.2
-  c.strokeStyle = b.crowned ? '#fffad7' : '#fff0c4'
-  c.stroke()
 }
 
 function clawMarks(c, size, age, evolved) {
@@ -71,191 +36,208 @@ function clawMarks(c, size, age, evolved) {
   c.restore()
 }
 
-function wake(c, age, r, length, tint) {
-  for (const side of [-1, 1]) {
-    const off = r * side * (.84 + Math.sin(age * 14) * .22)
-    streak(c, length * 1.24, 5, off, tint + '91')
-    const t = (1 + age * 5 + side * .25) % 1
-    circle(c, -length * t, Math.sin(age * 8) * 8 + off, 1.7 + 3 * t, '#78c4ff59', '#c4fbffbb', 1.1)
+function claw(c, b, light) {
+  const { r, age, w } = b
+  const size = r * (1.06 + .38 * Math.min(1, age * 9))
+  const spin = -.2 + .26 * Math.sin(age * 11)
+  const length = Math.min(size * 1.76, age * b.speed)
+  if (!light && length > 5) {
+    const texture = w.shadow ? 'dust' : w.evolved ? 'flame' : 'rake'
+    sweep(c, texture, 0, 0, spin, length, size * 1.42, .79)
+    for (let i = 0; i < 5; i++) {
+      const t = (i / 5 + age * 3) % 1
+      const off = Math.sin(i * 11) * r
+      fleck(c, w.evolved ? 'ember' : 'spark', -t * length, off * (.74 + t * .36),
+        (1 - t) * 5 + 1, Math.PI - off / r * .32)
+    }
+  }
+  if (w.shadow) {
+    flash(c, 'plasma', 0, 0, size * .88, .84, spin)
+    turn(c, 'shade-paw', 0, 0, size, spin)
+    return
+  }
+  if (w.evolved) flash(c, 'fire', -size * .31, 0, size * 1.16, .92, spin)
+  flash(c, 'slash', 0, 0, size, w.evolved ? .56 : .9, spin)
+  if (!light) clawMarks(c, size, age, w.evolved)
+}
+
+function head(c, b, light) {
+  const { kind, w, age, r, angle } = b
+  const evo = w.evolved
+  const id = w.shadow ? 'shade-' + kind : evo ? evolvedIcon(kind) : kind
+  const tint = w.shadow ? '#b684ff' : weapons[kind].color
+  const size = clamp(r * 1.84, 26, 55)
+  const bob = Math.sin(age * 16)
+  if (b.ricochet) sparkle(c, 0, 0, r * (1.4 + .2 * bob), '#fff4ada9')
+  if (!light) glow(c, 0, 0, size * .91, b.crowned ? '#70f8ee' : tint)
+  switch (kind) {
+    case 'yarn':
+      if (w.union === 'loom' && !light) flash(c, 'thorns', 0, 0, size * .86, .78, -age * 6)
+      turn(c, id, 0, 0, size, age * 12 - angle)
+      if (!light) sparkle(c, -size * .16, -size * .24, size * .12, '#fff1c6')
+      break
+    case 'fish': case 'koi': case 'sword':
+      turn(c, id, 0, 0, clamp(r * 2.09, 33, 63), bob * .15, kind !== 'sword')
+      if (w.union === 'thunder') sweep(c, 'volts', 4, 0, bob * .14, size * 1.84, size * 1.33, .89)
+      if (evo && !light) sparkle(c, 0, -r * .58, 6 + bob * 2, '#ffefa0')
+      break
+    case 'quill':
+      turn(c, evo ? 'peacock' : 'quill', 0, 0, evo ? 52 : 35, (evo ? 0 : -2.4) + bob * .15)
+      break
+    case 'feather':
+      turn(c, id, 0, 0, clamp(size, 30, 43), Math.PI / 4 + bob * .12)
+      break
+    case 'top': case 'marble': case 'horseshoe': case 'pinwheel':
+      if (!light && kind !== 'pinwheel') {
+        flash(c, kind === 'marble' || kind === 'horseshoe' ? 'plasma' : 'corona',
+          0, 0, size * .71, .63, age * 8, .85 + bob * .13)
+      }
+      turn(c, id, 0, 0, size, age * 11 * (b.turn < 0 ? -1 : 1))
+      break
+    case 'moth':
+      c.scale(1, .48 + .52 * Math.abs(Math.sin(age * 14)))
+      turn(c, id, 0, 0, size * 1.25, Math.PI / 2)
+      break
+    case 'kite':
+      turn(c, id, 0, 0, size * 1.1, 1.29 + bob * .18)
+      break
+    case 'sakura':
+      turn(c, id, 0, 0, size, age * 2.8)
+      if (!light && b.heal) sparkle(c, 0, -size * .4, 6 + bob, '#b5ffb3')
+      break
+    case 'ribbon':
+      turn(c, 'silkBow', -size * .34, 0, size * 1.72, bob * .15)
+      if (evo) sparkle(c, 0, 0, 7, '#fff9ae')
+      break
+    case 'pod':
+      fleck(c, 'seed', 0, 0, size * .31, 0)
+      break
+    case 'nib': case 'bamboo':
+      turn(c, kind === 'nib' ? 'inkNib' : 'blowDart', -7, 0, size * 1.74, bob * .08)
+      break
+    case 'dragon':
+      turn(c, id, 0, 0, size * 1.12, evo ? bob * .15 : Math.PI / 2 + bob * .15)
+      break
+    case 'crane':
+      if (!evo && !w.shadow) turn(c, 'paperDart', -5, 0, 43, bob * .14)
+      else turn(c, id, 0, 0, size, bob * .16, true)
+      break
+    case 'sunbird':
+      turn(c, id, 0, 0, size, bob * .16, true)
+      break
+    case 'iceWolf':
+      turn(c, id, 0, 0, size, .43 + bob * .08)
+      break
+    default:
+      turn(c, id, 0, 0, size, bob * .17 - angle)
+  }
+  if (b.crowned && !light) {
+    sparkle(c, 0, -size * .47, 6 + bob, '#fff3a4')
+    sparkle(c, -size * .46, size * .13, 4 - bob, '#fffde2')
   }
 }
 
 export function projectile(c, b, light) {
-  const { kind, w, angle, x, y, age, r } = b
-  const fraction = age / b.life
-  const evo = w && w.evolved
-  const fade = Math.min(1, (1 - fraction) * 5, .24 + age * 5.2)
-  if (kind === 'buddy' || kind === 'needle') {
-    flash(c, kind === 'needle' ? 'starlight' : 'glint', x, y, 17, .9, angle, kind === 'needle' ? 2.1 : 1)
+  const { kind, angle, x, y, age } = b
+  const fade = Math.min(1, (1 - age / b.life) * 5, .36 + age * 6.5)
+  const needle = kind === 'needle'
+  if (kind === 'buddy' || needle) {
+    if (!light) sweep(c, needle ? 'silk' : 'solar', x, y, angle, Math.min(49, b.speed * age), 17, fade * .76)
+    flash(c, needle ? 'starlight' : 'glint', x, y, 18, fade, angle, needle ? 1.6 : 1)
     return
   }
-  if (kind === 'paw') {
-    const spin = angle - .2 + .26 * Math.sin(age * 11)
-    const size = r * (.96 + .51 * Math.min(1, age * 8))
-    if (evo) {
-      flash(c, 'fire', x - Math.cos(angle) * size * .39, y - Math.sin(angle) * size * .39, size * 1.18, fade * .84, angle)
-    }
-    flash(c, 'slash', x, y, size, (evo ? .57 : .93) * fade, spin)
-    if (!light) {
-      c.save()
-      c.globalAlpha = fade
-      c.translate(x, y)
-      c.rotate(angle)
-      clawMarks(c, size, age, evo)
-      for (let i = 0; i < 7; i++) {
-        const t = (i / 7 + age * 3) % 1
-        const off = Math.sin(i * 11) * r
-        sparkle(c, r * (.44 - t * 2.5) - off * .38, off, (1 - t) * 5 + 1, i % 2 ? '#ffe971' : '#fff7ce')
-      }
-      c.restore()
-    }
-    return
-  }
-  const tint = w.shadow ? '#b684ff' : weapons[kind].color
-  // Merged weapons share damage credit, but each projectile keeps its art.
-  const id = w.shadow ? 'shade-' + kind : evo ? evolvedIcon(kind) : kind
   c.save()
-  c.globalAlpha = fade
-  if (b.trail.length && !light) thread(c, b)
-  if (b.ricochet) sparkle(c, x, y, r * (1.4 + .2 * Math.sin(age * 23)), '#fff4ada9')
-  if (kind === 'yarn') {
-    glow(c, x, y, r * 2.2, tint)
-    if (w.union === 'loom' && !light) flash(c, 'swirl', x, y, r * 1.85, .75, -age * 6)
-    turn(c, id, x, y, Math.min(44, r * 1.75), age * 12)
-    if (evo) flash(c, 'fire', x, y, r * 1.18, .69, age * 13)
-  } else {
-    c.translate(x, y)
-    c.rotate(angle)
-    const length = Math.min(95, b.speed * age)
-    if (!light) {
-      streak(c, length, r * .81, 0, tint + '3b')
-      streak(c, length * .93, r * .23, 0, '#fffde79c')
-      if (kind === 'fish' || b.crowned) wake(c, age, r, length, b.crowned ? tint : '#8cdffb')
-    }
-    if (b.crowned) {
-      glow(c, 0, 0, r * 2.1, tint)
-      turn(c, id, 0, 0, clamp(r * 1.65, 24, 48), Math.sin(age * 16) * .22)
-      if (!light) sparkle(c, .4 * r, -.6 * r, 5.8, '#fff6a9')
-    } else if (b.turn || b.sway || b.seek || b.rebound) {
-      const spin = b.turn || b.rebound ? age * 11 : Math.sin(age * 13) * .26
-      glow(c, 0, 0, r * 1.72, tint)
-      turn(c, id, 0, 0, clamp(r * 1.62, 23, 52), spin)
-      if (!light && (evo || b.turn)) flash(c, 'swirl', 0, 0, r * 1.39, .59, spin)
-    } else if (kind === 'fish') {
-      turn(c, id, 0, 0, r * 1.98, Math.sin(age * 18) * .12, true)
-      if (w.union === 'thunder') flash(c, 'shatter', -r * .45, 0, r * 1.45, .76, age * 7)
-      flash(c, 'breeze', 0, 0, r * 1.52, .82)
-    } else if (kind === 'feather') {
-      turn(c, id, 0, 0, 24, Math.PI / 4)
-      flash(c, 'breeze', -4, 0, r * 1.27, .74, 0, 1.22)
-    } else {
-      turn(c, id, 0, 0, 26, .17 * Math.sin(age * 29), true)
-      flash(c, evo ? 'fire' : 'glint', 0, 0, 22, .71, 0, 1.4)
-    }
-  }
+  c.globalAlpha *= fade
+  if (kind !== 'paw') wake(c, b, light)
+  c.translate(x, y)
+  c.rotate(angle)
+  if (kind === 'paw') claw(c, b, light)
+  else head(c, b, light)
   c.restore()
+}
+
+const falling = {
+  brush: 'ink', tea: 'leaves', jelly: 'pearlMist', anchor: 'surf', shuttle: 'plume',
+  blossomFan: 'petals', pinwheel: 'petals', dice: 'dust', loaf: 'solar', drum: 'rake'
+}
+
+function pool(c, z, source, light) {
+  const { x, y, r, life, w } = z
+  const tea = source === 'tea', jelly = source === 'jelly'
+  const material = tea ? 'leaf' : jelly ? 'bubble' : 'ember'
+  const opacity = Math.min(1, life * 9) * (.73 + Math.sin(life * 4) * .11)
+  const color = weapons[source].color
+  circle(c, x, y, r * .94, color + '21')
+  flash(c, tea ? 'mint' : jelly ? 'foam' : 'blaze', x, y, r * 1.08, opacity, life * .68)
+  if (jelly) flash(c, 'plasma', x, y, r * .87, .5, -life * 1.14)
+  if (!light) for (let i = 0; i < 7; i++) {
+    const t = (life * 1.1 + i * .311) % 1
+    const a = i * 2.4 + life * .57
+    fleck(c, material, x + Math.cos(a) * r * .64, y + Math.sin(a) * r * .63 - t * 33,
+      1 + (1 - t) * 6, a + t)
+  }
+  if (!tea || w.evolved) {
+    turn(c, w.evolved ? evolvedIcon(source) : source, x, y, clamp(r * .52, 34, 61), .12 * Math.cos(life * 5))
+  }
 }
 
 export function area(c, z, light) {
   const { x, y, r, w, kind } = z
-  const source = kind === 'star' ? 'star' : z.source || w.id
-  const color = weapons[source].color
-  if (kind === 'pool' && z.wait <= 0) {
-    circle(c, x, y, r * .92, color + '27', color + '97', 1.6)
-    flash(c, source === 'jelly' ? 'swirl' : 'fire', x, y, r, .45, z.life)
-    if (!light) for (let i = 0; i < 7; i++) {
-      const h = (z.life * 1.23 + i * .311) % 1
-      const a = i * 2.4 + z.life * .73
-      const x0 = x + Math.cos(a) * r * .73, y0 = y + Math.sin(a) * r * .68 - h * 29
-      if (source === 'jelly') circle(c, x0, y0, 1 + 5 * h, '#9ce6fe39', '#faf1fca1', 1)
-      else sparkle(c, x0, y0, 5 - 4 * h, '#ffec9cbb')
-    }
-    turn(c, w.evolved ? evolvedIcon(source) : source, x, y, 38, Math.sin(z.life * 6) * .14)
-    return
-  }
-  if (kind === 'tea' && z.wait <= 0) {
-    const alpha = Math.min(1, z.life * 7, .73 + Math.sin(z.life * 4) * .16)
-    circle(c, x, y, r * .94, '#3db56432')
-    flash(c, 'swirl', x, y, r * 1.21, alpha, z.life * .96)
-    if (w.evolved) turn(c, 'evo-tea', x, y, r * .49, .09 * Math.cos(z.life * 5))
-    if (!light) {
-      for (let i = 0; i < 9; i++) {
-        const a = z.life + TAU * i / 9, h = (z.life * 1.3 + i * .73) % 1
-        sparkle(c, x + Math.cos(a) * r * .68, y + Math.sin(a) * r * .68 - h * 40,
-          4 * (1 - h), '#f0fc8d')
-      }
-    }
-    return
-  }
   if (kind === 'echo') return
-  const t = z.wait / z.delay
   const star = kind === 'star'
+  const source = star ? 'star' : z.source || w.id
+  if (z.wait <= 0) return pool(c, z, source, light)
+  const t = z.wait / z.delay
   const sx = star ? x + 108 : z.fromX, sy = star ? y - 236 : z.fromY
   const arc = star ? 0 : 94
   const px = x + (sx - x) * t, py = y + (sy - y) * t - 4 * t * (1 - t) * arc
   const a = Math.atan2(y - sy + 4 * (1 - 2 * t) * arc, x - sx)
-  if (source === 'shuttle' && !light) {
-    const radius = (1 - t) * r * .8
-    c.save()
-    c.translate(x, y)
-    c.rotate(t * 1.7)
-    c.globalAlpha = .3 + .4 * (1 - t)
-    for (let i = 0; i < 4; i++) {
-      c.rotate(TAU / 4)
-      c.beginPath()
-      c.arc(0, 0, radius, .17, 1.16)
-      c.strokeStyle = color
-      c.lineWidth = 2.1
-      c.stroke()
-    }
-    c.restore()
-  }
-  c.save()
-  c.translate(px, py)
-  c.rotate(a)
-  if (!light) {
-    streak(c, star ? 122 : 61, 20, 0, color + 'a2')
-    streak(c, star ? 89 : 44, 8, 0, '#ffe6a8')
-  }
   const id = w.scroll ? evolvedIcon('scroll') : w.evolved ? evolvedIcon(source) : source
-  if (star) {
-    if (w.union === 'festival' && !light) flash(c, 'glint', -20, 0, 36, .83, t, 1.82)
-    flash(c, 'starlight', 0, 0, 51, 1, t)
-    turn(c, id, 0, 0, 27, t * TAU)
-  } else if (source === 'shuttle') {
-    flash(c, 'breeze', -9, 0, 35, .83, 0, 1.25)
-    turn(c, id, 0, 0, 34, .67)
-  } else if (kind === 'tea') {
-    glow(c, 0, 0, 26, color)
-    turn(c, id, 0, 0, 29, -a + t * 2)
-  } else {
-    flash(c, 'fire', -13, 0, 23, .85)
-    turn(c, id, 0, 0, kind === 'ember' ? 18 : 36, .86)
+  // Sample the same parabola at a slightly earlier instant. At the top
+  // of a lob the tail stays below the head as it turns back down.
+  const prev = Math.min(1, t + (star ? .44 : .19))
+  const dx = px - x - (sx - x) * prev
+  const dy = py - y - (sy - y) * prev + 4 * prev * (1 - prev) * arc
+  const length = Math.min(star ? 123 : 97, Math.hypot(dx, dy))
+  const texture = star ? w.evolved || w.union === 'festival' ? 'rainbow' : 'lunar' : falling[source] || 'flame'
+  if (length > 3) sweep(c, texture, px, py, Math.atan2(dy, dx), length, star ? 53 : 39, light ? .52 : .91)
+  if (!light && source === 'shuttle') {
+    flash(c, 'plume', x, y, r * .48, .53 * (1 - t), t * TAU)
   }
-  c.restore()
+  if (star) {
+    flash(c, 'starlight', px, py, 38, .8, t)
+    turn(c, id, px, py, 33, t * TAU)
+  } else if (kind === 'tea' || kind === 'pool' || source === 'loaf' || source === 'anchor') {
+    turn(c, id, px, py, source === 'loaf' || source === 'anchor' ? 56 : 34, t * 1.4)
+  } else {
+    const size = kind === 'ember' ? 19 : 36
+    turn(c, id, px, py, size, source === 'dice' ? t * TAU : a + .83)
+  }
 }
 
 export function satellite(c, pt, w, g, light) {
   const a = Math.atan2(pt.y - g.p.y, pt.x - g.p.x)
   const dist = Math.hypot(pt.x - g.p.x, pt.y - g.p.y)
   const ice = w.id === 'ice'
-  const angle = dist > 120 || !ice ? -1 : 1
-  if (!light) {
-    c.save()
-    c.translate(g.p.x, g.p.y)
-    c.rotate(a)
-    c.fillStyle = ice ? '#89f7ff64' : '#ffe6ae7d'
-    c.beginPath()
-    c.arc(0, 0, dist, -.74 * angle, 0, angle < 0)
-    c.lineTo(dist + 11, 0)
-    c.quadraticCurveTo(dist, -dist * .48 * angle, Math.cos(.74) * dist, -Math.sin(.74) * dist * angle)
-    c.fill()
-    c.restore()
-  }
+  const direction = dist > 120 || !ice ? -1 : 1
   const id = w.evolved ? evolvedIcon(w.id) : w.id
+  if (!light) {
+    // The outer crown counter-rotates. Put debris on the same circular
+    // orbit as the crystal or crane, clear of the player's silhouette.
+    const sweepAngle = Math.min(.85, 77 / dist)
+    sweep(c, ice ? 'frost' : w.evolved ? 'flame' : 'plume', pt.x, pt.y,
+      a + direction * (Math.PI - sweepAngle) / 2, dist * sweepAngle, ice ? 32 : 23, .66)
+    for (let i = 0; i < 3; i++) {
+      const t = (i / 3 + g.motionTime * 2) % 1
+      const phi = a - direction * sweepAngle * t
+      const radius = dist + Math.sin(11 * a + i) * 12 * t
+      fleck(c, ice ? 'ice' : 'paper', g.p.x + radius * Math.cos(phi), g.p.y + radius * Math.sin(phi),
+        6 * (1 - t) + 1, phi + t * 4)
+    }
+  }
   if (ice) {
-    glow(c, pt.x, pt.y, 34, '#46dbff')
-    turn(c, id, pt.x, pt.y, 31, g.time * 2.3)
-    sparkle(c, pt.x - 5, pt.y - 6, 5 + 3 * Math.sin(g.time * 6 + a), '#f4ffff')
-  } else turn(c, id, pt.x, pt.y, 35, Math.sin(g.time * 7 + a) * .21, pt.x > g.p.x)
+    glow(c, pt.x, pt.y, 32, '#46dbff')
+    turn(c, id, pt.x, pt.y, 33, g.motionTime * 2.3)
+    sparkle(c, pt.x - 5, pt.y - 6, 5 + 3 * Math.sin(g.motionTime * 6 + a), '#f4ffff')
+  } else turn(c, id, pt.x, pt.y, 35, Math.sin(g.motionTime * 7 + a) * .21, pt.x > g.p.x)
 }

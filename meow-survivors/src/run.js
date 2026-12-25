@@ -293,7 +293,7 @@ export class Run {
     }
   }
 
-  hit(e, base, w, knock = 0) {
+  hit(e, base, w, knock = 0, weapon = w ? w.id : '', direction) {
     if (e.hp <= 0 || e.shield > 0) return
     if (e.lantern) { e.hp = 0; return }
     if (this.trait.tri) this.hitCount++
@@ -341,8 +341,10 @@ export class Run {
       e.pushX = dx * force * push
       e.pushY = dy * force * push
     }
+    // The credited slot can launch several distinct projectiles after a union.
+    // Use their own material and incoming direction for sound and debris.
     this.event('hit', e, { amount: damage, crit, fatal: e.hp <= 0, unit: e.id, size: e.r,
-      weapon: w ? w.id : '', direction: Math.atan2(dy, dx) })
+      weapon, direction: direction === undefined ? Math.atan2(dy, dx) : direction })
   }
 
   drop(id, pos, value = 1, source = '', owner = 0) {

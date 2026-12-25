@@ -26,7 +26,7 @@
 | 装备开放 | [工坊](src/collection.js)按战绩逐项开放装备，初始 3 把武器、4 件饰品。每把基础武器都有至少一只猫可作为初始武器携带。特殊位置与选择器另计。 | [原作成就](https://steamcommunity.com/stats/1794680/achievements)、[装备开放说明](https://daynglsgameguides.com/2024/08/28/vampire-survivors-trophy-guide-roadmap/) |
 | 永久养成 | 猫窝有 27 类全员强化，全部买满共 54,305 条小鱼干。新增常驻回复、攻击范围、弹速、持续、弹数、跳过、封印、共鸣、温心、留声和招财。工坊仍可为单猫分配或退还珍珠、换装或随机强化。 | [原作金蛋说明](https://progameguides.com/vampire-survivors/what-is-a-golden-egg-in-vampire-survivors-and-how-to-unlock-them/) |
 | 排除选项 | 旅途年鉴按神器与留白级数授予排除名额。62 件装备和 13 种补给各池至少留一件，最多实际排除 72 件。局内封印可通过同名地面饰品解除。余裕可跨局留刷新，留声则让当次操作有机会不耗次数。 | [开发者更新记录](https://steamdb.info/patchnotes/10008598/) |
-| 收藏与秘密 | [夜巡秘闻](src/nightbook.js)有 22 个单局目标，各奖励两颗珍珠，另保留六条秘密猫咪线索。图鉴按猫、地图、劲敌和灯影记录进度。太鼓灯会买到金喵喇叭并结算后，设置可开启中文语音。 | [神器与秘密功能](https://primagames.com/gaming/how-to-unlock-all-relics-in-vampire-survivors) |
+| 收藏与秘密 | [夜巡秘闻](src/nightbook.js)有 22 个单局目标，各奖励两颗珍珠，另保留六条秘密猫咪线索。图鉴按猫、地图、劲敌和灯影记录进度。太鼓灯会买到金喵喇叭并结算后，设置可开启英文战斗播报。 | [神器与秘密功能](https://primagames.com/gaming/how-to-unlock-all-relics-in-vampire-survivors) |
 | 战斗与升级 | 自动攻击，靠移动走位。等级 20、40 加设经验台阶，这两级拾取经验翻倍。地上的晶石与鱼干分开计数，未被吸取的晶石达到 400 枚后，新增价值汇入一枚带红光的晶石。[升级](src/rewards.js)按装备和幸运加权。新档普通猫的刷新、跳过与封印从零起步，跳过给下一级所需经验的 30%。 | 基础操作 |
 | 进化与宝箱 | [波次](src/waves.js)决定宝箱能否进化，常规箱开出 1、3 或 5 件。银光镜提示进化资格。青墨笔可连续进化。鱼群可保留六种形态的特性，再进阶为潮王冠。小箱怪的四副面具分别关联火系、额外栏位、三选一护具和狸商折扣。 | [进化类别](https://primagames.com/tips/vampire-survivors-weapon-evolution-chart)、[宝箱差异](https://xpguides.com/guides/vampire-survivors-evolutions/) |
 | 满级突破 | 破界铃解锁突破。按武器提供威力、范围、数量、速度、频率、穿透或延续，实际效果和上限因招式而异。进化与合铸清空突破。普通候选耗尽后可自动选突破或领小鱼干。 | [突破说明](https://primagames.com/tips/how-to-limit-break-in-vampire-survivors) |

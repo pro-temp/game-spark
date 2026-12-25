@@ -7,6 +7,7 @@ import { baseArts, workshopIds, signatureIds } from './src/arsenal.js'
 import { originalRelics } from './src/routes.js'
 import { originalCats, catSheets, catIds } from './src/cats.js'
 import { starter, batches } from './src/recruitment.js'
+import { soundtrack } from './soundtrack.mjs'
 
 const roster = [starter, ...batches.flat().flatMap(group => group.ids)]
 if (roster.length !== catIds.length || !catIds.every(id => roster.includes(id))) {
@@ -144,6 +145,18 @@ async function artwork() {
   const lights = [0, 417, 832, 1254]
   await sprites('flashes', ['slash', 'fire', 'breeze', 'glint', 'blast', 'shatter', 'soundwave', 'swirl', 'starlight'],
     290, [0, 413, 806, 1254], [lights, lights, lights])
+  // The horizontal wakes face right. Keep the dark gutters for screen blending.
+  const wakes = [0, 385, 770, 1150, 1536]
+  await sprites('wakes', ['surf', 'plume', 'flame', 'frost', 'petals', 'dust', 'ink', 'rainbow',
+    'volts', 'silk', 'rake', 'leaves', 'lunar', 'solar', 'pearlMist', 'dragonfire'],
+    220, [0, 253, 497, 741, 988], [wakes, wakes, wakes, wakes])
+  const rings = [0, 315, 623, 934, 1254]
+  await sprites('rings', ['chord', 'breaker', 'mint', 'floe', 'fireworks', 'novaLight', 'plasma', 'foam',
+    'blaze', 'inkSplash', 'blossoms', 'taiko', 'corona', 'pawPrint', 'thorns', 'canopy'],
+    288, [0, 300, 596, 884, 1206], [rings, rings, rings, rings])
+  const pieces = [0, 512, 1024, 1536]
+  await sprites('materials', ['wool', 'spikedWool', 'darkWool', 'tentacle', 'paperDart', 'blowDart',
+    'silkBow', 'inkNib', 'peacock'], 240, [40, 365, 650, 986], [pieces, pieces, pieces])
   const originals = Object.keys(originalCats)
   await sprites('cats', originals, 360, [0, 407, 834, 1254], [cats, cats, [0, 413, 842, 1254]])
   // The animation sheets have four footfall poses for each of three breeds.
@@ -198,6 +211,10 @@ const js = await build({
   plugins: [{
     name: 'embedded-art',
     setup(builder) {
+      builder.onResolve({ filter: /^virtual:music$/ }, () => ({ path: 'music', namespace: 'music' }))
+      builder.onLoad({ filter: /.*/, namespace: 'music' }, async () => ({
+        loader: 'json', contents: JSON.stringify(await soundtrack())
+      }))
       builder.onResolve({ filter: /^virtual:art$/ }, () => ({ path: 'art', namespace: 'embedded' }))
       builder.onLoad({ filter: /.*/, namespace: 'embedded' }, async () => ({
         loader: 'json', contents: JSON.stringify(await artwork())

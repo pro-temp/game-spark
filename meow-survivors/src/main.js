@@ -205,8 +205,8 @@ async function enter(g, demo, resuming) {
   show('play', false)
   stamp = performance.now()
   if (resuming || g.menu) return show(g.menu ? 'reward' : 'pause')
-  audio.play('cat')
-  if (!demo) audio.announce('start')
+  if (!demo && save.settings.voice) audio.announce('start')
+  else audio.play('cat')
 }
 
 function official() {
@@ -225,6 +225,7 @@ function takeover() {
 }
 
 function choose(index, action = 'take') {
+  audio.play(action === 'roll' ? 'roll' : 'choose')
   game.run.choose(index, action)
   if (game.run.outcome) return finish()
   game.hud.update(game.run)
@@ -278,6 +279,7 @@ document.addEventListener('compositionend', searchCats)
 document.addEventListener('change', e => {
   if (e.target.id === 'musicStage') {
     save.settings.musicStage = Number(e.target.value)
+    audio.play('toggle')
     persist(save)
   }
   if (e.target.id === 'mentor' && unlocked(save, e.target.value)) {
@@ -299,6 +301,10 @@ function refresh() {
 
 function press(act, id, i) {
   if (game.screen === 'loading') return
+  if (act === 'back' || act === 'switch' || act === 'pause') audio.play('back')
+  else if (act === 'catPage' || act === 'stage' || act === 'tab' || act === 'atlas') audio.play('flip')
+  else if (act === 'start' || act === 'begin' || act === 'resume') audio.play('enter')
+  else if (act !== 'toggle' && game.screen !== 'reward') audio.play('click')
   const { config, run: g } = game
   switch (act) {
     case 'start': case 'official': return official()
@@ -484,6 +490,8 @@ function press(act, id, i) {
       if (id === 'voice' && !save.relics.includes('shout')) return notice(menus.modeUnlock('shout'))
       save.settings[id] = !save.settings[id]
       audio.apply()
+      if (id === 'voice' && save.settings.voice) audio.announce('start')
+      else audio.play('toggle')
       persist(save)
       return show('settings')
     case 'buy': {
@@ -619,7 +627,6 @@ document.addEventListener('click', e => {
   const button = e.target.closest('button[data-act]')
   if (!button || button.disabled || !button.isConnected) return
   const { act, id, index } = button.dataset
-  audio.play('click')
   press(act, id, Number(index))
 })
 document.addEventListener('pointerdown', () => audio.unlock(), { passive: true })
@@ -650,10 +657,10 @@ window.addEventListener('keydown', e => {
   }
   if (code === 'Escape' || code === 'KeyP' && ['play', 'pause'].includes(screen)) {
     e.preventDefault()
-    return back()
+    return press('back')
   }
   if (code === 'KeyM') {
-    if (screen === 'atlas') return back()
+    if (screen === 'atlas') return press('back')
     if (screen === 'play' || screen === 'pause') return press('atlas')
   }
   if (screen === 'reward') {
@@ -741,11 +748,13 @@ function frame(now) {
   const dt = Math.min(.2, Math.max(0, (now - stamp) / 1000))
   stamp = now
   const { run: g, view, hud, pilot } = game
-  audio.update()
+  if (game.screen === 'play') {
+    audio.phase = g.boss ? 'boss' : 'battle'
+    audio.stage = g.region
+  }
+  audio.update(game.screen === 'settings')
   if (game.screen === 'bazaar' && !document.hidden) return visit(dt)
   if (game.screen !== 'play' || document.hidden) return
-  audio.phase = g.boss ? 'boss' : 'battle'
-  audio.stage = save.settings.musicStage < 0 ? g.region : save.settings.musicStage
   accumulator += dt * g.pace
   while (accumulator >= STEP && !g.outcome && !g.menu) {
     g.step(pilot ? pilot.move(g) : input.read())
@@ -753,7 +762,9 @@ function frame(now) {
     view.effects.advance(STEP)
     view.effects.emit(g, save.settings)
     hud.notify(g)
-    for (const e of g.events) if (e.kind !== 'lost') audio.play(e.kind, e.weapon)
+    for (const e of g.events) {
+      if (e.kind !== 'lost') audio.play(e.kind, e.weapon, e.crit, (e.x - g.p.x) / view.w)
+    }
     g.events.length = 0
     if (g.tick % 1800 === 0) checkpoint()
     if (pilot && g.menu) g.choose(pilot.pick(g))

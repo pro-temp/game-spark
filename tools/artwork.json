@@ -707,6 +707,12 @@
     "alpha": true,
     "rgbaSha256": "91fc5f0133abdaebff266e5252e8864885aecd773e4d89bdf1fc6a5e58034c0f"
   },
+  "meow-survivors/assets/materials.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": true,
+    "rgbaSha256": "91635f4896170fab781f7c9e4ebc9a529c5438156518e9f5f92c6657492b52b8"
+  },
   "meow-survivors/assets/midnight-show.webp": {
     "width": 1254,
     "height": 1254,
@@ -760,6 +766,12 @@
     "height": 1254,
     "alpha": true,
     "rgbaSha256": "ae77bfaee5da30c30ebe7fa88cf85d5f21d3c9f229de7100b42692d6d079077d"
+  },
+  "meow-survivors/assets/rings.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "999fd5c08e7c6d0949d6aa6ce7efa183a0a40c70c6d774240111841d4d9dc63c"
   },
   "meow-survivors/assets/route-props.webp": {
     "width": 1254,
@@ -820,6 +832,12 @@
     "height": 1254,
     "alpha": false,
     "rgbaSha256": "1265a262f0109c91afa03ac41398c238712bd2c27d9543ff02beac30a5a8634d"
+  },
+  "meow-survivors/assets/wakes.webp": {
+    "width": 1536,
+    "height": 1024,
+    "alpha": false,
+    "rgbaSha256": "0acf7d19369519a73093d87e8c7e68335f9a9b4c01813184abdcff81fd464877"
   },
   "meow-survivors/assets/weapons.webp": {
     "width": 1254,

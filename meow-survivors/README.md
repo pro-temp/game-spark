@@ -10,7 +10,11 @@
 
 [在线开玩](https://pro-temp.github.io/game-spark/meow-survivors/)　·　[实机演示](https://pro-temp.github.io/game-spark/meow-survivors/#demo)
 
-构建完成后打开本目录的 `index.html`，或从[游戏大厅](../index.html)选择《喵喵幸存者》。下载的 `Meow-Survivors.html` 可以直接带走，图片、界面、配乐、音效和播报都已内嵌。设置里可以选配乐、将大投射物放到后景、关闭引导或切换精简特效。在太鼓灯会向狸商购买金喵喇叭，带回后即可开启中文语音播报。
+构建完成后打开本目录的 `index.html`，或从[游戏大厅](../index.html)选择《喵喵幸存者》。下载的 `Meow-Survivors.html` 可以直接带走，图片、界面、配乐、音效和播报都已内嵌。
+
+在设置中切换关卡配乐可以直接试听。自动模式按场景选择乐曲，首领登场时切到专属配乐。英文战斗播报需先在太鼓灯会向狸商购买金喵喇叭，结算带回后到设置里开启。背景音乐、游戏音效和播报可分别开关。
+
+战场上，毛线球弹跳时重新甩出线圈，回旋飞鱼折返处会溅起水花。丝带卷的蝴蝶结标出停步后的发射点。设置可将大投射物放到后景，精简特效可减少碎片和叠光。
 
 | 操作 | 电脑 | 触屏 |
 | --- | --- | --- |
@@ -159,6 +163,7 @@ npm --prefix meow-survivors run serve
 - [招募表](src/recruitment.js) 按地图和进度安排购买资格，价格固定。购买在[局外进度](src/progress.js)中校验，余额与已拥有名单一起保存。老存档保留上次出战、通关过、靠原有成就获得的猫。旧版没有保存其他试用历史。原有成就继续发放小鱼干。
 - [玩法对照](MECHANICS.md) 列出各项入口和验证情况。另见[工坊界面](src/camp.js)、[装备与长期成长](src/collection.js)、[合铸与突破](src/forge.js)和[冒险章节](src/voyage.js)。
 - [局外进度](src/progress.js) 以 `meow-survivors.v1`、`meow-survivors.v1.slot.2`、`meow-survivors.v1.slot.3` 三个键各存一份档案。[战场快照](src/checkpoint.js) 采用第 5 版结构，可恢复旧版暂存。验证时使用隔离环境，避免覆盖个人记录。
-- [中文文案](src/locales/zh-CN.js) 由 [copy.js](src/copy.js) 统一导出。[原画记录](assets/ART.md) 说明素材来源、图集和特效。
+- [中文界面](src/locales/zh-CN.js)与[英文播报台词](src/locales/en-US.js)由 [copy.js](src/copy.js) 统一导出。[素材记录](assets/ART.md) 说明图集切分、配乐循环与音效分段。
+- [武器绘制](src/vfx.js)使用[尾迹与碎片](src/trails.js)、[光束与闪电](src/beams.js)和[命中特效](src/effects.js)。[配乐打包](soundtrack.mjs)在构建时完成，[声音模块](src/audio.js)只在播放时解码所选曲目。
 - 在根目录运行 `node tools/games.mjs check meow-survivors` 和 `node tools/assets.mjs check`。所有游戏构建后再用 `node tools/pages.mjs` 检查大厅发布清单。
 - 浏览器需分别验证横竖屏下的开局、地图追踪、选牌、暂停重载、结算和成就领取。检查奖励关的结算、追猎和隐藏转场，确认演示接管不改存档。下载入口后断网打开，核对控制台和网络请求。

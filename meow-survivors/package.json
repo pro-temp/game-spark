@@ -8,6 +8,8 @@
     "serve": "node serve.mjs"
   },
   "devDependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "@wasm-audio-decoders/flac": "0.2.12",
     "esbuild": "0.28.2",
     "sharp": "0.35.6"
   }

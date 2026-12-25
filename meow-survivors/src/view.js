@@ -9,6 +9,7 @@ import { placeIcon } from './hud.js'
 import { visibleSite } from './exploration.js'
 
 import { area, projectile, satellite } from './vfx.js'
+import { knots } from './trails.js'
 
 const bob = t => Math.sin(t * 3.8) * 4
 
@@ -324,21 +325,10 @@ export class View {
     c.lineCap = 'round'
     terrain(c, g, this)
     const behind = b => this.settings.background && b.r >= 32
-    for (const b of g.shots) if (behind(b) && this.visible(b)) projectile(c, b, light)
-    for (const w of g.arms) if (w.laid && w.laid.length) {
-      c.beginPath()
-      c.moveTo(g.p.x, g.p.y)
-      for (let i = w.laid.length - 1; i >= 0; i--) c.lineTo(w.laid[i].x, w.laid[i].y)
-      c.strokeStyle = '#ff88bcbd'
-      c.lineWidth = 3
-      c.stroke()
-      for (const at of w.laid) {
-        glow(c, at.x, at.y, 23, '#ff507f')
-        sparkle(c, at.x, at.y, 9, '#ffd6ea')
-      }
-    }
+    for (const b of g.shots) if (behind(b) && this.visible(b, 155)) projectile(c, b, light)
+    for (const w of g.arms) if (w.laid && w.laid.length) knots(c, g, w, light)
     for (const m of g.members) if (!m.outcome) {
-      for (const b of m.shots) if (this.visible(b)) projectile(c, b, true)
+      for (const b of m.shots) if (this.visible(b, 155)) projectile(c, b, true)
       for (const z of m.zones) if (this.visible(z, z.r + 140)) area(c, z, true)
       for (const w of m.arms) if (w.id === 'ice' || w.id === 'crane') {
         for (const pt of satellites(m, w)) satellite(c, pt, w, m, true)
@@ -354,7 +344,7 @@ export class View {
     for (const e of g.enemies) {
       if (!e.boss && this.visible(e, 97)) opponent(c, e, g, light, crowd)
     }
-    for (const b of g.shots) if (!behind(b) && this.visible(b)) projectile(c, b, light)
+    for (const b of g.shots) if (!behind(b) && this.visible(b, 155)) projectile(c, b, light)
     for (const w of g.arms) {
       if (w.id !== 'ice' && w.id !== 'crane') continue
       for (const pt of satellites(g, w)) satellite(c, pt, w, g, light)
