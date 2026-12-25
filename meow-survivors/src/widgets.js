@@ -51,7 +51,8 @@ export const clock = time => ui.clock({
   min: String(Math.floor(time / 60)).padStart(2, '0'), sec: String(Math.floor(time) % 60).padStart(2, '0')
 })
 export const quantity = (n, max) => ui.count({ n, max })
-export const money = n => `<span class="money">${pic('coin')}${n}</span>`
+export const money = n => `<span class="money">${pic('coin')}${esc(n)}</span>`
+export const note = text => text ? `<p class="explain">${esc(text)}</p>` : ''
 export const stamp = (id, n = '', cls = '') => `<span class="stamp ${cls}">${pic(id)}${n === '' ? '' : `<b>${esc(n)}</b>`}</span>`
 export const tag = (text, cls = '') => `<span class="tag ${cls}">${esc(text)}</span>`
 export const key = (k, v) => `<div class="stat"><small>${esc(k)}</small><b>${esc(v)}</b></div>`
@@ -63,6 +64,7 @@ const paths = {
   next: '<path d="m6 5 7 7-7 7m9-14 7 7-7 7"/>',
   close: '<path d="M5 5l14 14M5 19 19 5"/>',
   check: '<path d="M4 13l5 5L20 6"/>',
+  plus: '<path d="M4 12h16M12 4v16"/>',
   lock: '<rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>',
   sound: '<path d="M4 9h3l5-5v16l-5-5H4z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14"/>',
   mute: '<path d="M4 9h3l5-5v16l-5-5H4z" fill="currentColor"/><path d="m16 10 5 5m-5 0 5-5"/>',

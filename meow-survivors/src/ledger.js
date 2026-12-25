@@ -4,12 +4,12 @@ import { stamps, stampIds } from './nightbook.js'
 import { secrets } from './collection.js'
 import { omenIcons } from './rewards.js'
 import { readSave, slots } from './progress.js'
-import { action, pic, icon, money, heading, tag, quantity } from './widgets.js'
+import { action, pic, icon, money, heading, tag, quantity, note } from './widgets.js'
 
 export function saveSlots(current) {
   return `${heading(t.slots)}
     <div class="sheet">
-      <p class="explain">${t.local}</p>
+      ${note(t.local)}
       <div class="save-slots">${slots.map(index => {
         const chosen = index === current.slot
         const s = chosen ? current : readSave(index)
@@ -35,8 +35,10 @@ export function hunt(save, stage) {
 
 export function medals(save, id) {
   const wins = save.clearBook[id] || []
-  return `<details class="medals"><summary>${pic('trophy')}${esc(t.pins({ n: wins.length, total: maps.length }))}</summary>
-    <div>${wins.length ? wins.slice().sort((a, b) => a - b).map(i => tag(lands[i][0], 'mint')).join('') : esc(t.noPins)}</div>
+  const summary = pic('trophy') + esc(t.pins({ n: wins.length, total: maps.length }))
+  if (!wins.length) return `<div class="medal-count">${summary}</div>`
+  return `<details class="medals"><summary>${summary}</summary>
+    <div>${wins.slice().sort((a, b) => a - b).map(i => tag(lands[i][0], 'mint')).join('')}</div>
   </details>`
 }
 
@@ -48,7 +50,7 @@ export function shelf(save, tab) {
   const secretsFound = Object.keys(secrets).filter(key => save.secrets.includes(key)).length
   const clue = ink ? (save.relics.includes('album') ? save.relics.includes('printBlock') ? gearText.omenHint : relics.printBlock[1] :
     relics.album[1]) : t.reason({ n: secretsFound, total: Object.keys(secrets).length })
-  return `<div class="ledger-intro">${tag(quantity(done, entries.length), 'mint')}<p>${esc(clue)}</p></div>
+  return `<div class="ledger-intro">${tag(quantity(done, entries.length), 'mint')}${note(clue)}</div>
     <div class="award-list night-pages">${entries.map((id, n) => {
       const unlocked = found(id)
       const [name, detail] = ink ? gearText.omen[id] : stampNotes[id]

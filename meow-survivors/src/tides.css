@@ -1,98 +1,181 @@
-.route-book { min-width: 0; display: flex; flex-direction: column }
-.route-book .routes { flex-shrink: 0; margin-bottom: 12px }
+/* Route selector. The list scrolls independently of the selected destination. */
+.panel.map-picker { width: min(1050px,100%); height: min(100%,635px) }
+.mini-cat { padding-right: 9px }
+.mini-cat img { width: 36px; height: 36px }
+.mini-cat .icon { width: 14px }
+.map-grid { display: grid; flex: 1; grid-template-columns: minmax(0,43fr) minmax(0,57fr); gap: var(--gap) }
+.route-book,.map-info { display: flex; flex-direction: column; min-width: 0; min-height: 0 }
 .routes button { white-space: nowrap }
-.map-picker .route-book .map-list { flex: 1; grid-template-rows: repeat(var(--rows), minmax(70px, 1fr)) }
-.map-picker .map-card:last-child:nth-child(odd) { grid-column: 1/-1 }
-.map-picker .map-main .relic-line { flex-wrap: wrap }
-@media(max-width: 900px) {
-  .routes button { font-size: 12px; padding: 7px 1px }
+.map-list {
+  display: grid; grid-template-columns: minmax(0,1fr); flex: 1; gap: 6px;
+  grid-auto-rows: minmax(48px,1fr); padding-right: 2px
 }
-@media(max-width: 680px) and (orientation: portrait) {
-  .map-picker .route-book .map-list { grid-template-rows: repeat(var(--rows),clamp(50px,8svh,76px)) }
-  .map-picker .routes { margin-bottom: 8px }
+.map-card {
+  display: grid; grid-template-columns: 31% minmax(0,1fr); grid-template-rows: 1fr 1fr;
+  justify-items: start; gap: 0 9px; text-align: left; overflow: hidden
 }
-@media(max-height: 550px) and (orientation: landscape) {
-  .routes button { font-size: 11px; padding: 4px 0 }
-  .routes.tabs { margin-bottom: 6px }
-  .map-picker .route-book .map-list { grid-template-rows: repeat(var(--rows),minmax(39px,1fr)) }
-  .map-picker .map-card .tag { display: none }
+.map-card .thumbnail { grid-row: 1/3; width: 100%; height: 100%; object-fit: cover; min-height: 0; border-right: 1px solid #849bc274 }
+.map-card b { align-self: end; line-height: 1.2; font-size: 1.15em }
+.map-card time { grid-area: 2/2; font: bold .96em/1.25 var(--digit); color: #b6ddff; align-self: start; padding-top: 1px }
+.map-card .icon { top: 7%; right: 6px; height: min(44%,25px); width: auto; aspect-ratio: 1 }
+.map-card .other-clear { display: contents }
+.map-card .other-clear .icon { color: #bdc6d8; background: #172540d9 }
+.map-card .relic-line { position: absolute; bottom: 6%; right: 6px; gap: 3px }
+.relic-line { display: flex; gap: 6px; align-items: center }
+.relic-line .stamp { --size: 34px }
+.relic-line .missing { opacity: .56; filter: saturate(.6) }
+.map-card .stamp { --size: clamp(17px,2.5vmin,21px); border-radius: 3px }
+.map-list:has(>.map-card:nth-child(8)) { gap: 4px }
+.map-list:has(>.map-card:nth-child(8)) .stamp { --size: clamp(14px,3.3vh,17px) }
+.map-card.selected time { color: var(--cream) }
+.map-card:only-child { grid-template-columns: 1fr auto; grid-template-rows: minmax(0,1fr) auto; gap: 0 }
+.map-card:only-child .thumbnail { grid-area: 1/1/2/-1; border: 0 }
+.map-card:only-child b,.map-card:only-child time { grid-row: 2; padding: 7px 10px; align-self: center }
+.map-card:only-child .relic-line { bottom: calc(1.6em + 17px) }
+.map-info { gap: 9px }
+.map-main {
+  position: relative; isolation: isolate; overflow: hidden; display: grid;
+  grid-template-columns: 1fr auto; align-content: center; align-items: center;
+  flex: 1; min-height: 98px; padding: 12px 15px; gap: 7px
 }
-#quick { margin-top: max(13px, 2.1vh); padding: .6em 1.3em; background: #0b184edf; font-weight: 800; color: #fff2bf; border: 1px solid #d3d9fc99; border-radius: 40px; gap: 7px }
-#quick .icon { width: 17px; height: 17px }
-.load-switches { flex-wrap: wrap; padding: 6px }
-.load-switches button { gap: 5px; min-width: 125px }
-.load-switches button:disabled { opacity: .55 }
-.load-switches .tag { font-size: 12px; padding-inline: 8px }
-#loadout .stamp { --size: min(clamp(30px,5vmin,49px),calc((67vw / var(--slots)) - 5px)) }
-.choice-sheet .open-sign { margin: 3px auto 16px }
-.choice-sheet .foot { flex-wrap: wrap }
-@media(max-width: 690px) {
-  #loadout > div { gap: 3px }
-  #loadout .stamp { --size: min(31px,8vw,calc((92vw / var(--slots)) - 3px)) }
-  #route { bottom: calc(var(--safe-b) + 76px) }
+.map-main .scenic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2 }
+.map-main::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg,#08112af7, #0b163dc7 56%, #0d173d5c),linear-gradient(transparent 28%,#091436a6)
 }
-@media(max-height: 460px) and (orientation: landscape) {
-  #loadout .stamp { --size: min(25px,calc((63vw / var(--slots)) - 3px)) }
-  #route { bottom: var(--safe-b); max-width: 30vw }
+.map-main h3 { display: flex; align-items: center; gap: .55em }
+.map-main time { color: var(--sun); font: bold .7em var(--digit) }
+.guardian { grid-column: 1; font-size: .98em; gap: 6px }
+.guardian img { width: 40px; height: 40px }
+.guardian b { color: var(--cream) }
+.map-main .relic-line { grid-area: 1/2; justify-self: end }
+.hunt-mark { grid-area: 2/2; display: flex; align-items: center; gap: 5px; color: #ffc990; justify-self: end; font-size: .9em }
+.hunt-mark.done { color: var(--mint) }
+.hunt-mark img { width: 26px; height: 26px }
+.map-info .map-cats { display: flex; justify-content: space-between; gap: 6px; color: var(--mint); padding: 0 3px }
+.mode { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px }
+.mode button {
+  display: grid; grid-template-columns: auto minmax(0,1fr); gap: 2px 9px; padding: 8px;
+  align-content: center; text-align: left; background: var(--well); border: 1.5px solid var(--line); border-radius: 5px
 }
-.option select { color: #ffdd92; background: #162143; border: 1px solid #7486ab; border-radius: 8px; padding: 5px; font: inherit }
-.recipe.carried { border-color: #ffd078; background: #514060 }
-.recipes .row { flex-wrap: wrap }
-.cat-ready:has([data-act="crew"]) { gap: 6px }
-.cat-ready:has([data-act="crew"]) button { padding-inline: .65em; font-size: 1em; white-space: nowrap }
-.squad { justify-content: center; margin: 0 0 14px; gap: 4px }
-.squad img,.squad-report .row img,.choosing img { width: 42px; height: 42px; object-fit: contain }
-.squad p { flex: 1; margin-left: 8px }
-.squad-report { border-top: 1px solid #8494c466; padding-top: 9px; margin-top: 14px }
-.crew-list .award { text-align: left }
-.crew-list .award img:nth-child(3) { width: 34px; height: 34px }
-.crew-list .chosen { border-color: #76ebcd }
-.crew-list .icon { width: 17px; color: #a2f6e5 }
-.choosing { justify-content: center; color: #ffd47f; font-weight: bold }
-.stall-link { flex-shrink: 0; gap: .5em; white-space: nowrap }
-.stall-link img,#wares img { width: 39px; height: 39px; object-fit: contain }
-.rank-points { flex-wrap: wrap }
-.rank-points button { white-space: nowrap; min-width: 82px }
+.mode .check-box {
+  grid-row: 1/3; display: grid; place-items: center; width: 1.45em; height: 1.45em;
+  background: #101b3b; border: 1.5px solid #8ea7de; border-radius: 3px
+}
+.mode .check-box svg { width: 85%; height: 85% }
+.mode .active { background: #173d50; color: var(--mint); border-color: var(--mint) }
+.mode .active .check-box { background: var(--mint); color: #0d2741; border-color: var(--mint) }
+.mode .locked .check-box { color: #edcd92; border-color: #817057 }
+.mode small { font-size: .82em; line-height: 1.32; font-weight: 500 }
+.mode button:last-child { grid-column: 1/-1; grid-template-columns: auto auto 1fr }
+.mode button:last-child .check-box { grid-row: auto }
+.setup-row { display: flex; gap: 7px }
+.prepare { flex: 1; justify-content: flex-start }
+.prepare small { margin-left: auto; color: var(--mint); font-size: .97em }
+@media(max-width:880px), (max-height:615px) {
+  .map-info { gap: 6px }
+  .map-main { padding: 7px 9px; gap: 4px; min-height: 76px }
+  .map-main h3 { font-size: 19px }
+  .map-main .stamp { --size: 25px }
+  .guardian { font-size: 13px; gap: 4px }
+  .guardian img { width: 28px; height: 28px }
+  .hunt-mark { font-size: 11px; gap: 3px }
+  .hunt-mark img { width: 19px; height: 19px }
+  .map-card { gap: 0 6px }
+  .map-card b { font-size: 1em }
+  .map-card time { font-size: 12px }
+  .map-card .stamp { --size: 17px }
+  .mode { gap: 4px }
+  .mode button { gap: 1px 5px; padding: 5px }
+  .mode small { font-size: 11px }
+  .map-list { grid-auto-rows: minmax(50px,1fr); gap: 4px }
+  .routes button { font-size: 13px }
+}
+@media(orientation:portrait) {
+  .panel.map-picker { height: min(100%,1000px); width: min(640px,100%) }
+  .map-grid { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(145px,1fr) auto }
+  .map-card { grid-template-columns: 27% minmax(0,1fr) }
+  .map-main { min-height: clamp(75px,12vh,134px) }
+  .relic-line { gap: 3px }
+  .mode button { padding: clamp(5px,1vh,11px) 5px }
+  .map-grid:has(.map-card:nth-child(-n+2):last-child) { grid-template-rows: auto minmax(0,1fr) }
+  .map-list:has(.map-card:nth-child(-n+2):last-child) { flex: none; grid-auto-rows: clamp(60px,12vh,120px) }
+  .map-list:has(.map-card:first-child:last-child) { grid-auto-rows: clamp(110px,20vh,210px) }
+}
+@media(max-width:720px) and (orientation:landscape), (max-width:390px) {
+  .map-main { padding: 5px 6px }
+  .map-main h3 { font-size: 16px }
+  .map-main .stamp { --size: 21px }
+  .map-main .relic-line { gap: 3px }
+  .guardian { font-size: 12px }
+  .mode button { font-size: 12px; gap: 2px 5px }
+  .mode .check-box { grid-row: 1; width: 15px; height: 15px }
+  .mode small { grid-column: 1/-1; font-size: 10.5px }
+  .mode button:last-child small { grid-column: auto }
+  .setup-row { gap: 4px }
+  .setup-row button { font-size: 11px; padding-inline: 5px }
+}
+@media(max-height:620px) and (orientation:landscape), (max-height:680px) and (orientation:portrait) {
+  .mini-cat img { width: 28px; height: 28px }
+  .map-info { gap: 4px }
+  .map-list { grid-auto-rows: minmax(42px,1fr) }
+  .routes { margin-bottom: 5px }
+  .map-main { min-height: 51px; padding-block: 4px; gap: 2px 4px }
+  .map-main h3 { font-size: 16px }
+  .guardian img,.map-main .stamp { width: 21px; height: 21px }
+  .mode button { padding: 3px 5px; line-height: 1.16 }
+  .mode small { line-height: 1.2 }
+  .map-info .gold,.map-info .locked-note { min-height: 31px; padding-block: 3px }
+  .setup-row button { min-height: 27px; padding-block: 3px }
+  .map-card .stamp { --size: 15px }
+  .map-card .relic-line { gap: 2px }
+}
+@media(max-height:430px) and (orientation:landscape) {
+  .map-list { grid-auto-rows: minmax(37px,1fr) }
+  .map-info .map-cats { font-size: 10.5px }
+  .map-main .relic-line { gap: 3px }
+  .mode button { font-size: 12px }
+  .mode small { font-size: 10.5px }
+  .map-card { grid-template-columns: 28% minmax(0,1fr) }
+  .map-card .icon { padding: 2px }
+}
+@media(max-width:560px) and (orientation:landscape) {
+  .panel.map-picker { --gap: 4px }
+  .map-grid { grid-template-columns: minmax(0,40fr) minmax(0,60fr) }
+  .map-info,.mode { gap: 3px }
+  .mode button { padding: 2px 3px }
+  .mode small { font-size: 10px }
+  .routes { gap: 1px }
+  .routes button { font-size: 12px }
+}
+
+/* Travelling market */
 .fair .head { flex-shrink: 0; margin-bottom: 10px }
 .fair .tabs { margin-bottom: 8px }
-.plaza { margin-inline: auto; width: min(100%, 98svh); aspect-ratio: 16 / 9; position: relative; overflow: hidden; border-radius: 16px; border: 2px solid #8c90ca }
+.plaza {
+  margin-inline: auto; width: min(100%,95svh); aspect-ratio: 16 / 9; position: relative; overflow: hidden;
+  border-radius: 6px; border: 1.5px solid var(--line)
+}
 .plaza .backdrop { position: absolute; width: 100%; height: 100%; object-fit: cover }
-.plaza .walker { position: absolute; width: 10%; max-height: 19%; object-fit: contain; transform: translate(-50%,-60%); pointer-events: none; filter: drop-shadow(0 3px 3px #101332) }
-.stand { flex-direction: column; position: absolute; width: 27%; height: 29%; transform: translate(-50%,-50%); font-size: clamp(11px,2.7vmin,16px) }
+.plaza .walker { position: absolute; width: 12%; max-height: 15%; object-fit: contain; transform: translate(-50%,-60%); pointer-events: none; filter: drop-shadow(0 3px 3px #101332) }
+.stand { flex-direction: column; position: absolute; z-index: 1; width: 27%; height: 29%; transform: translate(-50%,-50%); font-size: clamp(11px,2.7vmin,16px) }
 .plaza button.stand:enabled:hover,.plaza button.stand:enabled:active { transform: translate(-50%,-50%) scale(1.04) }
 .stand img { width: 55%; height: 62%; object-fit: contain; filter: drop-shadow(0 0 8px #ffca5d) }
-.stand b { background: #15234fdc; padding: 2px 8px; border: 1px solid #bac7ef; border-radius: 20px; white-space: nowrap }
+.stand b { background: #15234fdc; padding: 2px 5px; border: 1px solid var(--rim); border-radius: 4px; white-space: nowrap }
 .stand.here b { color: #3b2751; background: #ffe491 }
 .stand.sold img { opacity: .6 }
 .stand .icon { width: 14px; height: 14px }
-#wares { min-height: 65px; margin-top: 7px; justify-content: center }
+#wares:not(:empty) { margin-top: 6px; justify-content: center; padding: 6px; background: var(--well); border-radius: 5px }
 #wares div { flex: 1 }
 #wares p { margin: 0 }
-#wheel {
-  --radius: clamp(29px,5.4vmin,46px);
-  position: absolute; right: var(--safe-x); top: calc(var(--safe-t) + 80px);
-  width: calc(2 * var(--radius)); aspect-ratio: 1; border: 2px solid #ffc669; border-radius: 50%;
-  background: repeating-conic-gradient(from -36deg,#132c59e6 0deg 70deg,#ffdb8f 70deg 72deg);
-  box-shadow: 0 0 0 3px #3c2e4c, 0 0 18px #fac55280
-}
-#wheel span,#wheel i { position: absolute; left: 50%; top: 50% }
-#wheel span { width: 28%; height: 28%; transform: translate(-50%,-50%) rotate(var(--angle)) translateY(-111%) rotate(calc(-1 * var(--angle))) }
-#wheel img { width: 100%; height: 100%; object-fit: contain }
-#wheel .winner img { filter: drop-shadow(0 0 4px #fff656); transform: scale(1.32) }
-#wheel i { transform-origin: center bottom; width: 10%; height: 30%; background: #fff489;
-  transform: translate(-50%,-100%) rotate(var(--rotation)); clip-path: polygon(50% 0,100% 100%,0 100%) }
-#wheel::after { content: ""; position: absolute; left: 44%; top: 44%; width: 12%; height: 12%; border-radius: 50%; background: #ffde65 }
-@media(max-width:600px) { #wheel { top: calc(var(--safe-t) + 152px) } }
 @media(max-width: 600px) and (orientation:portrait) {
   .plaza { aspect-ratio: 1 / 1.12 }
   .stand img { height: 54%; width: 71% }
-  .plaza .walker { width: 15%; max-height: 15% }
-  .squad { flex-wrap: wrap }
-  .squad p { flex: none; width: 100%; margin: 5px 0 }
 }
 @media(max-height: 480px) {
   .fair .head { margin-bottom: 5px }
   .fair .tabs button { padding-block: 4px }
-  #wares { min-height: 36px; margin-top: 4px }
-  #quick { font-size: 12px; padding: 5px 12px }
+  .stand { gap: 2px }
+  .stand img { height: 55% }
+  .stand b { padding: 1px 3px; font-size: 11px }
 }

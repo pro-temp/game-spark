@@ -1,5 +1,5 @@
 import { nightbook as book, trail, page, ui, heroes, expedition as trip, trek, camp } from './copy.js'
-import { STEP, maps, modifiers, modeFor } from './data.js'
+import { STEP, maps, modifiers, modeFor, talents } from './data.js'
 import { $, heading, loadArt, loadParty, fill } from './widgets.js'
 import { freshSave, readSave, switchSlot, persist, unlocked, openMode, openMap, buy, refund, invested, settle, collect, recruit } from './progress.js'
 import { offers, canRecruit, pendingPairs } from './recruitment.js'
@@ -25,7 +25,7 @@ let save = readSave()
 const audio = new Audio(save.settings)
 const game = {
   screen: 'loading', history: [], tab: 'arms', config: null, query: '',
-  albumQuery: '', albumTop: 0, campTab: 'gear', mentor: save.hero,
+  albumQuery: '', albumTop: 0, campTab: 'gear', mentor: save.hero, talent: Object.keys(talents)[0], shopTop: 0,
   street: 0, walker: null, run: null, demo: false, pilot: null, report: null, hud: null, view: null
 }
 const input = new Input(() => ['play', 'bazaar'].includes(game.screen), takeover)
@@ -78,7 +78,10 @@ function show(screen, remember = true) {
     case 'roster': dialog(menus.roster(save, config.hero, game.query), 'roster'); break
     case 'offer': dialog(menus.purchase(save, config.hero), 'compact'); break
     case 'manual': dialog(heading(trail.guide) + `<div class="sheet">${menus.manual(save, recipient(g))}</div>`, 'book'); break
-    case 'maps': dialog(menus.mapPicker(save, config), 'map-picker'); break
+    case 'maps':
+      dialog(menus.mapPicker(save, config), 'map-picker')
+      $('overlay').querySelector('.map-card.selected').scrollIntoView({ block: 'nearest' })
+      break
     case 'camp': dialog(lodge.workshop(save, game.campTab, game.mentor), 'book workshop'); break
     case 'prepare': dialog(lodge.settings(save, config), 'book workshop'); break
     case 'ascend': dialog(menus.confirmAction(trek.confirm, 'restartRoute'), 'compact'); break
@@ -87,7 +90,10 @@ function show(screen, remember = true) {
       dialog(lodge.bazaar(save.story, game.street), 'book fair')
       break
     case 'adventure': dialog(lodge.adventure(save), 'book workshop'); break
-    case 'shop': dialog(menus.shop(save)); break
+    case 'shop':
+      dialog(menus.shop(save, game.talent), 'shop')
+      $('overlay').querySelector('.sheet').scrollTop = game.shopTop
+      break
     case 'refund': dialog(menus.confirmAction(ui.refundBody({ n: invested(save) }), 'reset'), 'compact'); break
     case 'journal':
       dialog(menus.journal(save, game.tab, game.albumQuery), 'book journal')
@@ -96,7 +102,7 @@ function show(screen, remember = true) {
     case 'goals': dialog(menus.achievements(save), 'book'); break
     case 'settings': dialog(menus.settings(save), 'compact'); break
     case 'help': dialog(menus.help(), 'book'); break
-    case 'pause': dialog(panels.pause(g, game.demo), 'book'); break
+    case 'pause': dialog(panels.pause(g, game.demo), 'pause-panel'); break
     case 'quit': dialog(menus.confirmAction(ui.leaveText, 'leave'), 'compact'); break
     case 'atlas':
       dialog(panels.atlas(g), 'atlas-panel')
@@ -108,7 +114,7 @@ function show(screen, remember = true) {
       break
     case 'result':
       game.history.length = 0
-      dialog(panels.result(g, game.report), 'book')
+      dialog(panels.result(g, game.report), 'result-panel')
       break
   }
 }
@@ -462,7 +468,22 @@ function press(act, id, i) {
     case 'kit':
       if (buyKit(save.story, id)) refresh()
       return
-    case 'shop': case 'goals': case 'settings': case 'help': case 'refund': case 'quit':
+    case 'shop':
+      game.shopTop = 0
+      game.talent = Object.keys(talents)[0]
+      return show('shop')
+    case 'talent': {
+      game.talent = id
+      for (const tile of $('overlay').querySelectorAll('.talent')) tile.setAttribute('aria-pressed', tile.dataset.id === id)
+      const detail = $('overlay').querySelector('.talent-detail')
+      detail.innerHTML = menus.talentDetail(save, id)
+      fill(detail)
+      return
+    }
+    case 'refund':
+      game.shopTop = $('overlay').querySelector('.sheet').scrollTop
+      return show('refund')
+    case 'goals': case 'settings': case 'help': case 'quit':
       return show(act)
     case 'journal':
       game.tab = 'arms'
@@ -496,11 +517,9 @@ function press(act, id, i) {
       return show('settings')
     case 'buy': {
       if (!buy(save, id)) return notice(ui.poor)
-      const scroll = $('overlay').querySelector('.sheet').scrollTop
+      game.shopTop = $('overlay').querySelector('.sheet').scrollTop
       audio.play('coin')
-      show('shop')
-      $('overlay').querySelector('.sheet').scrollTop = scroll
-      return
+      return show('shop')
     }
     case 'reset': {
       const n = invested(save)
@@ -591,6 +610,10 @@ function press(act, id, i) {
     case 'auto':
       recipient(g).autoLimit = true
       return choose(g.menu.cards.findIndex(item => item.kind === 'limit'))
+    case 'banMode': {
+      const active = $('overlay').querySelector('[data-act="banMode"]').getAttribute('aria-pressed') === 'true'
+      return dialog(panels.decision(g, !active), 'choice')
+    }
     case 'roll': case 'skip': case 'ban': return choose(i, act)
     case 'choose': return choose(i)
     case 'decline': return choose(0, 'decline')
@@ -665,10 +688,12 @@ window.addEventListener('keydown', e => {
   }
   if (screen === 'reward') {
     const i = Number(e.key) - 1
-    if (i >= 0 && i < g.menu.cards.length && rewardTypes.includes(g.menu.type)) return choose(i)
+    if (i >= 0 && i < g.menu.cards.length && rewardTypes.includes(g.menu.type)) {
+      return $('overlay').querySelector(`.cards button[data-index="${i}"]`).click()
+    }
   }
   if (code.startsWith('Arrow') && (screen === 'roster' || screen === 'maps')) {
-    const cols = screen === 'roster' ? 3 : 2
+    const cols = screen === 'roster' ? Number(getComputedStyle($('cat-selection')).getPropertyValue('--cat-columns')) : 1
     const change = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[code]
     if (change) {
       e.preventDefault()

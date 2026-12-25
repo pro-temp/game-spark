@@ -1,101 +1,39 @@
-.slot-switch {
-  display: flex; align-items: center; gap: 7px; height: 41px; padding: 0 15px 0 5px;
-  background: #1e284ceb; border: 2px solid #afbbe4; border-radius: 22px;
-  box-shadow: 0 3px 0 #101939a8; color: #fff6db; font-size: 15px; white-space: nowrap;
-}
-.slot-switch img { width: 34px; height: 34px }
-.slot-panel { width: min(100%, 515px) }
-.save-slots { display: grid; gap: 12px }
+.save-slots { display: grid; gap: 8px }
 .save-slot {
-  display: flex; align-items: center; text-align: left; gap: 14px; width: 100%; padding: 14px;
-  border: 2px solid #60709b; border-radius: 19px; color: var(--cream);
-  background: linear-gradient(125deg,#334172,#1e2950);
+  align-items: center; justify-content: flex-start; text-align: left; gap: 12px; width: 100%; padding: 10px
 }
 .save-slot.selected { border-color: #ebc16e; box-shadow: inset 0 0 16px #ffc34723; opacity: 1 }
-.save-slot > img { width: 72px; height: 72px }
+.save-slot>img { width: 57px; height: 57px }
 .save-slot > .icon { width: 22px; flex: none }
 .slot-label { flex: 1; min-width: 0; font-size: 16px }
 .slot-label b { display: inline-block; font-size: 1.07em; margin-block: 3px }
 .slot-label small { display: block; color: #ccddf9; font-size: .82em; line-height: 1.5 }
-.slot-label .money { margin-left: .8em; vertical-align: middle; font-size: .94em }
+.slot-label .money { display: inline-flex; margin-left: .8em; vertical-align: middle; font-size: .94em }
 .slot-label .tag { margin: 3px 3px 0 0 }
-.ledger-intro,.hunt-mark,.medals summary {
+.ledger-intro,.medals summary,.medal-count {
   display: flex; align-items: center; gap: 8px; font-size: .9em; line-height: 1.44
 }
-.ledger-intro { margin-bottom: 14px; padding: 8px 11px; background: #1c2650; border-radius: 14px }
+.ledger-intro { margin-bottom: 8px; padding: 5px 9px }
 .ledger-intro p { margin: 0; flex: 1 }
 .night-pages .lit { border-color: #92dec6; background-color: #1d414f }
 .night-pages .award:not(.lit) > img { filter: saturate(.64) }
 .medals { font-size: .9em; color: #d3dffc }
-.medals summary,.sign-list summary { cursor: pointer; color: #ffdc8c; padding: 6px 1px; min-height: 30px }
-.medals summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid; border-bottom: 2px solid;
-  transform: rotate(45deg); margin: -4px 0 0 5px }
-.medals[open] summary::after { transform: rotate(225deg); margin-top: 4px }
-.medals summary img { width: 21px; height: 21px }
+.medals summary,.sign-list summary,.squad-report summary,.medal-count { color: #ffdc8c; padding: 4px 1px }
+summary { cursor: pointer }
+.medal-count { cursor: default }
+.medals summary::after,.leader::after { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid; border-bottom: 2px solid;
+  transform: rotate(45deg); margin: -4px 3px 0 5px }
+.medals[open] summary::after,.leader-info[open] .leader::after { transform: rotate(225deg); margin-top: 4px }
+.medals summary img,.medal-count img { width: 21px; height: 21px }
 .medals > div { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 4px }
 .sign-list p { margin: .4em 0; font-size: .86em }
 .sign-list p b { color: #ffdc8c }
 .gate-tip { display: block; font-size: .8em; color: #f4be8b }
-.option + .gate-tip { margin: -3px 0 11px; text-align: right }
-.hunt-mark { grid-column: 1 / -1; color: #ffc990; margin-bottom: 5px }
-.hunt-mark.done { color: #8aebca }
-.hunt-mark img { width: 28px; height: 28px }
-.hunt-mark svg { width: 18px; height: 18px }
-.map-card:not(.locked) .icon { color: #82ffd6; background: #103747ee }
-.map-card .other-clear { display: contents }
-.map-card:not(.locked) .other-clear .icon { color: #bac2d3; background: #222941dc }
-.order-button { flex-shrink: 0 }
-#wheel span { width: 19%; height: 19%; transform: translate(-50%,-50%) rotate(var(--angle)) translateY(-194%) rotate(calc(-1 * var(--angle))) }
-@media (max-width: 620px) {
-  #tools { gap: 6px }
-  #tools .wallet { min-width: 78px; padding-right: 9px }
-  #tools .wallet .money { gap: 3px }
-  .slot-switch { height: 34px; font-size: 13px; padding-right: 10px; gap: 4px }
-  .slot-switch img { width: 25px; height: 25px }
+.option + .gate-tip { margin: 2px 0 6px; text-align: right }
+@media(max-width:620px), (max-height:480px) {
   .save-slot { padding: 10px; gap: 8px }
   .save-slot > img { width: 47px; height: 47px }
-  .journal .tabs { overflow-x: auto; scrollbar-width: thin }
-  .journal .tabs button { padding-inline: 5px; flex: 1 0 auto; font-size: 12px }
-  .map-main > .row:first-child { flex-wrap: wrap; gap: 4px }
-  .hunt-mark { font-size: 12px; gap: 5px; margin: 0 }
-  .hunt-mark img { width: 22px; height: 22px }
   .slot-label { font-size: 14px }
   .save-slot .money { font-size: 13px }
   .save-slot .tag { font-size: 10px }
-  .talent .gate-tip { font-size: 10px }
-}
-@media (max-width: 375px) {
-  #tools { gap: 4px }
-  #tools .round { width: 34px }
-  .slot-switch { padding-inline: 7px }
-  .slot-switch img { display: none }
-}
-@media (max-height: 620px) and (orientation: landscape) {
-  .map-picker .map-main {
-    display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto;
-    grid-template-areas: "heading relics" "ratings hunt" "summary summary" "guard guard";
-    gap: 4px;
-  }
-  .map-picker .map-main h3 { grid-area: heading; margin: 0 }
-  .map-picker .map-main > .row:first-child { grid-area: ratings; flex-wrap: wrap; gap: 4px }
-  .map-picker .map-main .relic-line { position: static; grid-area: relics; margin: 0; justify-self: end }
-  .map-picker .map-main .hunt-mark { grid-area: hunt; margin: 0; justify-self: end; gap: 3px; font-size: 11px }
-  .map-picker .hunt-mark img { width: 19px; height: 19px }
-  .map-picker .map-main p { grid-area: summary; margin: 0 }
-  .map-picker .map-main .guardian { grid-area: guard }
-}
-@media (max-width: 730px) and (orientation: landscape) {
-  .map-picker .map-main > .row:first-child .tag:first-child { display: none }
-  .map-picker .map-main .tag { font-size: 10px; padding: 2px 4px }
-  .map-picker .map-main .relic-line .stamp { --size: 20px }
-}
-@media (max-width: 380px) and (orientation: portrait) {
-  .map-picker .map-main > .row:first-child { width: 56% }
-  .map-picker .map-main > .row:first-child .tag { font-size: 10px; padding: 3px 4px }
-}
-@media (max-height: 360px) and (orientation: landscape) {
-  .map-picker .route-book .map-list { grid-template-rows: repeat(var(--rows),minmax(32px,1fr)); gap: 4px }
-  .map-picker .map-card .icon { width: 18px; height: 18px; padding: 2px; right: 3%; top: 5% }
-  .map-picker .map-card b { font-size: 12px }
-  .map-picker .map-info > .gold { margin-top: 5px }
 }

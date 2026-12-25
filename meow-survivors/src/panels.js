@@ -1,23 +1,20 @@
-import { trail, page, ui, heroes, lands, arms, charms, pacts, badges, expedition as trip, relics, signs, mastery, wares,
+import { trail, page, ui, heroes, lands, arms, charms, pacts, badges, expedition as trip, relics, mastery, wares,
   upgrades, gearText, nightbook as book, stampNotes, camp, trek, vows, forge, patrol, rules, escapeHTML as esc } from './copy.js'
-import { weapons, weaponFor, blessings, blessingIcons, evolvedIcon } from './data.js'
+import { weapons, weaponFor, blessings, blessingIcons, evolvedIcon, MAX_WEAPONS, MAX_CHARMS } from './data.js'
 import { stockFor, tradePrice, canTrade, visibleSite } from './exploration.js'
 import { armor, cooldown, moveSpeed } from './traits.js'
 import { canEvolve, omenIcons } from './rewards.js'
 import { weaponIcon, placeName, placeIcon, stepsAway } from './hud.js'
-import { rewardTypes, recipes } from './forge.js'
+import { rewardTypes, recipes, requirements } from './forge.js'
 import { objective, progressOf } from './voyage.js'
 import { oathIcons, armSlots, shadowOaths } from './collection.js'
 import { recipient } from './party.js'
 import { matchText, itemName, storyProgress, tacticButton, storyNews } from './camp.js'
-import { pic, money, stamp, tag, key, action, icon, primary, heading, round, clock, quantity } from './widgets.js'
+import { pic, money, stamp, tag, key, action, icon, primary, heading, round, clock, quantity, note } from './widgets.js'
 
 const perkIcon = id => blessingIcons[blessings.indexOf(id)]
 const signIcon = id => oathIcons[id]
 const weaponName = w => w.crowned ? gearText.crown[0] : w.shadow ? trail.duo({ name: arms[w.id][0] }) : w.scroll ? arms.scroll[2] : w.union ? forge.pairs[w.union][0] : arms[w.id][w.evolved ? 2 : 0]
-const marks = [
-  ['rescue', ui.rescueHint], ['sign', trip.chooseSign], ['relic', trip.relicHelp], ['mastery', trip.chooseMastery]
-]
 
 function reward(g, card) {
   g = recipient(g)
@@ -64,74 +61,65 @@ function reward(g, card) {
   }
 }
 
-function cardMarkup(g, item, i, choose) {
+const sealable = item => item.kind === 'arm' || item.kind === 'charm'
+
+function cardMarkup(g, item, i, choose, sealing) {
   const [image, title, text, badge, pair, name, have] = reward(g, item)
   const { id, kind, rank } = item
-  const ban = g.menu.type === 'level' && g.banish && (kind === 'arm' || kind === 'charm')
-  const kindName = kind === 'arm' ? ui.weapon : kind === 'charm' ? ui.charm : ''
-  const attrs = `data-index="${i}"`
-  const recipe = pair ? `<span class="pair ${have ? 'has' : ''}">${icon('next')}${pic(pair)}${esc(name)}${have ? icon('check') : ''}</span>` : ''
-  const content = `<span class="card-art">${pic(image)}</span>
-    <span class="card-copy"><span class="card-name">${esc(title)} ${tag(badge, rank === 1 ? 'mint' : 'tint')}</span>
-    <span class="desc">${esc(text)}</span>${recipe}</span>
-    ${choose ? `<span class="slot-index">${i + 1}</span>` : ''}
-    ${kindName ? `<span class="kind">${esc(kindName)}</span>` : ''}`
-  const button = choose ? action('choose', content, 'card ' + kind, attrs) : `<div class="card ${kind}">${content}</div>`
-  const seal = ban ? action('ban', icon('ban'), 'ban',
-    `${attrs} title="${esc(ui.banName({ name: title }))}" aria-label="${esc(ui.banName({ name: title }))}"`) : ''
-  return `<div class="card-wrap" data-item="${id}">${button}${seal}</div>`
+  const ban = sealing && sealable(item)
+  const attrs = `data-index="${i}"` + (ban ? ` aria-label="${esc(ui.banName({ name: title }))}"` : '')
+  const recipe = choose && pair ? `<span class="pair ${have ? 'has' : ''}" title="${esc(name)}">
+    ${icon('plus')}${(kind === 'arm' ? requirements(id) : [pair]).map(key => pic(key)).join('')}${have ? icon('check') : ''}</span>` : ''
+  const content = `${choose && i < 9 ? `<span class="slot-index">${i + 1}</span>` : ''}
+    <span class="card-art">${pic(image)}${ban ? icon('ban') : ''}</span>
+    <span class="card-copy">
+      <span class="card-name"><b>${esc(title)}</b>${kind === 'evolve' ? '' : tag(badge, rank === 1 ? 'mint' : 'tint')}</span>
+      <span class="card-effect"><span class="desc">${esc(text)}</span>${recipe}</span>
+    </span>`
+  const row = choose ? action(ban ? 'ban' : 'choose', content, 'card ' + kind, attrs) : `<div class="card ${kind}">${content}</div>`
+  return `<div class="card-wrap" data-item="${id}">${row}</div>`
 }
 
-export function decision(g) {
+export function decision(g, sealing = false) {
   const { type, cards, cat, limit } = g.menu
-  const evolves = cards.some(i => i.kind === 'evolve')
   const choose = rewardTypes.includes(type)
-  let title, subtitle = '', art = ''
+  const owner = recipient(g)
+  let title, art = '', badge = '', manual = ''
   if (type === 'level') {
     title = ui.upgraded
-    subtitle = ui.levelInfo({ n: recipient(g).level })
+    badge = tag(ui.levelInfo({ n: owner.level }), 'tint')
+    if (g.relics.includes('guide')) manual = action('manual', pic('guide') + esc(trail.guide), 'tiny')
   } else if (type === 'ward') {
     title = gearText.wardTitle
-    subtitle = gearText.wardHint
     art = 'tideMask'
   } else if (type === 'omen') {
     title = gearText.omenTitle
-    subtitle = gearText.omenHint
     art = 'album'
   } else if (type === 'mask') {
     title = trail.masks
-    subtitle = trail.pickMask
     art = 'mimic'
   } else if (type === 'curtain') {
     title = lands[22][0]
-    subtitle = trail.startFinale
   } else if (type === 'chest') {
     const special = cards.find(i => i.kind === 'union' || i.kind === 'gift')
-    title = special ? forge[special.kind] : evolves ? ui.evolve : ui.loot
-    subtitle = forge.extra({ source: forge.source[g.menu.source], n: cards.length * 15 })
+    title = special ? forge[special.kind] : cards.some(i => i.kind === 'evolve') ? ui.evolve : ui.loot
+    badge = money(ui.plus({ n: cards.length * 15 }))
     art = g.menu.source === 'elite' ? 'bronze' : g.relics.includes('visor') ? 'silver' : 'gold'
   } else if (type === 'choice' || type === 'forge') {
     title = type === 'choice' ? forge.choose : forge.title
-    subtitle = type === 'choice' ? forge.chooseHint : forge.hint
     art = type === 'choice' ? g.menu.box || 'choice' : 'gold'
-    if (type === 'choice' && art !== 'choice') [title, subtitle] = camp.suppliesList[art]
+    if (type === 'choice' && art !== 'choice') title = camp.suppliesList[art][0]
   } else if (type === 'tower') {
     title = g.challenge === 'watch' ? patrol.ended : g.seals === 3 ? trip.seal : trip.towerLit
-  } else {
-    subtitle = marks.find(([id]) => id === type)[1]
-    if (type === 'rescue') {
-      title = ui.rescued({ name: heroes[cat][0] })
-      art = cat
-    } else if (type === 'sign') {
-      title = g.menu.opening ? camp.pickOath : trip.sign
-      art = 'cards'
-    } else if (type === 'mastery') title = trip.mastery
-    else title = trip.relicTitle
-  }
-  if (cards.some(card => card.kind === 'shoal')) {
-    title = gearText.tide
-    subtitle = gearText.evolution
-  }
+  } else if (type === 'rescue') {
+    title = ui.rescued({ name: heroes[cat][0] })
+    art = cat
+  } else if (type === 'sign') {
+    title = g.menu.opening ? camp.pickOath : trip.sign
+    art = 'cards'
+  } else if (type === 'mastery') title = trip.mastery
+  else title = trip.relicTitle
+  if (cards.some(card => card.kind === 'shoal')) title = gearText.tide
   const buttons = []
   if (type === 'sign' && g.menu.freeRoll > 0) {
     buttons.push(action('roll', icon('roll') + esc(gearText.free({ n: g.menu.freeRoll })), 'ghost'))
@@ -140,25 +128,24 @@ export function decision(g) {
     buttons.push(action('decline', camp.empty, 'ghost'), action('randomSign', trail.option.randomCard, 'gold'))
   }
   if (type === 'level') {
-    if (g.relics.includes('guide')) buttons.push(action('manual', trail.guide, 'ghost'))
-    if (g.rolls) buttons.push(action('roll', icon('roll') + ui.countAction({ label: ui.roll, n: g.rolls }), 'ghost'))
-    if (g.skips) buttons.push(action('skip', ui.countAction({ label: ui.skip, n: g.skips }), 'ghost', `title="${esc(ui.skipHint)}"`))
-    if (cards.every(item => ['heal', 'fish'].includes(item.kind))) {
-      subtitle = trail.full
-      buttons.push(action('cash', trail.autoFish, 'ghost'))
+    if (g.rolls) buttons.push(action('roll', icon('roll') + esc(ui.countAction({ label: ui.roll, n: g.rolls })), 'ghost'))
+    if (g.skips) buttons.push(action('skip', icon('next') + esc(ui.countAction({ label: ui.skip, n: g.skips })), 'ghost', `title="${esc(ui.skipHint)}"`))
+    if (g.banish && cards.some(sealable)) {
+      buttons.push(action('banMode', icon('ban') + esc(ui.countAction({ label: ui.ban, n: g.banish })), 'ghost', `aria-pressed="${sealing}"`))
     }
+    if (cards.every(item => ['heal', 'fish'].includes(item.kind))) buttons.push(action('cash', trail.autoFish, 'ghost'))
     if (limit) buttons.push(action('auto', trip.auto, 'gold'))
   }
   if (!choose) buttons.push(primary('accept', type === 'tower' ? trip.close : ui.take))
-  return `<div class="sheet choice-sheet">
-    ${g.members.length ? `<div class="row choosing">${pic(recipient(g).hero)}${esc(heroes[recipient(g).hero][0])}</div>` : ''}
-    <h2>${art ? pic(art) : ''}${esc(title)}</h2><p class="explain">${esc(subtitle)}</p>
-    ${g.menu.opening ? `<div class="foot open-sign">${buttons.join('')}</div>` : ''}
-    <div class="cards ${cards.length > 4 ? 'many' : ''}" data-size="${cards.length}">${cards.map((item, i) => cardMarkup(g, item, i, choose)).join('')}</div>
-    ${type === 'level' && !limit && g.banish && cards.some(i => i.kind === 'arm' || i.kind === 'charm') ?
-      `<p class="ban-hint">${icon('ban')}${ui.countAction({ label: ui.banHint, n: g.banish })}</p>` : ''}
-    ${buttons.length && !g.menu.opening ? `<div class="foot">${buttons.join('')}</div>` : ''}
-  </div>`
+  return `<header class="choice-head">
+      <h2>${art ? pic(art) : ''}${esc(title)}</h2>${badge}
+      ${g.members.length ? `<span class="row choosing">${pic(owner.hero)}${esc(heroes[owner.hero][0])}</span>` : ''}
+      ${manual}
+    </header>
+    <div class="sheet choice-sheet ${type}">
+      <div class="cards ${cards.length >= 6 ? 'many' : ''}" data-size="${cards.length}">${cards.map((item, i) => cardMarkup(g, item, i, choose, sealing)).join('')}</div>
+    </div>
+    ${buttons.length ? `<div class="foot">${buttons.join('')}</div>` : ''}`
 }
 
 const shopArt = {
@@ -167,9 +154,9 @@ const shopArt = {
 }
 
 export function market(g) {
-  return `${heading(trip.shop, 'accept', money(g.fish))}
-    <div class="sheet">
-      <div class="row merchant">${pic('merchant')}<p>${trip.shopInfo}</p></div>
+  return `${heading(trip.shop, 'accept', pic('merchant', 'merchant') + money(g.fish))}
+    <div class="sheet market">
+      ${note(trip.shopInfo)}
       ${stockFor(g).map(id => {
         const cost = tradePrice(g, id)
         const offer = wares[id] || arms[id] || relics[id]
@@ -181,8 +168,8 @@ export function market(g) {
             `data-id="${id}" ${canBuy ? '' : 'disabled'}`)}
         </div>`
       }).join('')}
-      <div class="foot">${primary('accept', trip.leave)}</div>
-    </div>`
+    </div>
+    <div class="foot">${primary('accept', trip.leave)}</div>`
 }
 
 export function locations(g) {
@@ -217,7 +204,7 @@ export function atlas(g) {
         <div class="chart">${buttons.join('')}<span class="point me" style="${at(g.p)}" title="${esc(trip.me)}">${pic(g.hero)}</span></div>
         <div class="sites">${list.join('')}</div>
       </div>
-      <div class="row map-tips">${pic(g.bonus ? 'atlas' : 'lit')}<p>${trip.pin}${esc(help)}</p></div>
+      <div class="row map-tips">${pic(g.bonus ? 'atlas' : 'lit')}${note(help)}</div>
     </div>
     <div class="foot">${primary('resume', ui.resume)}</div>`
 }
@@ -264,6 +251,7 @@ function details(g) {
     [ui.luck, percentage(s.luck)], [trail.shotSpeed, percentage(s.velocity)], [ui.regen, Number(s.regen.toFixed(2))]
   ]
   const talents = [tag(patrol.limit({ n: armSlots(g) })), ...g.flags.map(id => tag(rules[id][0])),
+    g.trait.feast ? tag(ui.canCount({ n: g.meals }), 'mint') : '',
     g.form ? tag(camp.forms[g.form][0], 'tint') : '',
     g.ward ? tag(gearText.ward[g.ward][0], 'mint') : '',
     g.pacifist ? tag(book.emptyPaws, 'tint') : '',
@@ -271,32 +259,46 @@ function details(g) {
     ...g.perks.map(id => tag(pacts[id][0], 'mint')), ...g.signs.map(id => tag(vows[id][0], 'tint')),
     ...g.augments.map(a => tag(trail.boon({ name: gearText.omen[a.card][0], n: Math.ceil((a.end - g.tick) / 60) }), 'mint')),
     ...g.arms.filter(w => w.mastery).map(w => tag((mastery[w.id] || trail.lesson)[0], 'tint'))]
+  const badges = g.relics.map(id => `<span class="stamp evo" title="${esc(relics[id][0])}">${pic(id)}</span>`)
   return `<div class="stats">${stats.map(row => key(...row)).join('')}</div>
     <div class="abilities">${talents.join('')}</div>
-    <div class="abilities">${g.relics.map(id => stamp(id, '', 'evo')).join('')}</div>`
+    ${badges.length ? `<div class="abilities relics">${badges.join('')}</div>` : ''}`
 }
 
-function gearDetails(g, result) {
-  const list = [...g.arms, ...g.shades]
-  const total = list.reduce((sum, w) => sum + w.damage, 0)
-  if (g.pacifist) return `<p class="explain">${esc(relics.mutePaw[1])}</p>`
-  return list.map(w => {
-    const id = w.id, arm = arms[id]
-    const next = weapons[id].charm
-    const title = weaponName(w)
-    const value = w.evolved || w.crowned ? ui.evolved : ui.lv({ n: w.rank })
+function gearSlot(id, name, rank, style, status) {
+  return `<div class="gear-slot ${style}">${stamp(id, rank, style)}<span>${esc(name)}${status}</span></div>`
+}
+
+function equipment(g) {
+  const weapons = [...g.arms, ...g.shades].map(w => {
     const ready = canEvolve(g, w)
-    const pct = total ? Math.round(100 * w.damage / total) : 0
-    const status = w.crowned ? gearText.crown[1] : w.school ? gearText.form({ n: w.school.length }) : w.shadow ? arm[1] : w.union ? forge.pairs[w.union][1] : ready ? ui.ready :
-      w.scroll ? arms.scroll[3] : w.evolved ? arm[3] : matchText(id)
-    const boosts = Object.entries(w.boost).filter(([, n]) => n).map(([stat, n]) => tag(forge.statRank({ name: forge.stat[stat], n }))).join('')
-    return `<div class="gear-line">${stamp(weaponIcon(w), '', w.evolved ? 'evo' : '')}
-      <div><b>${title}</b> <small>${value} ${w.limit ? ui.plus({ n: w.limit }) : ''}</small>
-        ${result ? `<div class="damage"><i style="width:${pct}%;background:${weapons[id].color}"></i></div>` :
-          `<p class="${ready ? 'lit' : ''}">${status}</p>${boosts ? `<div class="abilities">${boosts}</div>` : ''}`}</div>
-        ${result ? `<strong>${Math.round(w.damage)}</strong>` : w.evolved ? icon('check') : next ? pic(next) : ''}
+    const style = ready ? 'ready' : w.evolved || w.union || w.crowned ? 'evo' : ''
+    const status = ready ? `<small>${esc(ui.ready)}</small>` : w.limit ? `<small>${esc(ui.plus({ n: w.limit }))}</small>` : ''
+    return gearSlot(weaponIcon(w), weaponName(w), w.rank, style, status)
+  })
+  if (g.pacifist) weapons.push(gearSlot('mutePaw', book.emptyPaws, '', '', ''))
+  const trinkets = Object.entries(g.charms).map(([id, n]) => gearSlot(id, charms[id][0], n, '', ''))
+  const column = (title, slots, count) => `<div class="gear-column"><b>${esc(title)}</b>
+    ${slots.join('')}${'<div class="gear-slot empty-slot"></div>'.repeat(Math.max(0, count - slots.length))}</div>`
+  return `<div class="equipment">${column(ui.weapon, weapons, MAX_WEAPONS)}${column(ui.charm, trinkets, MAX_CHARMS)}</div>`
+}
+
+function damageBoard(g) {
+  const list = [g, ...g.members].flatMap(cat =>
+    [...cat.arms, ...cat.shades].map(w => ({ hero: cat.hero, w })))
+  list.sort((a, b) => b.w.damage - a.w.damage)
+  const total = list.reduce((sum, item) => sum + item.w.damage, 0)
+  return `<b>${esc(ui.damage)}</b>${g.pacifist ? tag(trail.option.pacifist, 'tint') : ''}${list.map(({ hero, w }) => {
+    const pct = total ? 100 * w.damage / total : 0
+    const value = w.limit ? ui.plus({ n: w.limit }) : w.evolved || w.crowned ? ui.evolved : ui.lv({ n: w.rank })
+    return `<div class="gear-line">
+        ${g.members.length ? `<span title="${esc(heroes[hero][0])}">${pic(hero)}</span>` : ''}
+        ${stamp(weaponIcon(w), '', w.evolved || w.union || w.crowned ? 'evo' : '')}
+        <div><b>${esc(weaponName(w))}</b> <small>${esc(value)}</small>
+          <div class="damage"><i style="width:${pct}%;background:${weapons[w.id].color}"></i></div></div>
+        <strong>${Math.round(w.damage)}</strong>
       </div>`
-  }).join('')
+  }).join('')}`
 }
 
 function task(g) {
@@ -306,51 +308,50 @@ function task(g) {
     tag(trip.goal({ time: clock(g.duration) }))
 }
 
-function squadDetails(g, result) {
+function squadDetails(g) {
   return g.members.map(m => `<section class="squad-report">
-    <div class="row">${pic(m.hero)}<h3>${heroes[m.hero][0]}</h3>${tag(ui.lv({ n: m.level }))}
-    ${tag(m.outcome ? trail.rest : ui.count({ n: Math.ceil(m.p.hp), max: m.s.hp }), 'mint')}</div>
-    ${result ? '' : tacticButton(m)}
-    ${gearDetails(m, result)}
-    <div class="abilities">${Object.entries(m.charms).map(([id, n]) => stamp(id, n)).join('')}</div>
+    <div class="row">${pic(m.hero)}<b>${esc(heroes[m.hero][0])}</b>${tag(ui.lv({ n: m.level }))}
+      ${tag(m.outcome ? trail.rest : quantity(Math.ceil(m.p.hp), m.s.hp), 'mint')}${tacticButton(m)}</div>
+    <details><summary>${esc(ui.pack)}</summary>${equipment(m)}</details>
   </section>`).join('')
 }
 
 export function pause(g, demo) {
+  const [name, , talent, effect] = heroes[g.hero]
   return `${heading(ui.paused, 'resume', round('settings', page.settings, 'gear'))}
     <div class="sheet">
       <div class="split">
         <section>
-          <div class="row">
-            ${pic(g.hero)}<div><h3>${heroes[g.hero][0]} <small>${ui.lv({ n: g.level })}</small></h3>
-            <p>${g.story ? trek.pages[g.story][0] : lands[g.stage][0]} · ${clock(g.time)}</p></div>
-            <span class="spacer"></span>${money(g.fish)}
-          </div>
-          <p class="trait"><strong>${esc(heroes[g.hero][2])}</strong>${esc(heroes[g.hero][3])}
-            ${g.trait.feast ? tag(ui.canCount({ n: g.meals }), 'mint') : ''}</p>
-          <div class="abilities">${task(g)}</div>
-          <div class="abilities">${action('pace', ui.paceLabel({ n: g.pace }), 'ghost')}
-            ${g.relics.includes('shuffle') ? action('shuffle', trail.switch({ label: trail.random, state: g.shuffle ? ui.on : ui.off }), 'ghost') : ''}
-            ${g.relics.includes('guide') ? action('manual', trail.guide, 'ghost') : ''}</div>
-          ${g.signs.length ? `<details class="sign-list"><summary>${book.effects}</summary>
-            ${g.signs.map(id => `<p><b>${esc(vows[id][0])}</b> ${esc(vows[id][1])}</p>`).join('')}</details>` : ''}
-          ${storyProgress(g)}
-          ${g.form ? `<p>${esc(camp.forms[g.form][1])}</p>` : ''}
+          <details class="leader-info">
+            <summary class="row leader" title="${esc(ui.talent)}">
+              ${pic(g.hero)}<div><h3>${esc(name)} <small>${esc(ui.lv({ n: g.level }))}</small></h3>
+              <p>${esc(g.story ? trek.pages[g.story][0] : lands[g.stage][0])} · ${clock(g.time)}</p></div>
+              <span class="spacer"></span>${money(g.fish)}
+            </summary>
+            <p class="trait"><strong>${esc(talent)}</strong>${esc(effect)}</p>
+          </details>
+          ${task(g)}${storyProgress(g)}
           ${details(g)}
+          ${g.signs.length ? `<details class="sign-list"><summary>${esc(book.effects)}</summary>
+            ${g.signs.map(id => `<p><b>${esc(vows[id][0])}</b> ${esc(vows[id][1])}</p>`).join('')}</details>` : ''}
         </section>
         <section>
-          ${gearDetails(g, false)}
-          <div class="abilities">${Object.entries(g.charms).map(([id, n]) => stamp(id, n)).join('')}</div>
-          ${squadDetails(g, false)}
-          ${g.autoCash || g.members.some(m => m.autoCash) ? action('stopCash', trail.stopCash, 'ghost') : ''}
-          ${g.autoLimit || g.members.some(m => m.autoLimit) ? action('stopAuto', trip.stopAuto, 'ghost') : ''}
+          ${equipment(g)}
+          <div class="battle-actions">
+            ${action('pace', esc(ui.paceLabel({ n: g.pace })), 'ghost')}
+            ${g.relics.includes('shuffle') ? action('shuffle', esc(trail.switch({ label: trail.random, state: g.shuffle ? ui.on : ui.off })), 'ghost') : ''}
+            ${g.relics.includes('guide') ? action('manual', pic('guide') + esc(trail.guide), 'ghost') : ''}
+            ${!g.dawn ? action('atlas', pic('atlas') + esc(page.map), 'ghost') : ''}
+            ${g.autoCash || g.members.some(m => m.autoCash) ? action('stopCash', trail.stopCash, 'ghost') : ''}
+            ${g.autoLimit || g.members.some(m => m.autoLimit) ? action('stopAuto', trip.stopAuto, 'ghost') : ''}
+          </div>
+          ${squadDetails(g)}
         </section>
       </div>
-      ${demo ? `<p class="explain">${ui.demoHint}</p>` : ''}
+      ${demo ? note(ui.demoHint) : ''}
     </div>
     <div class="foot">
       ${action('quit', ui.quit, 'ghost')}${!demo ? action('suspend', trip.save, 'ghost') : ''}
-      ${!g.dawn ? action('atlas', pic('atlas') + ui.map, 'ghost') : ''}
       ${primary('resume', ui.resume)}
     </div>`
 }
@@ -387,30 +388,30 @@ export function result(g, report) {
       recruits = action('recruits', `<span>${faces}</span>${esc(ui.newRecruits({ n: report.recruits.length }))}${icon('next')}`, 'recruits')
     }
   }
-  const earned = !report ? tag(ui.demoHint) : g.story ? tag(trek.gained({ n: report.reward }), 'mint') :
-    money(report.reward) + (report.pearls ? tag(camp.gained({ n: report.pearls }), 'mint') : '')
-  return `<div class="sheet">
-    ${g.reapers && g.outcome === 'won' ? `<div class="sunrise">${pic('crown')}<div><b>${patrol.sunrise}</b><small>${patrol.dawn}</small></div>${pic(g.hero)}</div>` : ''}
-    <h2 class="ending">${title}</h2>
-    ${recruits}
+  const earned = !report ? tag(ui.demoHint) : g.story ?
+    tag(trek.gained({ n: report.reward }), 'mint') + (report.fish ? money(report.fish) : '') : money(report.reward)
+  const sunrise = g.reapers > 0 && g.outcome === 'won'
+  return `<header class="settlement">
+    ${pic(sunrise ? 'crown' : g.hero)}
+    <div><h2 class="ending">${esc(title)}</h2><b>${esc(g.story ? trek.pages[g.story][0] : lands[g.stage][0])}</b></div>
+    <div class="earnings">${earned}${report && report.pearls ? tag(camp.gained({ n: report.pearls }), 'mint') : ''}</div>
+  </header>
+  <div class="sheet">
     <div class="split result">
       <section>
-        <div class="row settlement">${pic(g.hero)}
-          <div><h3>${g.story ? trek.pages[g.story][0] : lands[g.stage][0]}</h3>
-          <p>${ui.elapsed({ time: clock(g.time) })}</p>
-          ${earned}</div>
-        </div>
-        <div class="abilities">${task(g)}</div>
+        <b>${esc(ui.results)}</b>
         <div class="stats">
-          ${key(page.kills, g.kills)}${key(page.level, g.level)}${key(ui.rescue, g.allies.length)}
-          ${key(ui.boss, g.bossKills)}${key(ui.best, g.bestStreak)}${key(patrol.gained, g.goldBonus)}
+          ${key(ui.time, clock(g.time))}${key(page.level, g.level)}${key(page.kills, g.kills)}
+          ${key(ui.boss, g.bossKills)}${key(ui.rescue, g.allies.length)}
+          ${key(ui.best, g.bestStreak)}${key(patrol.gained, g.goldBonus)}
         </div>
+        ${task(g)}
       </section>
-      <section>
-        <b>${ui.damage}</b>${gearDetails(g, true)}${squadDetails(g, true)}
-      </section>
+      <section>${damageBoard(g)}</section>
     </div>
-    <div class="abilities">${news.map(text => tag(text, 'tint')).join('')}</div>
+    ${recruits}
+    ${sunrise ? tag(patrol.dawn, 'tint') : ''}
+    ${news.length ? `<div class="abilities">${news.map(text => tag(text, 'tint')).join('')}</div>` : ''}
   </div>
   <div class="foot">
     ${action('home', ui.return, 'ghost')}

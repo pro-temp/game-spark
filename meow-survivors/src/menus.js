@@ -1,10 +1,10 @@
 import { nightbook as notes, gearText, trail, page, ui, heroes, lands, rules, arms, charms, upgrades, foes, badges, relics, expedition as trip, camp, trek, forge, escapeHTML as esc } from './copy.js'
-import { cats, catIds, maps, modifiers, weapons, weaponIds, evolvedIcon, talents, price, duration } from './data.js'
-import { maxSlots, gear, knows } from './collection.js'
+import { cats, catIds, maps, modifiers, weapons, weaponIds, evolvedIcon, talents, price, stats } from './data.js'
+import { maxSlots, gear, knows, untrained } from './collection.js'
 import { clearedBy } from './nightbook.js'
 import { shelf, medals, hunt } from './ledger.js'
 export { saveSlots } from './ledger.js'
-import { category, categories, routesFor, stageGate } from './routes.js'
+import { category, categories, routesFor, stageGate, choices } from './routes.js'
 export const modeUnlock = id => trail.blocked({ name: relics[id][0] })
 export { modeHint } from './camp.js'
 import { squadFor } from './party.js'
@@ -12,12 +12,13 @@ import { branchIds, giftIds, specialCharms, masks } from './arsenal.js'
 import { requirements } from './forge.js'
 import { matchText, recipeBook, requirement, catCondition, mapCats, openingCard } from './camp.js'
 import { goals, goalIds, complete, unclaimed, unlocked, openMap, openMode, invested, canBuyTalent } from './progress.js'
-import { offers, invitations, partners, canRecruit, listedCats, recruitMissions } from './recruitment.js'
-import { $, fill, pic, money, stamp, tag, key, action, icon, round, primary, heading, bookTabs, quantity, clock, titleMark } from './widgets.js'
+import { offers, canRecruit, listedCats } from './recruitment.js'
+import { $, fill, pic, money, stamp, tag, key, action, icon, round, primary, heading, bookTabs, quantity, note, clock, titleMark } from './widgets.js'
 
 export function initHome() {
   $('mark').innerHTML = titleMark()
-  const start = $('launch').querySelector('button')
+  $('quick').innerHTML = icon('roll') + esc(trail.quick)
+  const start = $('launch').querySelector('.main-cta')
   start.insertAdjacentHTML('afterbegin', icon('paw'))
   start.insertAdjacentHTML('beforeend', icon('next'))
   $('sparks').innerHTML = Array.from({ length: 34 }, (_, i) =>
@@ -29,23 +30,18 @@ export function home(save) {
   const enabled = save.settings.music || save.settings.sounds || save.settings.voice
   const lobby = /\/meow-survivors\/(index\.html)?$/.test(location.pathname)
   $('tools').innerHTML =
+    action('slots', pic('playbook') + esc(notes.slot({ n: save.slot + 1 })), 'slot-switch', `title="${esc(notes.slots)}"`) +
     (lobby ? `<a class="round" href="../index.html" title="${esc(page.lobby)}" aria-label="${esc(page.lobby)}">${icon('back')}</a>` : '') +
-    `${action('slots', pic('playbook') + esc(notes.slot({ n: save.slot + 1 })), 'slot-switch', `aria-label="${esc(notes.slots)}"`)}
-    <span class="spacer"></span>${action('shop', money(save.bank), 'wallet', `aria-label="${esc(page.shop)}"`)}
+    `<span class="spacer"></span>${action('shop', money(save.bank), 'wallet', `aria-label="${esc(page.shop)}"`)}
     ${round('mute', page.sound, enabled ? 'sound' : 'mute')}${round('settings', page.settings, 'gear')}`
   const shortcuts = [
     ['shop', 'home', page.shop], ['camp', 'cards', camp.home], ['adventure', 'mail', trek.home], ['journal', 'journal', page.journal],
-    ['goals', 'trophy', page.goals], ['help', '', page.help]
+    ['goals', 'trophy', page.goals]
   ]
-  const quick = $('quick')
-  if (quick) quick.remove()
-  if (save.relics.includes('shuffle') && !save.active) {
-    $('launch').insertAdjacentHTML('beforeend', `<button id="quick" data-act="quick">${icon('roll')}${trail.quick}</button>`)
-  }
+  $('quick').hidden = !save.relics.includes('shuffle') || Boolean(save.active)
   $('shortcuts').innerHTML = shortcuts.map(([id, img, text]) => {
     const notice = id === 'goals' && unclaimed(save).length > 0 || id === 'adventure' && save.story.active
-    const art = img ? pic(img) : icon('help')
-    return action(id, `<span class="shortcut-icon">${art}</span><b>${esc(text)}</b>`, notice ? 'notify' : '')
+    return action(id, `${pic(img)}<b>${esc(text)}</b>`, notice ? 'notify' : '')
   }).join('')
   fill($('home'))
 }
@@ -56,7 +52,7 @@ const searchTerms = catIds.map(id => {
   const details = [talent, effect, arms[cats[id].weapon][0]].map(normalize)
   return { id, name: normalize(name), breed: normalize(breed), aliases: normalize(aliases), details }
 })
-export const catsPerPage = 9
+export const catsPerPage = 12
 export function matchingCats(save, query, includeDetails = false) {
   const term = normalize(query)
   if (!term) return listedCats(save)
@@ -91,16 +87,11 @@ export function catPages(matches, hero) {
 
 function catAction(save, hero) {
   if (unlocked(save, hero)) return `<div class="cat-ready">${action('mentor', camp.training, 'ghost')}${save.relics.includes('flock') ? action('crew', trail.crewCount({ n: squadFor(save, hero).length + 1 }), 'ghost') : ''}${primary('maps', ui.next)}</div>`
-  const { stage, at, cost } = offers.get(hero)
-  if (!canRecruit(save, hero)) {
-    const note = !invitations[hero] && !partners[hero] && !recruitMissions[hero] && typeof at === 'number' && at > 0 && openMap(save, stage)
-      ? ui.catTimeProgress({ best: clock(save.stages[stage].best), cost }) : ui.catPrice({ cost })
-    return `<div class="locked-note">${icon('lock')}<span>${esc(catCondition(hero))}<small>${esc(note)}</small></span></div>`
-  }
+  const { cost } = offers.get(hero)
+  if (!canRecruit(save, hero)) return `<div class="locked-note">${icon('lock')}${esc(catCondition(hero))}</div>`
   const short = cost - save.bank
   const status = short > 0 ? `<small>${esc(ui.catShort({ n: short }))}</small>` : icon('next')
-  return action('offer', esc(ui.buyCat) + money(cost) + status, 'gold cat-buy',
-    `aria-label="${esc(ui.catPrice({ cost }))}" ${short > 0 ? 'disabled' : ''}`)
+  return action('offer', esc(ui.buyCat) + money(cost) + status, 'gold cat-buy', short > 0 ? 'disabled' : '')
 }
 
 export function purchase(save, hero) {
@@ -117,45 +108,53 @@ export function purchase(save, hero) {
 export function catSelection(save, matches, hero) {
   if (!matches.length) return `<div class="no-cat"><p role="status">${esc(ui.noCat)}</p>${action('clearSearch', esc(ui.clearSearch), 'ghost')}</div>`
   const start = Math.floor(matches.indexOf(hero) / catsPerPage) * catsPerPage
-  const h = heroes[hero], c = cats[hero]
+  const [name, breed, talent, effect] = heroes[hero], c = cats[hero]
   const visible = matches.slice(start, start + catsPerPage)
   const roster = visible.map(id => {
     const owned = unlocked(save, id), ready = canRecruit(save, id)
     const mark = owned ? (save.winners.includes(id) ? pic('trophy', 'winner') : icon('check')) :
       ready ? money(offers.get(id).cost) : icon('lock')
-    const status = owned ? ui.ownedCat : ready ? ui.catPrice(offers.get(id)) : catCondition(id)
+    const status = owned ? (save.winners.includes(id) ? ui.finished : ui.ownedCat) :
+      ready ? ui.countAction({ label: ui.buyCat, n: offers.get(id).cost }) : catCondition(id)
     const [name, breed] = heroes[id]
     const label = esc(ui.catChoice({ name, breed, status }))
-    return action('hero', `${pic(id)}<b>${esc(breed)}</b>${mark}`,
+    return action('hero', `${pic(cats[id].weapon, 'cat-weapon')}${mark}${pic(id, 'cat-face')}<b>${esc(name)}</b>`,
       `cat-card ${hero === id ? 'selected' : ''} ${owned ? 'owned' : ready ? 'for-sale' : 'locked'}`,
       `data-id="${id}" aria-pressed="${hero === id}" title="${label}" aria-label="${label}" style="--hue:${cats[id].color}"`)
   }).join('')
-  return `
-      <section class="profile" style="--hue:${c.color}">
-        <div class="cat-art">${icon('paw')}${pic(hero)}</div>
-        <div class="bio">
-          <h3>${esc(h[0])}<small>${esc(h[1])}</small></h3>
-          <div class="row numbers">${key(ui.hp, c.hp)}${key(ui.speed, c.speed)}
-            <div class="starter">${pic(c.weapon)}<span>${ui.first}<b>${arms[c.weapon][0]}</b></span></div>
-          </div>
-          <p class="trait"><strong>${esc(h[2])}</strong>${esc(h[3])}</p>
-        </div>
-      </section>
-      <div class="picks${visible.length <= 3 ? ' short-list' : ''}">
-        <div class="cat-list" style="--columns:${visible.length}">${roster}</div>
-        ${visible.length <= 3 ? starterRecipe(c.weapon) : ''}
-        ${catAction(save, hero)}
-      </div>`
+  // Base stats before selecting a map, a modifier or an opening card.
+  const s = stats({
+    hero, trait: c.trait, upgrades: save.upgrades, relics: save.relics,
+    training: { ...untrained(), ...save.training[hero] }, dice: { ...save.pearlsByCat[hero] },
+    charms: {}, members: [], perks: [], signs: [], flags: [], meals: 0, blood: 0, hard: false
+  })
+  const pairs = requirements(c.weapon).map(id =>
+    `${icon('plus')}<span title="${esc(charms[id][0])}">${pic(id)}</span>`).join('')
+  return `<section class="profile" style="--hue:${c.color}">
+      <div class="cat-art">${icon('paw')}${pic(hero)}</div>
+      <div class="bio">
+        <h3>${esc(name)}${save.winners.includes(hero) ? pic('trophy', 'winner') : ''}<small>${esc(breed)}</small></h3>
+        <div class="starter" title="${esc(matchText(c.weapon))}">${stamp(c.weapon)}
+          <small>${esc(ui.first)}</small><b>${esc(arms[c.weapon][0])}</b>${pairs}</div>
+      </div>
+      <p class="trait"><strong>${esc(talent)}</strong>${esc(effect)}</p>
+      <div class="stats">
+        ${key(ui.hp, s.hp)}${key(ui.speed, Math.round(s.speed))}${key(ui.armor, s.armor)}
+        ${key(ui.power, ui.percent({ n: Math.round(s.power * 100) }))}${key(ui.draw, Math.round(s.magnet))}${key(ui.growth, ui.percent({ n: Math.round(s.xp * 100) }))}
+      </div>
+      ${catAction(save, hero)}
+    </section>
+    <div class="cat-list">${roster}${visible.length <= 3 ? starterRecipe(c.weapon) : ''}</div>`
 }
 
 function starterRecipe(id) {
-  const [name, text, result] = arms[id]
-  const parts = requirements(id)
+  const [name, effect, result, upgraded] = arms[id]
+  const parts = requirements(id).map(key => icon('plus') + pic(key)).join('')
   return `<div class="recipe starter-recipe">
-    <div class="row">${pic(id)}${parts.map(key => `<b>+</b>${pic(key)}`).join('')}${result ? icon('next') + pic(evolvedIcon(id)) : ''}</div>
-    <p>${esc(text)}</p>
-    <small>${esc(result ? matchText(id) : name)}</small>
-    ${result ? `<strong>${esc(ui.target({ name: result }))}</strong>` : ''}
+    <div class="row">${pic(id)}${parts}${result ? icon('next') + pic(evolvedIcon(id)) : ''}</div>
+    <b>${esc(result ? matchText(id) : name)}</b>
+    ${result ? `<strong>${esc(result)}</strong>` : ''}
+    <p>${esc(result ? upgraded : effect)}</p>
   </div>`
 }
 
@@ -166,6 +165,28 @@ function stageGroups(save) {
 
 export const stageOrder = save => stageGroups(save).flat()
 
+// The theatre awards a choice of relics instead of placing them on the ground.
+function relicLine(save, stage) {
+  const ids = stage === 22 ? choices : maps[stage].relics
+  if (!ids.length) return ''
+  return `<span class="relic-line">${ids.map(id =>
+    `<span title="${esc(relics[id][0])}" class="stamp ${save.relics.includes(id) ? 'evo' : 'missing'}">${pic(id)}</span>`).join('')}</span>`
+}
+
+function destination(save, stage) {
+  const m = maps[stage]
+  if (m.bonus) return [stage === 4 ? 'stall' : 'openChest', trip.bonus, lands[stage][1]]
+  if (!m.goal) return ['foe' + m.boss, ui.boss, foes[m.boss][0]]
+  if (m.hidden) return ['thread', trail.goal, relics.thread[0]]
+  if (m.special === 'finale' && choices.some(id => !save.relics.includes(id))) return ['gift', trail.goal, trail.startFinale]
+  const [id, progress] = m.goal
+  const images = {
+    beacons: 'beacon', wardens: 'iceTower', roundBosses: 'foe' + m.boss, roundLamps: 'lantern', roundKills: 'foe0',
+    tokens: m.challenge === 'kiln' ? 'fire' : m.challenge === 'wheels' ? 'pinwheel' : 'spark'
+  }
+  return [images[id], trail.goal, camp.progress({ goal: trek.target[id], progress })]
+}
+
 export function mapPicker(save, config) {
   const { stage, flags, hero } = config
   const m = maps[stage]
@@ -174,79 +195,81 @@ export function mapPicker(save, config) {
   const active = groups.find(list => list.includes(stage))
   const tabs = groups.map(list => {
     const label = trail.category[category(maps[list[0]])]
-    return action('stage', trail.group({ label, n: list.length }), list === active ? 'active' : '', `data-index="${list[0]}"`)
+    return action('stage', esc(label), list === active ? 'active' : '',
+      `data-index="${list[0]}" aria-pressed="${list === active}" title="${esc(trail.group({ label, n: list.length }))}"`)
   }).join('')
   const tiles = active.map(i => {
-    const item = maps[i]
     const playable = openMap(save, i)
     const badge = !playable ? icon('lock') : clearedBy(save, hero, i) ? icon('check') :
       save.stages[i].wins ? '<span class="other-clear">' + icon('check') + '</span>' : ''
-    const title = clearedBy(save, hero, i) ? notes.cleared({ name: heroes[hero][0] }) : save.stages[i].wins ? ui.finished : ''
-    return action('stage', `${pic('stage' + i)}${tag(ui.minutes({ n: item.minutes }))}<b>${lands[i][0]}</b>${badge}`,
+    const status = clearedBy(save, hero, i) ? notes.cleared({ name: heroes[hero][0] }) :
+      save.stages[i].wins ? ui.finished : playable ? ui.open : ui.locked
+    return action('stage', `${pic('stage' + i, 'thumbnail')}<b>${esc(lands[i][0])}</b>
+      <time>${esc(ui.minutes({ n: maps[i].minutes }))}</time>${badge}${relicLine(save, i)}`,
       `map-card ${stage === i ? 'selected' : ''} ${playable ? '' : 'locked'}`,
-      `data-index="${i}" aria-pressed="${i === stage}" title="${esc(title)}"`)
+      `data-index="${i}" aria-pressed="${i === stage}" title="${esc(status)}"`)
   }).join('')
-  const buttons = modifiers.map(id =>
-    action('mode', (openMode(save, id, stage) ? '' : icon('lock')) + rules[id][0],
-      flags.includes(id) ? 'active' : '', `data-id="${id}" aria-pressed="${flags.includes(id)}" title="${esc(rules[id][1])}"`)).join('')
+  const buttons = modifiers.map(id => {
+    const open = openMode(save, id, stage)
+    const on = flags.includes(id)
+    const mark = !open ? icon('lock') : on ? icon('check') : ''
+    return action('mode', `<span class="check-box">${mark}</span><b>${esc(rules[id][0])}</b><small>${esc(rules[id][1])}</small>`,
+      on ? 'active' : open ? '' : 'locked', `data-id="${id}" aria-pressed="${on}"`)
+  }).join('')
   const locked = unlocked ? '' : m.gate ? requirement(save, stageGate(save, stage)) :
     trail.levelGate({ name: lands[m.previous][0], level: m.level, best: save.stages[m.previous].level })
-  const info = tag(trail.category[category(m)], 'tint')
-  const title = m.goal ? trail.goal : m.bonus ? trip.bonus : ui.boss
-  const target = m.goal ? camp.progress({ goal: trek.target[m.goal[0]], progress: m.goal[1] }) :
-    m.bonus ? lands[stage][0] : foes[m.boss][0]
+  const [targetIcon, targetLabel, target] = destination(save, stage)
   const unarmed = save.options.pacifist && save.relics.includes('mutePaw')
   const card = openingCard(save)
   const n = unarmed ? 0 : card.solitary ? 1 : save.limitSlots || maxSlots(save.relics)
   const setup = camp.setup({ n, name: card.name })
   const team = squadFor(save, hero)
-  const rule = flags.length > 1 ? camp.combined({ names: flags.map(id => rules[id][0]) }) :
-    flags.length ? rules[flags[0]][1] : m.goal ? trail.tip : m.chase ? trail.death : m.bonus ? trail.reward : rules.night[1]
-  const remaining = m.relics.find(id => !save.relics.includes(id))
-  const hint = !save.settings.tips ? '' : stage === 0 && (!save.relics.includes('guide') || !save.relics.includes('chart')) ?
-    trail.welcome : m.hidden ? trail.hiddenTip : remaining ? trail.next({ name: relics[remaining][0] }) : ''
-  return `${heading(ui.selectMap, 'back', action('switch', pic(hero) + (team.length ? trail.crewCount({ n: team.length + 1 }) : heroes[hero][0]) + icon('next'), 'mini-cat'))}
+  return `${heading(ui.selectMap, 'back', action('switch', pic(hero) + esc(heroes[hero][0]) + icon('next'), 'mini-cat', `title="${esc(ui.switch)}"`))}
     <div class="select-body map-grid">
       <section class="route-book"><div class="tabs routes">${tabs}</div>
-        <div class="map-list" style="--rows:${Math.ceil(active.length / 2)}">${tiles}</div>
+        <div class="map-list">${tiles}</div>
       </section>
-      <section class="map-info" style="--hue:${m.color}">
+      <section class="map-info">
         <div class="map-main">
-          <div class="row">${info}${tag(ui.difficulty[stage])}
-            ${clearedBy(save, hero, stage) ? tag(notes.cleared({ name: heroes[hero][0] }), 'mint') : ''}</div>
-          <h3>${lands[stage][0]}</h3>
-          ${hunt(save, stage)}
-          <p>${stage === 0 && hint ? hint : lands[stage][1]}</p>
-          <div class="row guardian">${pic(m.bonus ? stage === 4 ? 'stall' : 'openChest' : 'foe' + m.boss)}<div><small>${title}</small><b>${target}</b></div>
-            <span class="spacer"></span>${tag(ui.minutes({ n: duration(config) / 60 }))}</div>
-          ${!m.relics.length ? '' : `<div class="relic-line">${trip.relic}${m.relics.map(id => stamp(id, '', save.relics.includes(id) ? 'evo' : '')).join('')}</div>`}
+          ${pic('stage' + stage, 'scenic')}
+          <h3>${esc(lands[stage][0])}<time>${esc(ui.minutes({ n: m.minutes }))}</time></h3>
+          <div class="row guardian">${pic(targetIcon)}<small>${esc(targetLabel)}</small><b>${esc(target)}</b></div>
+          ${relicLine(save, stage)}${hunt(save, stage)}
         </div>
-        <div class="tabs mode">${buttons}</div>
-        <p class="rule">${esc(!flags.length && stage !== 0 && hint ? hint : rule)}</p>
         ${mapCats(save, stage)}
-        ${action('prepare', icon('gear') + camp.prepare + `<small>${esc(setup)}</small>` + icon('next'), 'prepare')}
-        ${unlocked ? primary('begin', ui.begin) : `<div class="locked-note">${icon('lock')}${locked}</div>`}
+        <div class="mode">${buttons}</div>
+        <div class="setup-row">
+          ${action('prepare', icon('gear') + esc(camp.prepare) + `<small>${esc(setup)}</small>`, 'prepare')}
+          ${save.relics.includes('flock') ? action('crew', esc(trail.crewCount({ n: team.length + 1 })), 'tiny') : ''}
+        </div>
+        ${unlocked ? primary('begin', ui.begin) : `<div class="locked-note">${icon('lock')}${esc(locked)}</div>`}
       </section>
     </div>`
 }
 
-export function shop(save) {
-  return `${heading(page.shop, 'back', money(save.bank))}
-    <div class="sheet">
-      <p class="explain">${ui.shopIntro}</p>
-      <div class="talents">${Object.entries(talents).map(([id, t]) => {
-        const locked = !canBuyTalent(save, id)
-        const n = save.upgrades[id], cost = price(id, n), max = n >= t.cap
-        const dots = Array.from({ length: t.cap }, (_, i) => `<i class="${i < n ? 'lit' : ''}"></i>`).join('')
-        return `<div class="talent">
-          ${pic(t.icon)}
-          <div><b>${upgrades[id][0]}</b><p>${esc(upgrades[id][1])}</p>${locked ? `<small class="gate-tip">${esc(modeUnlock(t.relic))}</small>` : ''}<div class="pips">${dots}</div></div>
-          ${action('buy', locked ? icon('lock') : max ? ui.capped : money(cost), locked || max || cost > save.bank ? 'price dim' : 'price',
-            `data-id="${id}" aria-label="${esc(upgrades[id][0])}" ${max || locked ? 'disabled' : ''}`)}
-        </div>`
-      }).join('')}</div>
-      <div class="foot">${action('refund', icon('roll') + ui.refund, 'ghost', invested(save) ? '' : 'disabled')}</div>
-    </div>`
+export function shop(save, selected) {
+  const spent = invested(save)
+  const reset = action('refund', icon('roll') + esc(ui.refund) + (spent ? money(spent) : ''), 'ghost', spent ? '' : 'disabled')
+  const tiles = Object.entries(talents).map(([id, t]) => {
+    const n = save.upgrades[id]
+    const dots = Array.from({ length: t.cap }, (_, i) => `<i class="${i < n ? 'lit' : ''}"></i>`).join('')
+    const cost = !canBuyTalent(save, id) ? icon('lock') : n >= t.cap ? esc(ui.capped) : money(price(id, n))
+    return action('talent', `<b>${esc(upgrades[id][0])}</b>${pic(t.icon)}<span class="pips">${dots}</span>${cost}`,
+      'talent', `data-id="${id}" aria-pressed="${selected === id}"`)
+  }).join('')
+  return `${heading(page.shop, 'back', money(save.bank) + reset)}
+    <div class="sheet"><div class="talents">${tiles}</div></div>
+    <div class="talent-detail" aria-live="polite">${talentDetail(save, selected)}</div>`
+}
+
+export function talentDetail(save, id) {
+  const t = talents[id], n = save.upgrades[id], max = n >= t.cap
+  const cost = price(id, n), locked = !canBuyTalent(save, id)
+  const buy = max ? esc(ui.capped) : esc(trip.buy) + money(cost)
+  return `${stamp(t.icon)}
+    <div><b>${esc(upgrades[id][0])} ${quantity(n, t.cap)}</b><p>${esc(upgrades[id][1])}</p>
+      ${locked ? `<small class="gate-tip">${esc(modeUnlock(t.relic))}</small>` : ''}</div>
+    ${action('buy', locked ? icon('lock') + esc(trip.buy) : buy, 'gold', `data-id="${id}" ${max || locked ? 'disabled' : ''}`)}`
 }
 
 export function achievements(save) {
@@ -273,7 +296,7 @@ export function manual(save, g) {
   const equipped = id => g && g.arms.some(arm => arm.id === id)
   const ids = [...weaponIds, ...branchIds, ...giftIds]
   if (g) ids.sort((a, b) => Number(equipped(b)) - Number(equipped(a)))
-  return `<p class="explain">${trail.guides}</p><div class="recipes">${ids.map(id => {
+  return `<div class="recipes">${ids.map(id => {
     const parts = requirements(id)
     const evo = arms[id].length > 2
     const locks = [id, ...parts].filter(key => gear[key] && !knows(save, key))
@@ -300,12 +323,12 @@ export function manual(save, g) {
 
 function book(save, tab) {
   if (tab === 'notes' || tab === 'omens') return shelf(save, tab)
-  if ((tab === 'arms' || tab === 'foes') && !save.relics.includes('guide')) return `<p class="explain">${trail.emptyGuide}</p>`
-  if (tab === 'relics') return `<p class="explain">${trip.relicHelp}</p>
+  if ((tab === 'arms' || tab === 'foes') && !save.relics.includes('guide')) return note(trail.emptyGuide)
+  if (tab === 'relics') return `
     <div class="award-list">${[...maps, { relics: ['shard', 'printBlock'] }].flatMap((map, i) => (i === 22 ? ['reverse', 'loop'] : map.relics).map(id =>
       `<div class="award">${pic(id)}<div><b>${relics[id][0]}</b><p>${relics[id][1]}</p>
       <small>${id === 'printBlock' ? notes.firstDuel : i === 25 ? trail.cove : lands[i][0]}</small></div>${save.relics.includes(id) ? icon('check') : icon('lock')}</div>`)).join('')}</div>`
-  if (tab === 'arms') return `<div class="camp-intro">${action('camp', camp.title + icon('next'), 'tiny')}${action('recipes', forge.manual, 'tiny')}</div><p class="explain">${ui.hint}</p>
+  if (tab === 'arms') return `<div class="camp-intro">${action('camp', camp.title + icon('next'), 'tiny')}${action('recipes', forge.manual, 'tiny')}</div>
     ${manual(save)}`
   if (tab === 'foes') return `<div class="award-list foes">${foes.map(([name, text], i) =>
     `<div class="award">${pic('foe' + i)}<div><b>${name}</b><p>${text}</p></div>
@@ -367,7 +390,7 @@ export function settings(save) {
         'option', `data-id="${id}" role="switch" aria-checked="${enabled}"`) +
         (locked ? `<p class="gate-tip">${esc(notes.voiceGate)}</p>` : '')
     }).join('')}
-    <p class="explain">${save.temporary ? ui.noSave : ui.local}</p>
+    ${note(save.temporary ? ui.noSave : ui.local)}
     <div class="foot">${action('help', icon('help') + page.help, 'ghost')}</div></div>`
 }
 
