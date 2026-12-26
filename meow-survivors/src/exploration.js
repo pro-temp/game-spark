@@ -17,6 +17,18 @@ export const shopStock = {
 }
 const rares = ['sunMirror', 'tideShell', 'pinwheel', 'scope', 'candle']
 const exclusive = { orchard: 'mercy', lagoon: 'album', drums: 'shout' }
+// [Region-relative angle, distance from spawn]. Aim through gaps in the walls
+// and alternate ends on the pier and tower. Shorter stages use shorter trips.
+const relicRoutes = {
+  compass: [2.52, 4400], lucky: [-1.68, 5500], guide: [.81, 6600],
+  conch: [-.33, 4600], tide: [1.1, 5600], till: [4.35, 6800],
+  fan: [-.33, 4600], fox: [1.4, 5300], deck: [4.35, 6300], sprint: [3.2, 7000],
+  sphere: [-.43, 4600], oracle: [1.72, 5600], wrack: [-2.1, 6800],
+  zenith: [-.58, 5000], almanac: [2.56, 6800],
+  shuffle: [-.33, 4100], visor: [-.76, 4100],
+  omen: [-.55, 4400], cipher: [1.68, 4400], bait: [-1.75, 4400], dragonCoat: [2.24, 4400],
+  mutePaw: [-.65, 5200], lanternKey: [-2.56, 5200]
+}
 const delayed = {
   windup: g => g.schoolWave >= 4,
   postbag: g => g.elapsed >= 360 && g.relics.includes('thread'),
@@ -120,11 +132,11 @@ export function survey(g) {
   restock(g)
   if (g.stock.length) openStall(g)
   if (!g.story) {
-    for (const [i, id] of g.map.relics.entries()) {
+    for (const id of g.map.relics) {
       if (g.relics.includes(id) && !g.map.hidden) continue
       if (delayed[id] || id === exclusive[g.bonus]) continue
       const where = id === 'chart' ? { x: -98, y: 40 } :
-        id === 'thread' ? { x: 3750, y: 0 } : pos(i * 2.34 - .33, 570 + 310 * i)
+        id === 'thread' ? { x: 3750, y: 0 } : pos(...relicRoutes[id])
       g.sites.push({ ...where, kind: 'relic', id })
     }
     if (g.stage === 5 && g.flags.includes('mirror')) g.sites.push({ ...pos(.42, 1355), kind: 'gate', id: 'portal' })
