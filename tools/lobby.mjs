@@ -21,3 +21,17 @@ export function lobbyFiles() {
   }
   return files
 }
+
+// In the checkout, both buttons point to the same standalone file. Keep
+// launch URLs and fragments stable on Pages, changing only download links.
+export function onlineLobby(files) {
+  const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const remaining = new Set([...files].filter(file => file.endsWith('/index.html')))
+  const html = source.replace(/<a\b[^>]*\sdownload="[^"]+"[^>]*>/g, tag =>
+    tag.replace(/href="([\w-]+\/index\.html)"/, (_, file) => {
+      if (!remaining.delete(file)) throw new Error('重复或未知的游戏下载入口 ' + file)
+      return 'href="' + file.replace('index.html', 'offline.html') + '"'
+    }))
+  if (remaining.size) throw new Error('缺少游戏下载入口 ' + [...remaining].join(', '))
+  return Buffer.from(html)
+}

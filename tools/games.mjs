@@ -43,7 +43,7 @@ function* files(dir, recursive) {
 }
 
 async function check(ids) {
-  const docs = ['README.md', 'AGENTS.md', 'docs/assets.md', '.agents/skills/game-spark-iterate/SKILL.md']
+  const docs = ['README.md', 'AGENTS.md', 'docs/assets.md', 'docs/game-architecture.md', '.agents/skills/game-spark-iterate/SKILL.md']
   const scripts = [...files('tools', false)].filter(path => path.endsWith('.mjs'))
   scripts.push('lobby/lobby.js')
   const generated = new Set(discover().filter(id => exists(id + '/src/game.html') &&

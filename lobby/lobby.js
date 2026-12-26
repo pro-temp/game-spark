@@ -1,3 +1,12 @@
+// Directly opening an exported lobby must not require an HTTP server.
+// Each card already points to its self-contained file for downloads.
+if (location.protocol === 'file:') {
+  for (const game of document.querySelectorAll('article.game')) {
+    const offline = game.querySelector('a[download]').href
+    for (const link of game.querySelectorAll('a.launch, a.demo')) link.href = offline + link.hash
+  }
+}
+
 const cinema = document.querySelector('#cinema')
 const film = cinema.querySelector('video')
 const title = cinema.querySelector('#film-name')
