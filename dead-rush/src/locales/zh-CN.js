@@ -4,9 +4,11 @@ const assaultSkill = '狂暴扫射'
 
 // 页面、加载提示、按钮和无障碍标签
 export const page = {
+  startupFailed: '游戏加载失败，请检查网络连接。', reload: '重新加载',
   lang: 'zh-CN',
   title: '尸潮突围 · DEAD RUSH',
   battlefield: '尸潮突围战场，左右移动守住防线',
+  preparing: '正在准备战场…',
   logo: '尸潮突围 DEAD RUSH',
   squad: '出战角色',
   champions: '高阶',
@@ -148,7 +150,9 @@ export const menuText = {
   renderer: '渲染器不可用',
   cannotStart: '无法启动 3D 画面',
   webgl: '请用支持 WebGL 2 的浏览器打开游戏，并开启浏览器的图形加速。',
-  artError: '立绘预加载未完成'
+  artError: '立绘预加载未完成',
+  assetsFailed: '战场资源未能载入',
+  reloadHint: '请检查网络连接后重新加载。原有进度已保留。'
 }
 
 // 选人、难度和解锁

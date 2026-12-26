@@ -1,4 +1,4 @@
-import { common } from './copy.js'
+import { common, medalNames } from './copy.js'
 import { chapters, rivals, gods } from './atlas.js'
 import { draw } from './random.js'
 import { schools, families } from './schools.js'
@@ -11,7 +11,11 @@ export const branchPairs=[[0,1],[0,2],[1,2]]
 export const ordinaryCards=Object.keys(cards).filter(key=>!rare.includes(key)&&!['stack','fuel','aid'].includes(key))
 export { draw }
 export const arenaNames=[...chapters.map(c=>c.name),common.well]
-export { medalNames } from './copy.js'
+export { medalNames }
+
+export function medalCount(mask) {
+  return medalNames.filter((_,i)=>mask & (1<<i)).length
+}
 
 export const chapterWaves=6
 

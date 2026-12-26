@@ -1,4 +1,4 @@
-import { perkText, cardText, linkText, hordeText } from './copy.js'
+import { perkText, cardText, linkText, hordeText, battleText } from './copy.js'
 import { supplyRandom } from './random.js'
 
 export const perks = {
@@ -129,4 +129,40 @@ export function rollHorde(g) {
   if (g.bossWave) return [hordeText.boss,'boss']
   const n = g.wave===1 ? 2 : 4
   return pick(hordes.slice(0,n).filter(h=>h!==g.horde))
+}
+
+export function collectSupply(g,m) {
+  const t = m.type
+  if (t==='oil') {
+    g.fx.explode(m.x,m.s,5.2)
+    g.boom(m.x,m.s,5.2,36*g.scale)
+    return
+  }
+  if (m.group) {
+    const remaining=g.wave===1 && g.waveTime<7 ? 1.65 : 1.05
+    for (const p of g.targets) if (p.group===m.group) {
+      if(g.run)p.hp=0
+      else p.ttl=Math.min(p.ttl,remaining)
+    }
+  }
+  let title = perks[t].title
+  if (t==='amp' || t==='haste') {
+    g[t]=6
+    title=t==='amp'?battleText.power:battleText.rate
+  } else if (t==='battery') {
+    g.charge=Math.min(100,g.charge+50)
+    if (g.charge===100) g.fx.sound('ready')
+  } else if (t==='heal' || g.level[t]>=perks[t].max) {
+    const delta = Math.min(30,100-g.hero.hp)
+    if (delta) {
+      g.hero.hp += delta
+      title = battleText.heal(delta)
+    } else {
+      g.hero.immune = Math.max(g.hero.immune,3)
+      title=battleText.immune
+    }
+  } else g.level[t]++
+  if (g.build.has('clock')) g.hero.immune=Math.max(1,g.hero.immune)
+  g.score+=250
+  g.fx.pickup(m,title)
 }
