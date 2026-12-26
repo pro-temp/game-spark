@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "module": "NodeNext",
+    "target": "ES2020",
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["media.mjs", "outputs.mjs", "../shared/**/*.ts", "../meow-survivors/src/expansions.js"]
+}

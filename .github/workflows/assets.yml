@@ -23,6 +23,10 @@ jobs:
           package-manager-cache: false
       - name: 检查仓库、单文件预算和重复素材
         run: node tools/games.mjs check
+      - name: 检查共享资源接口和构建清单类型
+        run: |
+          npm --prefix ./tools ci --ignore-scripts --no-audit --no-fund
+          npm --prefix ./tools run typecheck
       - name: 安装项目锁定的 sharp
         run: npm --prefix dead-rush ci --ignore-scripts --no-audit --no-fund
       - name: 检查历史大文件、无损原画与重复像素

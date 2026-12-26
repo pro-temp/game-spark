@@ -76,6 +76,7 @@ async function check(ids) {
     if (!game.readme) errors.push(id + '/README.md 缺失')
     const paths = [...files(id, false)]
     if (exists(id + '/src')) paths.push(...files(id + '/src', true))
+    if (exists(id + '/art')) paths.push(...files(id + '/art', true))
     scripts.push(...paths.filter(path => /\.[cm]?js$/i.test(path)))
     if (exists(id + '/assets')) paths.push(...files(id + '/assets', true))
     docs.push(...paths.filter(path => /\.md$/i.test(path)))

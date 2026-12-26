@@ -58,7 +58,8 @@ export function inspectIndex() {
     if (isArtwork(path) && !/\.webp$/i.test(path)) {
       errors.push(path + ' 属于原画，请用 node tools/assets.mjs import 导入无损 WebP。')
     }
-    if (/^[^/]+\/index\.html$/.test(path) && files.has(path.replace(/index\.html$/, 'src/game.html'))) {
+    const generated = path.match(/^([^/]+)\/(?:index\.html|dev\.html|\.dev-report\.json|\.web\/.+)$/)
+    if (generated && files.has(generated[1] + '/src/game.html')) {
       errors.push(path + ' 是生成入口，请保留在本地，由 Actions 构建发布。')
     }
     if (!isMedia(path)) continue
