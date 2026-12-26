@@ -1,8 +1,9 @@
-import { bearing, distance2, offset, STEP, TAU } from '../../data.js'
-import { aimRange } from '../../arsenal.js'
+// @ts-check
+import { bearing, distance2, offset, STEP, TAU } from '../../geometry.js'
 
 // The first pair travels on opposite circular arcs meeting at the target.
 // Account for the actual launch speed, including storm and limit upgrades.
+/** @param {import('../content.js').Shot} shot @param {number} distance @param {number} sign @param {number} rate */
 function cross(shot, distance, sign, rate) {
   const turn = Math.min(rate, 1.42 * shot.speed / distance)
   shot.turn = sign * turn
@@ -11,6 +12,7 @@ function cross(shot, distance, sign, rate) {
 
 // Each form uses the ordinary projectile / delayed impact pipeline. In
 // particular, a teammate's projectiles keep their own damage and upgrades.
+/** @type {import('../content.js').Expansion['moves']} */
 export const peakMoves = {
   ofuda({ g, w, origin, target, n, angle, area, power, lob, launch }) {
     const pact = w.union === 'skyPact'
@@ -65,7 +67,8 @@ export const peakMoves = {
     }
     if (w.evolved) pulse(target, 145, .96, -173, 1)
   },
-  wardCord({ g, w, origin, n, area, power, closest, pulse }) {
+  wardCord({ g, w, origin, n, area, power, closest, pulse, aimRange }) {
+    /** @type {Set<number>} */
     const marked = new Set()
     let point = origin
     for (let i = 0; i < n + 2; i++) {

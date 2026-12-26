@@ -7,9 +7,8 @@ import { burst } from './attacks.js'
 import { canAdd } from './forge.js'
 import { drawCards, hasCards, improve, treasury, undertow, charmChoices, evolutionChoices } from './rewards.js'
 import { sideTrip } from './routes.js'
-import { activePad, peakSurvey } from './expansions/cloudPeak/landscape.js'
-import { explorePeak } from './expansions/cloudPeak/encounters.js'
-import { addPearl, pearlStats, awaken, hideouts, introduce } from './collection.js'
+import { expansionTable, expansionSites, expansionPulses } from './expansions.js'
+import { armSlots, addPearl, pearlStats, awaken, hideouts, introduce } from './collection.js'
 
 export const shopStock = {
   can: 10, potion: 24, book: 40, nine: 95, pearl: 225, cards: 130,
@@ -22,8 +21,7 @@ const exclusive = { orchard: 'mercy', lagoon: 'album', drums: 'shout' }
 // [Region-relative angle, distance from spawn]. Aim through gaps in the walls
 // and alternate ends on the pier and tower. Shorter stages use shorter trips.
 export const relicRoutes = {
-  cloudPass: [Math.PI + .08, 4450], sealLens: [-.09, 4510],
-  springFlask: [1.50, 4690], abyssEmber: [-Math.PI / 2, 6590],
+  ...expansionTable(pack => pack.relicRoutes),
   compass: [2.52, 4400], lucky: [-1.68, 5500], guide: [.81, 6600],
   conch: [-.33, 4600], tide: [1.1, 5600], till: [4.35, 6800],
   fan: [-.33, 4600], fox: [1.4, 5300], deck: [4.35, 6300], sprint: [3.2, 7000],
@@ -46,7 +44,7 @@ const delayed = {
   frostCoat: g => g.roundLamps >= 18
 }
 export const placedRelics = map => map.relics.filter(id => !delayed[id] && id !== exclusive[map.bonus])
-const vendor = g => g.map.layout === 'mountain' || g.relics.includes('till') || g.story || g.signs.includes('pawnshop')
+const vendor = g => g.map.vendor || g.relics.includes('till') || g.story || g.signs.includes('pawnshop')
 const weaponSale = g => !g.pacifist && !g.signs.includes('solitary')
 
 function restock(g) {
@@ -134,7 +132,7 @@ export function survey(g) {
   g.sites = []
   g.seals = 0
   g.pin = null
-  if (g.peak) peakSurvey(g)
+  if (g.map.survey) g.map.survey(g)
   restock(g)
   if (g.stock.length) openStall(g)
   if (!g.story) {
@@ -160,7 +158,7 @@ export function survey(g) {
       const id = hideouts[g.stage]
       if (!g.secrets.includes(id)) g.sites.push({ ...pos(-.82, 1560), kind: 'hatch', id: 'box', key: id })
     }
-    if (g.relics.includes('thread') && !g.map.hidden && !g.map.special && g.map.layout !== 'abyss') {
+    if (g.relics.includes('thread') && !g.map.hidden && !g.map.special && !g.map.noWardens) {
       for (const [i, id] of ['north', 'south', 'west', 'east'].entries()) {
         g.sites.push({ ...pos(i * 1.57, 2600 + i * 308), kind: 'charm', id, sealed: true, guard: false })
       }
@@ -361,7 +359,8 @@ export function leaveRoom(g) {
 }
 
 export function visibleSite(g, site) {
-  if (site.kind === 'cloudPad') return activePad(g, site)
+  const rule = expansionSites[site.kind]
+  if (rule && rule.visible) return rule.visible(g, site)
   if (g.dive) return false
   if (g.room) return site.kind === 'exit' || site.kind === 'spark'
   return true
@@ -389,6 +388,8 @@ function ignite(g, site) {
   g.event('burst', site, { r: 130, color: '#ffd788' })
 }
 
+const siteTools = { spawn, layout, armCap, armSlots, canAdd, improve }
+
 export function explore(g) {
   if (g.dawn || g.encounter || g.dive) return
   if (g.signs.includes('pawnshop') && !g.pawnListed && !g.room) {
@@ -404,9 +405,9 @@ export function explore(g) {
   for (const site of g.sites) {
     if (site.done || !visibleSite(g, site)) continue
     const d = distance2(site, g.p)
-    if (site.kind === 'cloudSeal' || site.kind === 'cloudPad' || site.kind === 'peakCache' ||
-        site.kind === 'altar' || site.kind === 'abyssGate') {
-      if (explorePeak(g, site, d)) return
+    const rule = expansionSites[site.kind]
+    if (rule) {
+      if (rule.visit && rule.visit(g, site, d, siteTools)) return
       continue
     }
     if (site.kind === 'gate' && d >= 48 ** 2) site.busy = false
@@ -613,12 +614,7 @@ export function pulse(g) {
     else if (g.time >= g.nextChance - 3) g.dial = chances[Math.floor(g.motionTime * 9) % chances.length]
   }
   if (g.signs.includes('tideWard') && g.tick % 1200 === 0) g.p.invuln = Math.max(g.p.invuln, 2)
-  if (g.signs.includes('risingSun') && g.tick % 720 === 0) {
-    for (const cat of [g, ...g.members]) {
-      if (!cat.outcome) cat.p.invuln = Math.max(cat.p.invuln, 1.5)
-    }
-    burst(g, g.p, 235 * g.s.area, 78 + 4 * g.level, null, '#ffd887', 202, 0, 'sunMirror')
-  }
+  for (const pulse of expansionPulses) pulse(g, burst)
   if (g.signs.includes('blackIce') && g.tick % 900 === 0) g.freeze = Math.max(g.freeze, 3)
   if (g.signs.includes('tidepool') && g.tick % 2100 === 0) { g.freeze = 2.5; g.vacuum() }
   if (g.signs.includes('meteor') && g.tick % 360 === 0) {

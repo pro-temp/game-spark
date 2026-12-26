@@ -1,8 +1,6 @@
 import { STEP as dt, TAU, cats, stats, duration, maps, randomSource, distance2, offset, KEEPER, REAPER, modeFor } from './data.js'
 import { formSquad, march, chooseFor, advanceSquad, dispatchChest, dispatchBox, credit } from './party.js'
 import { choices, initRoute } from './routes.js'
-import { startPeak, peakLap, mountainStep } from './expansions/cloudPeak/landscape.js'
-import { fallenGuardian } from './expansions/cloudPeak/encounters.js'
 import { layout, constrain, guideInput } from './terrain.js'
 import { availableCats } from './recruitment.js'
 import { nativeCat } from './expansions.js'
@@ -90,7 +88,7 @@ export class Run {
     this.events = []
     if (this.relics.includes('fox')) this.lives++
     this.p = { x: 0, y: 0, dx: 1, dy: 0, facing: 1, moving: false, stride: 0, invuln: 0 }
-    startPeak(this, profile)
+    if (this.map.start) this.map.start(this, profile.expansions[this.map.pack])
     initTraits(this)
     formSquad(this, profile)
     this.s = stats(this)
@@ -108,7 +106,7 @@ export class Run {
     this.drop('gift', offset(this.p, angle + Math.PI, 251))
     for (let i = 0; i < 11; i++) spawn(this, this.map.crowd[i % 2], offset(this.p,
       angle + i * TAU / 11, 124 + i * 24 + this.rng() * 34))
-    const scout = this.peak ? this.map.crowd[0] : 0
+    const scout = this.map.director ? this.map.crowd[0] : 0
     scouts(this, offset(this.p, angle + .7, 268), scout, 7)
     scouts(this, offset(this.p, angle - 2, 338), scout, 9)
     if (this.challenge === 'rush') {
@@ -154,10 +152,8 @@ export class Run {
     this.map = maps[this.stage]
     this.region = this.map.skin
     this.difficulty = this.bonus ? (this.bonus === 'market' ? 0 : 1) : this.stage === 8 ? 4 : this.region
-    if (this.peak) {
-      this.difficulty = this.map.layout === 'abyss' ? 5 : 3
-      peakLap(this)
-    }
+    if (this.map.director) this.difficulty = this.map.director.difficulty
+    if (this.map.startLap) this.map.startLap(this)
     this.tokens = this.roundLamps = this.roundKills = this.roundBosses = 0
     layout(this)
     this.nextSpecial = this.bonus === 'drums' ? 60 : 120
@@ -231,13 +227,13 @@ export class Run {
     const oldX = p.x, oldY = p.y
     p.x += p.dx * travel
     p.y += p.dy * travel
-    if (this.map.layout === 'mountain') mountainStep(this)
-    if (travel || this.map.layout === 'mountain') constrain(this, p, p.r)
+    if (this.map.move) this.map.move(this)
+    if (travel || this.map.move) constrain(this, p, p.r)
     if (this.trait.stepCast && travel) {
       this.stepDistance += Math.hypot(p.x - oldX, p.y - oldY)
       if (this.stepDistance >= this.trait.stepCast) {
         this.stepDistance -= this.trait.stepCast
-        const w = this.arms.find(w => w.id === 'ofuda')
+        const w = this.arms.find(w => w.id === cats[this.hero].weapon)
         if (w) burst(this, p, 135 * this.s.area, 34 + 9 * w.rank, w, '#ff9372', 132)
       }
     }
@@ -417,7 +413,7 @@ export class Run {
       ring(this, e)
     } else if (e.boss) {
       this.boss = this.enemies.find(other => other.boss && other.hp > 0) || null
-      if (this.map.layout === 'abyss' && fallenGuardian(this, e)) return
+      if (this.map.bossDefeated && this.map.bossDefeated(this, e, spawn, layout)) return
       this.bossKills++
       this.roundBosses++
       if (e.crown) this.crown = true

@@ -1,3 +1,4 @@
+import { expansionTable } from './expansions.js'
 import { images } from './widgets.js'
 import { clamp } from './data.js'
 import { sparkle } from './scenery.js'
@@ -117,11 +118,13 @@ export function beam(c, f, t, dense) {
   c.restore()
 }
 
+const arcs = expansionTable(pack => pack.effects.arcs)
+
 export function lightning(c, f, t, length, angle) {
   c.save()
   c.translate(f.x, f.y)
   c.rotate(angle)
-  if (f.weapon === 'wardCord') {
+  if (arcs[f.weapon] === 'cord') {
     sweep(c, 'silk', length, 0, 0, length, 25, .83)
     const sag = Math.sin(t * Math.PI) * 9
     c.beginPath()

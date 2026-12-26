@@ -1,3 +1,4 @@
+import { expansionTable } from './expansions.js'
 import { fleck, sweep, wake } from './trails.js'
 import { images } from './widgets.js'
 import { TAU, weapons, evolvedIcon, clamp } from './data.js'
@@ -77,6 +78,10 @@ function fastClaw(c, b) {
   c.drawImage(slashes.get(evo), -side / 2, -side / 2, side, side)
 }
 
+const heads = expansionTable(pack => pack.effects.heads)
+const pools = expansionTable(pack => pack.effects.pools)
+const unionIcons = expansionTable(pack => pack.effects.unionIcons)
+
 function head(c, b, light) {
   const { kind, w, age, r, angle } = b
   const evo = w.evolved
@@ -86,14 +91,11 @@ function head(c, b, light) {
   const bob = Math.sin(age * 16)
   if (b.ricochet) sparkle(c, 0, 0, r * (1.4 + .2 * bob), '#fff4ada9')
   if (!light) glow(c, 0, 0, size * .91, b.crowned ? '#70f8ee' : tint)
-  switch (kind) {
-    case 'jadeLance':
-      turn(c, id, 0, 0, size * 1.39, Math.PI / 4)
-      break
-    case 'trailStar': case 'galeFan': case 'lunaClaw':
-      turn(c, id, 0, 0, size * 1.12, age * (kind === 'trailStar' ? 13 : 7))
-      if (evo && !light) sparkle(c, size * .33, bob * 6, 7, '#ffefb4')
-      break
+  const style = heads[kind]
+  if (style) {
+    turn(c, id, 0, 0, size * style.scale, style.spin ? age * style.spin : style.angle)
+    if (style.spin && evo && !light) sparkle(c, size * .33, bob * 6, 7, '#ffefb4')
+  } else switch (kind) {
     case 'yarn':
       if (w.union === 'loom' && !light) flash(c, 'thorns', 0, 0, size * .86, .78, -age * 6)
       turn(c, id, 0, 0, size, age * 12 - angle)
@@ -192,14 +194,14 @@ export function projectile(c, b, light, dense) {
 }
 
 const falling = {
-  ofuda: 'silk', mistBowl: 'pearlMist', templeGong: 'solar',
+  ...expansionTable(pack => pack.effects.falling),
   brush: 'ink', tea: 'leaves', jelly: 'pearlMist', anchor: 'surf', shuttle: 'plume',
   blossomFan: 'petals', pinwheel: 'petals', dice: 'dust', loaf: 'solar', drum: 'rake'
 }
 
 function pool(c, z, source, light) {
   const { x, y, r, life, w } = z
-  const tea = source === 'tea', jelly = source === 'jelly' || source === 'mistBowl'
+  const tea = source === 'tea', jelly = source === 'jelly' || pools[source] === 'foam'
   const material = tea ? 'leaf' : jelly ? 'bubble' : 'ember'
   const opacity = Math.min(1, life * 9) * (.73 + Math.sin(life * 4) * .11)
   const color = weapons[source].color
@@ -261,7 +263,7 @@ export function area(c, z, light) {
   const arc = star ? 0 : 94
   const px = x + (sx - x) * t, py = y + (sy - y) * t - 4 * t * (1 - t) * arc
   const a = Math.atan2(y - sy + 4 * (1 - 2 * t) * arc, x - sx)
-  const id = w.union === 'skyPact' ? w.union : w.scroll ? evolvedIcon('scroll') : w.evolved ? evolvedIcon(source) : source
+  const id = unionIcons[w.union] || (w.scroll ? evolvedIcon('scroll') : w.evolved ? evolvedIcon(source) : source)
   // Sample the same parabola at a slightly earlier instant. At the top
   // of a lob the tail stays below the head as it turns back down.
   const prev = Math.min(1, t + (star ? .44 : .19))

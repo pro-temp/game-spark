@@ -1,3 +1,5 @@
+import { expansions } from './expansions.js'
+
 // Atlas order is stable. Boxes, the creel and the mimic are selectors.
 const tool = (power, interval, color, charm, details) => ({ power, interval, color, charm, ...details })
 export const workshopWeapons = {
@@ -66,26 +68,26 @@ export const charmCap = id => masks.includes(id) ? 1 : id === 'mimic' || id === 
 // count is reserved for moves that really do gain a new attack on each pick.
 export const limitFamilies = {
   amount: new Set([
-    'ofuda', 'jadeLance', 'galeFan', 'wardCord', 'trailStar', 'lunaClaw',
+    ...expansions.flatMap(pack => pack.limits.amount),
     'paw', 'yarn', 'feather', 'fish', 'bolt', 'ice', 'rocket', 'moon', 'star', 'crane',
     'kite', 'top', 'blossomFan', 'bamboo', 'brush', 'sakura', 'marble', 'ribbon',
     'shuttle', 'sunMirror', 'broom', 'nib', 'pinwheel', 'pod', 'horseshoe', 'nacre',
     'dragon', 'moth', 'quill', 'koi', 'sword', 'puff', 'eel', 'sunbird', 'iceWolf'
   ]),
   speed: new Set([
-    'jadeLance', 'galeFan', 'trailStar',
+    ...expansions.flatMap(pack => pack.limits.speed),
     'paw', 'yarn', 'feather', 'fish', 'ice', 'crane', 'rocket', 'star',
     'kite', 'top', 'bamboo', 'marble', 'ribbon', 'shuttle', 'sakura', 'nib',
     'pinwheel', 'pod', 'horseshoe', 'nacre', 'dragon', 'moth', 'quill', 'koi',
     'sword', 'puff', 'sunbird', 'iceWolf'
   ]),
   pierce: new Set([
-    'jadeLance', 'galeFan', 'trailStar',
+    ...expansions.flatMap(pack => pack.limits.pierce),
     'yarn', 'crane', 'feather', 'kite', 'top', 'bamboo', 'marble', 'sakura', 'nib',
     'pod', 'horseshoe', 'nacre', 'dragon', 'moth', 'quill', 'koi', 'puff', 'sunbird'
   ]),
   linger: new Set([
-    'mistBowl',
+    ...expansions.flatMap(pack => pack.limits.linger),
     'tea', 'ice', 'moon', 'bell', 'emberLamp', 'candle', 'jelly', 'fork', 'broom',
     'helm', 'scope', 'octo', 'moth', 'horseshoe', 'iceWolf'
   ])

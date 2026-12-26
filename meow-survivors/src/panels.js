@@ -1,5 +1,6 @@
+import { expansionSites, packById } from './expansions.js'
 import { trail, page, ui, heroes, lands, arms, charms, pacts, badges, expedition as trip, relics, mastery, wares,
-  upgrades, gearText, nightbook as book, stampNotes, camp, trek, vows, forge, patrol, rules, peakText, library, escapeHTML as esc } from './copy.js'
+  upgrades, gearText, nightbook as book, stampNotes, camp, trek, vows, forge, patrol, rules, library, escapeHTML as esc } from './copy.js'
 import { weapons, weaponsFor, blessings, blessingIcons, evolvedIcon, MAX_WEAPONS, MAX_CHARMS } from './data.js'
 import { stockFor, tradePrice, canTrade, visibleSite } from './exploration.js'
 import { armor, cooldown, moveSpeed } from './traits.js'
@@ -179,8 +180,8 @@ export function locations(g) {
   if (g.dive) return loot
   if (g.room) return [...g.sites.filter(s => visibleSite(g, s)), ...loot.filter(d => Math.hypot(d.x - g.room.x, d.y - g.room.y) < 435)]
   const sites = g.sites.filter(s => visibleSite(g, s))
-  if (g.peak) {
-    const important = s => s.kind === 'cloudSeal' || s.kind === 'abyssGate'
+  if (g.map.pack) {
+    const important = s => expansionSites[s.kind] && expansionSites[s.kind].priority
     return [...sites.filter(important), ...g.boxes, ...sites.filter(s => !important(s)), ...loot]
   }
   return [...g.boxes, ...sites, ...loot]
@@ -204,14 +205,14 @@ export function atlas(g) {
     trip.tracking : stepsAway(s, g.p)}</small>`,
   'place' + (s === g.pin ? ' tracking' : ''), `data-index="${i}" ${s.done ? 'disabled' : ''}`))
   const help = g.dive ? trail.vaultHelp : g.room ? patrol.explore : g.story ? trek.pages[g.story][1] : g.challenge ? lands[g.stage][1] :
-    g.peak || g.bonus || g.map.special || g.map.hidden ? lands[g.stage][1] : g.mode === 'endless' ? patrol.ready : trip.towerInfo
+    g.map.pack || g.bonus || g.map.special || g.map.hidden ? lands[g.stage][1] : g.mode === 'endless' ? patrol.ready : trip.towerInfo
   return `${heading(trip.map, 'back', tag(g.dive ? trail.cove : g.room ? patrol.room : lands[g.stage][0]))}
     <div class="sheet">
       <div class="atlas">
         <div class="chart">${buttons.join('')}<span class="point me" style="${at(g.p)}" title="${esc(trip.me)}">${pic(g.hero)}</span></div>
         <div class="sites">${list.join('')}</div>
       </div>
-      <div class="row map-tips">${pic(g.peak ? 'cloudPass' : g.bonus ? 'atlas' : 'lit')}${note(help)}</div>
+      <div class="row map-tips">${pic(g.map.pack ? packById.get(g.map.pack).icon : g.bonus ? 'atlas' : 'lit')}${note(help)}</div>
     </div>
     <div class="foot">${primary('resume', ui.resume)}</div>`
 }
@@ -309,8 +310,8 @@ function damageBoard(g) {
 }
 
 function task(g) {
-  if (g.map.layout === 'mountain') {
-    return tag(peakText.zones[g.peak.zone]) + tag(peakText.progress({ n: g.peak.seals.length }), 'mint')
+  if (g.map.objective) {
+    return tag(g.map.objective.area(g)) + tag(g.map.objective.progress(g), 'mint')
   }
   const goal = objective(g)
   if (!goal) return ''
@@ -382,7 +383,7 @@ export function result(g, report) {
   if (g.story) {
     news.push(...storyNews(report))
   } else if (report) {
-    if (g.map.layout === 'mountain') news.push(peakText.progress({ n: g.peak.seals.length }))
+    if (g.map.objective) news.push(g.map.objective.progress(g))
     if (report.medal) news.push(library.packs[g.map.pack].medal.name)
     const newMaps = report.bonusMaps.slice()
     if (report.nextMap) newMaps.push(report.nextMap)

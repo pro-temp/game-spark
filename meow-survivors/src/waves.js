@@ -1,7 +1,7 @@
 // Each patrol has its own captain timetable (minutes), elite cadence
 // (seconds), formation cadence and the minute silver chests become common.
 // A formation can run on different terrain, including the story routes.
-const patrol = (captains, first, elite, wave, silver, style) => ({ captains, first, elite, wave, silver, style })
+export const patrol = (captains, first, elite, wave, silver, style) => ({ captains, first, elite, wave, silver, style })
 export const patrols = {
   town: patrol([5, 10, 15, 20, 25, 29], 54, 72, 36, 10, 'ring'),
   harbor: patrol([4, 9, 14, 18, 24, 28], 45, 66, 39, 9, 'flank'),
@@ -27,9 +27,7 @@ export const patrols = {
   wheels: patrol([3, 7, 11, 15, 19], 49, 54, 30, 4, 'ring'),
   finale: patrol([], 95, 130, 89, 0, 'star'),
   suite: patrol([4, 8, 13, 19, 24, 29], 45, 68, 39, 5, 'flank'),
-  alley: patrol([], 64, 88, 46, 0, 'rail'),
-  mistPeak: patrol([5, 11, 17, 23, 28], 42, 54, 38, 0, 'star'),
-  abyssDen: patrol([4, 9, 15], 35, 46, 31, 0, 'flank')
+  alley: patrol([], 64, 88, 46, 0, 'rail')
 }
 export const patrolFor = g => g.map.patrol
 

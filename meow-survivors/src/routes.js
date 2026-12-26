@@ -1,6 +1,5 @@
 import { patrols } from './waves.js'
-import { cloudPeak, peakRelics, peakTiles, peakCrowds, peakTypes } from './expansions/cloudPeak/catalog.js'
-import { expansionProgress, packById } from './expansions.js'
+import { expansionProgress, expansions } from './expansions.js'
 
 // These collection goals refer only to the original board.
 export const baseMaps = {
@@ -116,15 +115,8 @@ export const maps = [
   land('alley', 5, 5, '#fee1c0', ['thread'], {
     art: 'stage24', tile: 'tile24', prop: 'garden15', storm: storm[1],
     hidden: true, layout: 'pier', goal: ['tokens', 1] }),
-  land('mistPeak', 0, 30, '#7af0d0', peakRelics, {
-    pack: cloudPeak.id, art: 'mistScenic', tile: 'villageTile', tiles: peakTiles, prop: 'villageProp',
-    layout: 'mountain', track: 'cloud', crowd: peakCrowds.village, boss: peakTypes.lion, gate: ['cloudOpen', 1],
-    storm: { move: 1.77, enemy: 1.55, shot: 1.3, reward: 1.9 } }),
-  land('abyssDen', 3, 20, '#c797ff', [], {
-    pack: cloudPeak.id, art: 'abyssScenic', tile: 'abyssTile', prop: 'abyssProp',
-    layout: 'abyss', bossMusic: true, crowd: peakCrowds.abyss, boss: peakTypes.eclipse, gate: ['peakSeals', 3],
-    goal: ['abyssGates', 3], storm: { move: 1.39, enemy: 1.31, shot: 1.44, reward: 2 } })
-].filter(m => !m.pack || packById.has(m.pack))
+  ...expansions.flatMap(pack => pack.maps.map(map => ({ ...map, pack: pack.id })))
+]
 export const stageIndex = Object.fromEntries(maps.map((map, i) => [map.id, i]))
 // Preserve the four original music settings. New tracks append in map order.
 export const musicStages = maps.flatMap((map, i) => i < 4 || map.track ? [i] : [])

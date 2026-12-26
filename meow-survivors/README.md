@@ -37,7 +37,7 @@
 
 新档只拥有**大橘**。其余 172 只常规猫随地图进度分批开放购买。选猫页的绿勾表示已拥有，金色鱼干表示售价，锁表示条件尚未达成。首批可以买芋圆（40 条）、焦糖（60 条）和山狸（80 条）。选中一只猫可以查看天赋、价格和还差多少小鱼干。确认购买后，猫咪会永久加入这个存档。
 
-25 张地图都有自己的招募批次。达成地图开放、存活时间、首次通关、指定猫与关卡组合或装备进化等条件后，结算时更新购买资格。老版本已获得的资格继续有效。选图页的亮勾表示当前猫已通关，灰勾表示其他猫曾通关。每次通关，队长和同行队员都会在「图鉴 → 猫咪」留下该图足迹。旧存档只有获胜名单与各图总胜场，足迹从新版起逐场记录。
+本体 25 张地图都有自己的招募批次。达成地图开放、存活时间、首次通关、指定猫与关卡组合或装备进化等条件后，结算时更新购买资格。老版本已获得的资格继续有效。选图页的亮勾表示当前猫已通关，灰勾表示其他猫曾通关。每次通关，队长和同行队员都会在「图鉴 → 猫咪」留下该图足迹。旧存档只有获胜名单与各图总胜场，足迹从新版起逐场记录。
 
 选猫页每页 12 只。默认显示已拥有的猫、可购买的猫和已开放地图的下一批预告。搜猫名、中文品种、别名或英文名可以提前查条件，例如「美短」「临清」「Maine Coon」。首页的「图鉴 → 猫咪」还可按天赋、效果或初始武器搜索。暂停页可回看本局天赋。用 9 只不同的猫通关可完成「九猫接力」。
 
@@ -147,6 +147,12 @@
 
 每条路线首通送回 900 条小鱼干和 6 颗珍珠。重启升阶会重置该线章节、邮戳和集市购买，保留邮票、补给和已经领取的回礼。每阶整线首次完成有新回礼。每线最多升至 60 阶，可分配给经验、幸运、贪婪或诅咒。旧版已分配的攻击、生命加成会保留到主动重置。
 
+## 扩展包与存档
+
+当前构建含《云巅猫隐》的两张地图和八只猫。工坊里的扩展包开关控制装备是否混入其他地图的升级池。关闭混入后，队员仍可带着自己的初始武器出发，已有暂存保留原来的装备池。
+
+[扩展包登记表](src/expansions.js)按存档顺序追加。[云巅猫隐](src/expansions/cloudPeak/index.js)在自己的目录里登记地图、敌群、机关、招式、天赋与画面。[类型声明](src/expansions/content.d.ts)记录静态数据和武器调用约定。[图集](art/atlas.mjs)按包 ID 加载对应的[素材处理脚本](art/cloudPeak.mjs)，[构建校验](art/validate.mjs)检查 ID、文案、波次和贴图。移除源码中的登记会改变构建内容，和工坊开关是两件事。25 图旧档可升级到 27 图。用只有 25 图的旧版读取 27 图存档会进入临时档，原档保留。
+
 ## 开发与验证
 
 使用 Node.js 22，在仓库根目录运行以下命令。
@@ -159,12 +165,14 @@ npm --prefix meow-survivors run serve
 
 本机服务默认只在 [127.0.0.1:8791](http://127.0.0.1:8791/) 提供游戏单文件。停止服务可按 Ctrl+C。构建入口已忽略，修改源码要重新构建。
 
-- [主循环和菜单](src/main.js) 用固定 60 Hz 逻辑步进。[运行状态](src/run.js)、[敌群与首领](src/horde.js)、[武器](src/attacks.js)、[升级和进化](src/rewards.js)、[地图交互](src/exploration.js) 与绘制分离。关卡时钟按普通或加速模式推进，战斗动作按实际逻辑步推进。
+- [主循环](src/main.js)以固定 60 Hz 推进战斗。[应用状态与暂存](src/app/state.js)、[页面切换](src/app/screens.js)、[开局与结算](src/app/session.js)各自管理一段流程。
+- [键盘、点击与表单](src/app/controls.js)共用[动作分发](src/app/actions.js)。具体操作按[选猫选图与图鉴](src/app/roster.js)、[工坊与猫窝](src/app/workshop.js)、[冒险与集市](src/app/adventure.js)、[局内操作](src/app/battle.js)划分。
+- [运行状态](src/run.js)、[敌群与首领](src/horde.js)、[武器](src/attacks.js)、[升级和进化](src/rewards.js)、[地图交互](src/exploration.js) 与绘制分离。关卡时钟按普通或加速模式推进，战斗动作按实际逻辑步推进。
 - [角色表](src/cats.js) 按图集分组。[天赋](src/traits.js) 使用战斗时钟，暂停时不计时。静态加成由 [属性计算](src/data.js) 汇总，命中、受击、拾取与救援由 [战斗逻辑](src/run.js) 处理。
 - [招募表](src/recruitment.js) 按地图和进度安排购买资格，价格固定。购买在[局外进度](src/progress.js)中校验，余额与已拥有名单一起保存。老存档保留上次出战、通关过、靠原有成就获得的猫。旧版没有保存其他试用历史。原有成就继续发放小鱼干。
 - [玩法对照](MECHANICS.md) 列出各项入口和验证情况。另见[工坊界面](src/camp.js)、[装备与长期成长](src/collection.js)、[合铸与突破](src/forge.js)和[冒险章节](src/voyage.js)。
-- [局外进度](src/progress.js) 以 `meow-survivors.v1`、`meow-survivors.v1.slot.2`、`meow-survivors.v1.slot.3` 三个键各存一份档案。[战场快照](src/checkpoint.js) 采用第 6 版结构，可恢复旧版暂存。验证时使用隔离环境，避免覆盖个人记录。
+- [局外进度](src/progress.js) 以 `meow-survivors.v1`、`meow-survivors.v1.slot.2`、`meow-survivors.v1.slot.3` 三个键各存一份档案。[战场快照](src/checkpoint.js) 采用第 7 版结构，可恢复旧版暂存。验证时使用隔离环境，避免覆盖个人记录。
 - [中文界面](src/locales/zh-CN.js)与[英文播报台词](src/locales/en-US.js)由 [copy.js](src/copy.js) 统一导出。[素材记录](assets/ART.md) 说明图集切分、配乐循环与音效分段。
 - [武器绘制](src/vfx.js)使用[尾迹与碎片](src/trails.js)、[光束与闪电](src/beams.js)和[命中特效](src/effects.js)。[配乐打包](soundtrack.mjs)在构建时完成，[声音模块](src/audio.js)只在播放时解码所选曲目。
-- 在根目录运行 `node tools/games.mjs check meow-survivors` 和 `node tools/assets.mjs check`。所有游戏构建后再用 `node tools/pages.mjs` 检查大厅发布清单。
+- 在根目录运行 `node tools/games.mjs check meow-survivors` 和 `node tools/assets.mjs check`。所有游戏构建后用 `node tools/pages.mjs --serve` 预览在线版。在线版进入地图时才加载对应地面和编队图片，离线版从单文件读取同一批素材。
 - 浏览器需分别验证横竖屏下的开局、地图追踪、选牌、暂停重载、结算和成就领取。检查奖励关的结算、追猎和隐藏转场，确认演示接管不改存档。下载入口后断网打开，核对控制台和网络请求。

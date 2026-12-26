@@ -3,9 +3,8 @@ import { $, catFrame } from './widgets.js'
 import { drawTrain, terrain, sprite, turn, glow, rays, shadow, circle, sparkle } from './scenery.js'
 import { Effects, warning, bar, floating } from './effects.js'
 import { beside, resting, running, zooming } from './traits.js'
-import { ui, arms, peakText } from './copy.js'
-import { peakGuide } from './expansions/cloudPeak/landscape.js'
-import { peakTypes } from './expansions/cloudPeak/catalog.js'
+import { ui } from './copy.js'
+import { expansionFoes, expansionSites } from './expansions.js'
 import { satellites } from './attacks.js'
 import { placeIcon } from './hud.js'
 import { visibleSite } from './exploration.js'
@@ -63,50 +62,14 @@ function box(c, cat, time, ticks) {
   sparkle(c, x + 28, y - 40, 10, '#ffdd66')
 }
 
+const siteTools = { glow, sprite, shadow, circle, sparkle, rays, bob, floating }
+
 function landmark(c, site, g) {
   const { x, y, kind } = site
   const time = g.time
   if (!visibleSite(g, site)) return
-  if (kind === 'cloudPad') {
-    const tint = site.id === 'jadePad' ? '#7df9c4' : site.id === 'mistPad' ? '#89dcff' : '#ffc06b'
-    glow(c, x, y, 111, tint)
-    sprite(c, site.id, x, y, 119)
-    if (distance2(g.p, site) < 43 ** 2 && !g.p.moving) {
-      c.beginPath()
-      c.arc(x, y, 52, -Math.PI / 2, -Math.PI / 2 + Math.min(1, g.motionTicks / 24) * TAU)
-      c.strokeStyle = '#fff5a7'
-      c.lineWidth = 4
-      c.stroke()
-    }
-    for (let i = 0; i < 10; i++) {
-      const a = i * TAU / 10 + time * .63
-      sparkle(c, x + Math.cos(a) * 46, y + Math.sin(a) * 28 - 9, 4 + Math.sin(a * 3), '#fffcd2')
-    }
-    return
-  }
-  if (kind === 'cloudSeal' || kind === 'abyssGate' || kind === 'altar') {
-    if (site.done) return
-    const seal = kind === 'cloudSeal'
-    const active = seal ? [g, ...g.members].some(cat => !cat.outcome && cat.arms.some(w => w.id === site.weapon && w.evolved)) :
-      kind === 'altar' ? g.peak.seals.length === 3 : site.index === g.abyssGates
-    const tint = active ? '#ffe480' : '#ccaaff'
-    const size = kind === 'altar' ? 171 : 123
-    circle(c, x, y, size * .67, tint + '20', tint, 2.4)
-    glow(c, x, y, size * 1.25, tint)
-    if (active) rays(c, x, y, size, g.motionTime * .7, '#ffdd604a')
-    for (let i = 0; i < 9; i++) {
-      const a = g.motionTime * .52 + TAU * i / 9
-      sparkle(c, x + size * .67 * Math.cos(a), y + size * .67 * Math.sin(a), 7, tint)
-    }
-    shadow(c, x, y + 36, 55)
-    sprite(c, site.id, x, y - 14 + bob(time), size)
-    if (seal) {
-      circle(c, x, y - 95, 25, '#142142eb', tint, 2)
-      sprite(c, 'evo-' + site.weapon, x, y - 95, 42)
-      floating(c, arms[site.weapon][2], x, y + 69, tint, 16)
-    } else if (kind === 'altar') floating(c, active ? peakText.summon : peakText.core, x, y + 92, tint, 17)
-    return
-  }
+  const rule = expansionSites[kind]
+  if (rule && rule.draw) return rule.draw(c, site, g, siteTools)
   if (kind === 'beacon' || kind === 'spark' || kind === 'mark') {
     const active = kind === 'mark' ? site.index === g.tokens : kind === 'beacon' ? site.index === g.beacons && g.elapsed >= site.at : site.index === g.room.lit
     const tint = site.done ? '#9affe2' : active ? '#ffb453' : '#b4bbde'
@@ -159,6 +122,8 @@ function gaitSheet(type, r, air, scale) {
   return { sheet, w, h, width: w / scale, height: h / scale, center: (w / 2 + lift) / scale }
 }
 
+const flying = new Set([1, 6, 8, 15, ...expansionFoes.filter(foe => foe.air).map(foe => foe.id)])
+
 function opponent(c, e, g, light, crowd) {
   const { x, y, r, type, angle } = e
   if (e.lantern) {
@@ -169,8 +134,7 @@ function opponent(c, e, g, light, crowd) {
     return
   }
   const walk = g.freeze > 0 ? .5 : Math.sin(g.time * (8 + e.speed * .042) + angle)
-  const air = type === 1 || type === 6 || type === 8 || type === 15 ||
-    type === peakTypes.lantern || type === peakTypes.owl || type === peakTypes.bat
+  const air = flying.has(type)
   const airborne = e.lifted && g.tick - e.lifted < 27
   const jump = airborne ? 38 * Math.sin(Math.PI * (g.tick - e.lifted) / 27) :
     air ? 7 + walk * 5 : Math.abs(walk) * r * .2
@@ -326,7 +290,7 @@ function markers(c, g, view) {
   if (elite) marker(c, elite, 'foe' + elite.type, '#ff7e6a', view)
   if (loot) marker(c, loot, placeIcon(loot), loot.id === 'choice' ? '#ee8cfa' : loot.source === 'elite' ? '#b3dbff' : '#ffe15b', view)
   if (!g.pin) {
-    const relic = g.peak && peakGuide(g) || g.sites.find(s => s.kind === 'mark' && s.index === g.tokens && !s.done) ||
+    const relic = g.map.guide && g.map.guide(g) || g.sites.find(s => s.kind === 'mark' && s.index === g.tokens && !s.done) ||
       g.sites.find(s => ['relic', 'beacon', 'passage'].includes(s.kind) && !s.done)
     if (relic) marker(c, relic, placeIcon(relic), '#ffdc67', view)
   } else marker(c, g.pin, placeIcon(g.pin), '#85fcff', view)

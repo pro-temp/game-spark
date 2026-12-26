@@ -1,18 +1,15 @@
-import { armCap, offset, TAU } from '../../data.js'
-import { spawn } from '../../horde.js'
-import { layout } from '../../terrain.js'
-import { armSlots } from '../../collection.js'
-import { canAdd } from '../../forge.js'
-import { improve } from '../../rewards.js'
+import { offset, TAU } from '../../geometry.js'
+import { arms, peakText } from '../../copy.js'
+import { drawPad, drawBarrier } from './scenery.js'
 import { peakCrowds, peakTypes } from './catalog.js'
-import { zoneAt } from './landscape.js'
+import { activePad, zoneAt } from './landscape.js'
 
 function finishSite(g, site) {
   site.done = true
   if (g.pin === site) g.pin = null
 }
 
-function breakSeal(g, site) {
+function breakSeal(g, site, { spawn, layout }) {
   finishSite(g, site)
   g.peak.seals.push(site.id)
   layout(g)
@@ -52,7 +49,7 @@ function travel(g, site) {
   g.event('burst', landing, { r: 124, color: '#75edd5' })
 }
 
-function takeCache(g, site) {
+function takeCache(g, site, { armCap, armSlots, canAdd, improve }) {
   const crew = [g, ...g.members].filter(cat => !cat.outcome && !cat.bans.includes(site.id))
   const owner = crew.find(cat => cat.arms.some(w => w.id === site.id)) ||
     crew.find(cat => canAdd(cat, site.id) && cat.arms.length < armSlots(cat))
@@ -67,22 +64,55 @@ function takeCache(g, site) {
   return true
 }
 
-export function explorePeak(g, site, d) {
-  if (site.kind === 'cloudSeal' && site.hit) breakSeal(g, site)
-  else if (site.kind === 'peakCache' && d < 46 ** 2) return takeCache(g, site)
-  else if (site.kind === 'cloudPad' && d < 43 ** 2 && !g.p.moving && g.motionTicks >= 24) travel(g, site)
-  else if (site.kind === 'altar' && d < 205 ** 2 && g.peak.seals.length === 3 && !g.boss && !g.peak.summoned) {
-    finishSite(g, site)
-    g.peak.summoned = true
-    const lion = spawn(g, peakTypes.lion, offset(site, g.turn ? 1.57 : -1.57, 208))
-    lion.grantsMastery = true
-    g.event('boss', lion, { type: lion.type })
-  } else return false
-  return true
+// Keep the IDs in saved sites stable. A successful visit consumes the
+// interaction for this tick, including a travel or a cache pickup.
+export const peakSites = {
+  cloudSeal: {
+    priority: true,
+    name: site => peakText.barrier({ name: peakText.sites[site.id], weapon: arms[site.weapon][2] }),
+    draw: drawBarrier,
+    visit(g, site, d, tools) {
+      if (!site.hit) return false
+      breakSeal(g, site, tools)
+      return true
+    }
+  },
+  peakCache: {
+    name: site => peakText.cache({ name: arms[site.id][0] }),
+    visit: (g, site, d, tools) => d < 46 ** 2 && takeCache(g, site, tools)
+  },
+  cloudPad: {
+    name: site => peakText.pad({ name: peakText.zones[site.zone] }),
+    visible: activePad,
+    draw: drawPad,
+    visit(g, site, d) {
+      if (d >= 43 ** 2 || g.p.moving || g.motionTicks < 24) return false
+      travel(g, site)
+      return true
+    }
+  },
+  altar: {
+    name: site => peakText.sites[site.id],
+    draw: drawBarrier,
+    visit(g, site, d, { spawn }) {
+      if (d >= 205 ** 2 || g.peak.seals.length !== 3 || g.boss || g.peak.summoned) return false
+      finishSite(g, site)
+      g.peak.summoned = true
+      const lion = spawn(g, peakTypes.lion, offset(site, g.turn ? 1.57 : -1.57, 208))
+      lion.grantsMastery = true
+      g.event('boss', lion, { type: lion.type })
+      return true
+    }
+  },
+  abyssGate: {
+    priority: true,
+    name: (site, clock) => peakText.door({ n: site.index + 1, time: clock(site.at) }),
+    draw: drawBarrier
+  }
 }
 
 // A change of form doesn't award a free chest or count as a gate kill.
-export function fallenGuardian(g, e) {
+export function fallenGuardian(g, e, spawn, layout) {
   if (e.type === peakTypes.lion) {
     const next = spawn(g, peakTypes.eclipse, e)
     next.shield = 1.35

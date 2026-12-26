@@ -1,3 +1,4 @@
+import { expansionTable } from './expansions.js'
 import { images } from './widgets.js'
 import { STEP, TAU, WAKE_TICKS, clamp } from './data.js'
 import { circle, glow, sparkle, turn } from './scenery.js'
@@ -17,8 +18,7 @@ export function sweep(c, image, x, y, angle, length, width, opacity) {
 // Texture, maximum travel, cross section, loose material. Sizes are in
 // world units so an effect remains the same size on either side of a zoom.
 const wakes = {
-  jadeLance: ['leaves', 107, 32, 'leaf'], galeFan: ['plume', 95, 41, 'down'],
-  trailStar: ['solar', 90, 41, 'spark'], lunaClaw: ['lunar', 122, 52, 'scale'],
+  ...expansionTable(pack => pack.effects.wakes),
   feather: ['plume', 87, 36, 'down'], fish: ['surf', 111, 60, 'bubble'],
   crane: ['plume', 63, 26, 'paper'], kite: ['silk', 82, 33, 'bow'],
   top: ['solar', 68, 35, 'spark'], bamboo: ['leaves', 88, 30, 'leaf'],
@@ -35,8 +35,7 @@ const wakes = {
   iceWolf: ['frost', 115, 60, 'ice']
 }
 const evolved = {
-  jadeLance: ['leaves', 136, 49, 'glint'], galeFan: ['surf', 105, 53, 'down'],
-  trailStar: ['rainbow', 96, 44, 'spark'], lunaClaw: ['lunar', 139, 67, 'glint'],
+  ...expansionTable(pack => pack.effects.evolved),
   feather: ['plume', 100, 46, 'eye'], crane: ['flame', 79, 42, 'paper'],
   kite: ['plume', 94, 46, 'down'], top: ['volts', 94, 43, 'ember'],
   marble: ['lunar', 100, 47, 'glint'], quill: ['plume', 99, 45, 'eye'],

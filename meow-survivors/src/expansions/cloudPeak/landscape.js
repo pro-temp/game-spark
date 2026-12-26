@@ -1,5 +1,5 @@
-import { distance2 } from '../../data.js'
-import { cloudPeak, peakSeals, peakWeapons } from './catalog.js'
+import { distance2 } from '../../geometry.js'
+import { peakSeals, peakWeapons } from './catalog.js'
 
 // World coordinates are authored once. Mirror mode turns both the collision
 // geometry and the sites, never the saved seal IDs.
@@ -18,9 +18,8 @@ export const gateY = index => -400 - index * 800
 export const peakFacing = g => g.turn ? -1 : 1
 const point = (g, x, y) => ({ x: x * peakFacing(g), y: y * peakFacing(g) })
 
-export function startPeak(g, save) {
-  if (g.map.pack !== cloudPeak.id) return
-  g.peak = { zone: zoneAt(g, g.p), seals: save.expansions.cloudPeak.seals.slice(), summoned: false }
+export function startPeak(g, profile) {
+  g.peak = { zone: zoneAt(g, g.p), seals: profile.seals.slice(), summoned: false }
 }
 
 export function peakLap(g) {
@@ -56,7 +55,10 @@ export function mountainWalls(g, wall) {
   if (g.peak.seals.length < peakSeals.length) wall(0, -5900, 121, 37)
 }
 
-export function abyssWalls(g, wall) {
+export function abyssWalls(g, wall, bounds) {
+  bounds.width = 544
+  bounds.minY = g.turn ? -410 : gateY(g.abyssGates)
+  bounds.maxY = g.turn ? -gateY(g.abyssGates) : 410
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
       wall(s * 335, gateY(i), 209, 42)

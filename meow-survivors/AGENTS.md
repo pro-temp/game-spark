@@ -32,9 +32,9 @@
 ### 新增地图与扩展防回归红线
 
 - **存档与暂存兼容**：追加新地图前须先在 [progress.js](src/progress.js) 按 `maps.length` 通用补齐旧档 `save.stages`（不得仅兼容 `[6, 8]` 长度，否则现行 25 图老档会被判定损坏并降级临时档），同步升级 `schema` 与 [checkpoint.js](src/checkpoint.js) 快照版本；老暂存恢复保持原坐标与原装备池。
-- **资源键与索引解耦**：索引 `25` 已被镜下金库占用（`stage25`/`tile25`、[routes.js](src/routes.js) `sideTrip`、[scenery.js](src/scenery.js) 17 项 `landmarks`、[menus.js](src/menus.js) `i === 25` 来源分支）。新增地图禁止隐式拼接 `stage25/tile25` 或依赖 `stage - 8`，须改用显式资源键与来源 ID。
-- **波次、敌人与图集映射**：新地图须同步登记 [waves.js](src/waves.js) 巡逻表与 [routes.js](src/routes.js) 狂潮倍率表；新增普通敌人前须先解耦 [horde.js](src/horde.js) 的 `type >= 12 && type !== KEEPER` 首领判据；既有 5 组 16 格扩展道具图集（[arsenal.js](src/arsenal.js)）已满，新武器/神器须使用独立图集，并同步补齐招式、进化图标、突破类型、[audio.js](src/audio.js) 音效及文案；复用旧饰品时，升级提示（[data.js](src/data.js) `weaponFor`、[panels.js](src/panels.js)）优先展示当前猫已携匹配武器。
-- **成就、邮路与单文件性能**：本体集合型成就（进化种类、挑战首胜、整线冒险）按固定本体 ID 核算，不被扩展内容顶替；扩展装备提供局外开关隔离升级池；新增冒险邮路前先在 [voyage.js](src/voyage.js) 显式固化前三线章节列表（禁止 `chapterIds.slice(12)` 吞并新线）；维持统一单文件离线交付，新增场景图改在进图/恢复时按需 `Image.decode()`，避免拖慢 [widgets.js](src/widgets.js) 首屏解码。
+- **资源键与索引解耦**：资源键 `stage25`/`tile25` 已被镜下金库占用，见 [routes.js](src/routes.js) 的 `sideTrip`。扩展地图按[登记表](src/expansions.js)顺序追加，`mapIds` 和 `maps` 顺序一致。新增地图禁止隐式拼接 `stage25/tile25` 或依赖 `stage - 8`，须改用显式资源键与来源 ID。
+- **波次、敌人与图集映射**：扩展地图在[包入口](src/expansions/cloudPeak/index.js)登记巡逻与狂潮倍率，按[类型声明](src/expansions/content.d.ts)提供敌人属性及首领标志，供 [horde.js](src/horde.js) 使用。既有 5 组 16 格扩展道具图集（[arsenal.js](src/arsenal.js)）已满，新武器/神器须使用独立图集，并同步补齐招式、进化图标、突破类型、[audio.js](src/audio.js) 音效及文案；复用旧饰品时，升级提示（[data.js](src/data.js) `weaponFor`、[panels.js](src/panels.js)）优先展示当前猫已携匹配武器。
+- **成就、邮路与单文件性能**：本体集合型成就（进化种类、挑战首胜、整线冒险）按固定本体 ID 核算，不被扩展内容顶替；扩展装备提供局外开关隔离升级池；新增冒险邮路前先在 [voyage.js](src/voyage.js) 显式固化前三线章节列表（禁止 `chapterIds.slice(12)` 吞并新线）；维持统一单文件离线交付，新增场景图改在进图/恢复时按需 `Image.decode()`，避免拖慢 [widgets.js](src/widgets.js) 首屏解码。在线版与离线版共用[图集处理](art/atlas.mjs)。
 
 ## 修改后必检
 

@@ -1,8 +1,11 @@
 import { ui, page, escapeHTML as esc } from './copy.js'
-import { cats, catIds, originalCats, specialCats } from './cats.js'
-import { maps, roomTile, sideTrip } from './routes.js'
+import { cats, catSprites, originalCats, specialCats } from './cats.js'
+import { roomTile, sideTrip } from './routes.js'
 import { expansions } from './expansions.js'
-import art from 'virtual:art'
+import atlas from 'virtual:art'
+import { openAtlas, offerReload } from '../../shared/media.ts'
+
+const art = atlas.urls
 
 export const $ = id => document.getElementById(id)
 export const pic = (key, cls = '', lazy = false) => `<img class="${cls}" data-img="${key}" draggable="false" alt=""${lazy ? ' loading="lazy"' : ''}>`
@@ -25,22 +28,21 @@ export function fill(root) {
   }
 }
 
-const catSprites = id => [id, id + 0, id + 1, id + 2, id + 3]
 const decoded = async id => {
   const img = new Image()
   img.src = art[id]
-  await img.decode()
+  await img.decode().catch(error => {
+    if (art[id].startsWith('media/')) offerReload(art[id])
+    throw error
+  })
   images[id] = img
 }
 
 export async function loadArt() {
-  fill(document)
   document.querySelector('link[rel="icon"]').href = art.tabby
-  const deferred = new Set(['cover', 'bazaar', ...catIds.flatMap(catSprites),
-    ...maps.flatMap(map => [map.art, ...(map.tiles || [map.tile])]),
-    ...expansions.flatMap(pack => [pack.cover, ...pack.scenic, ...pack.combatArt, ...pack.artKeys]),
-    roomTile, sideTrip.art, sideTrip.tile])
-  await Promise.all(Object.keys(art).filter(id => !deferred.has(id)).map(decoded))
+  await openAtlas(atlas)
+  fill(document)
+  await Promise.all(atlas.frames.map(([id]) => decoded(id)))
 }
 
 // An entrance can be created after the first bell, or already be present

@@ -1,4 +1,6 @@
 import songs from 'virtual:music'
+import { decodeSound } from '../../shared/media.ts'
+import { expansionSounds } from './expansions.js'
 import voice from '../assets/announcer.flac'
 import effects from '../assets/effects.flac'
 import { sounds, voices, casts, contacts, impacts, swipes } from './cues.js'
@@ -11,7 +13,7 @@ const crits = ['punch', 'wallop']
 const drops = ['gem', 'glint']
 const voicesOfCats = ['cat', 'purr', 'rescue']
 const cues = {
-  sealBreak: ['glass', .75], gateOpen: ['bell', .72], travel: ['spell', .53], region: ['flit', .34],
+  ...expansionSounds,
   click: ['tap', .49], back: ['wood', .34], flip: ['paper', .54], choose: ['card', .62],
   roll: ['deal', .66], toggle: ['wood', .42], enter: ['flit', .46],
   hurt: ['crash', .69], item: ['drop', .46], heal: ['sip', .45], revive: ['bloom', .62],
@@ -23,8 +25,8 @@ const cues = {
   won: ['won', .72], lost: ['lost', .71]
 }
 
-function decode(ctx, bytes) {
-  return ctx.decodeAudioData(bytes.buffer).catch(error => {
+function decode(ctx, source) {
+  return decodeSound(ctx, source).catch(error => {
     console.warn(error)
     return null
   })
@@ -59,7 +61,6 @@ export class Audio {
       this.sfx.connect(this.bed)
       this.bed.connect(limiter)
       this.announcer.connect(limiter)
-      this.effects = decode(c, effects.slice())
       this.apply()
     }
     if (this.ctx.state === 'suspended') this.ctx.resume()
@@ -72,8 +73,25 @@ export class Audio {
     this.music.gain.setTargetAtTime(audible && this.settings.music ? .41 : 0, t, .035)
     this.sfx.gain.setTargetAtTime(audible && this.settings.sounds ? .79 : 0, t, .014)
     this.announcer.gain.setTargetAtTime(audible && this.settings.voice ? .85 : 0, t, .015)
-    if (this.settings.voice && !this.recording) this.recording = decode(this.ctx, voice.slice())
-    if (this.speaking && (!audible || !this.settings.voice)) this.speaking.stop(t + .04)
+    if (audible && this.settings.sounds && !this.samples && !this.loadingSamples) {
+      this.loadingSamples = decode(this.ctx, effects).then(buffer => {
+        this.samples = buffer
+        this.loadingSamples = null
+      })
+    }
+    if (this.settings.voice && !this.recording) {
+      this.recording = decode(this.ctx, voice).then(buffer => {
+        if (!buffer) this.recording = null
+        return buffer
+      })
+    }
+    // The frame loop calls update continuously. Only a settings/visibility
+    // change or selecting another track should reissue a failed download.
+    if (this.failedSong && audible && this.settings.music) this.requested = ''
+    if (!audible || !this.settings.voice) {
+      this.pendingVoice = null
+      if (this.speaking) this.speaking.stop(t + .04)
+    }
   }
 
   update(preview) {
@@ -86,17 +104,18 @@ export class Audio {
 
   async changeSong(name) {
     this.requested = name
+    this.failedSong = false
     // Keep only the playing loop decoded. Leaving a menu or killing a boss
     // can change the selection before the previous decode has completed.
     const { data, start, length } = songs[name]
-    const str = atob(data)
-    const bytes = new Uint8Array(str.length)
-    for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i)
     const c = this.ctx
-    const pending = decode(c, bytes)
+    const pending = decode(c, data)
     this.pending = pending
     const buffer = await pending
-    if (!buffer || this.pending !== pending) return
+    if (this.pending !== pending) return
+    this.pending = null
+    this.failedSong = !buffer
+    if (!buffer) return
     const t = c.currentTime
     if (this.song) {
       this.song.fade.gain.cancelScheduledValues(t)
@@ -117,14 +136,16 @@ export class Audio {
 
   async announce(kind) {
     if (!this.ctx || !this.settings.voice || document.hidden) return
+    const [offset, duration] = voices[kind]
+    const cue = this.pendingVoice = { at: performance.now() }
     const buffer = await this.recording
-    if (!buffer || document.hidden || !this.settings.voice) return
+    if (!buffer || this.pendingVoice !== cue || performance.now() - cue.at >= duration) return
+    if (document.hidden || !this.settings.voice) return
     const c = this.ctx, t = c.currentTime
     if (this.speaking) {
       if (kind !== 'won' && kind !== 'midnight') return
       this.speaking.stop()
     }
-    const [offset, duration] = voices[kind]
     const source = this.speaking = c.createBufferSource()
     source.buffer = buffer
     source.connect(this.announcer)
@@ -139,9 +160,16 @@ export class Audio {
   }
 
   async sample(id, volume, rate = 1, pan = 0) {
-    const buffer = await this.effects
-    if (!buffer || !this.settings.sounds || document.hidden) return
     const [offset, duration] = sounds[id]
+    if (!this.samples && this.loadingSamples) {
+      // Keep only the latest cue during initial loading. A late response
+      // must not replay a whole menu or volley in the same instant.
+      const cue = this.latest = { at: performance.now() }
+      await this.loadingSamples
+      if (this.latest !== cue || performance.now() - cue.at >= duration) return
+    }
+    const buffer = this.samples
+    if (!buffer || !this.settings.sounds || document.hidden) return
     const c = this.ctx, source = c.createBufferSource(), gain = c.createGain()
     source.buffer = buffer
     source.playbackRate.value = rate

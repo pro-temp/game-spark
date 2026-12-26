@@ -1,3 +1,4 @@
+import { expansionTable } from './expansions.js'
 import { TAU, distance2, offset } from './data.js'
 import { bellScale } from './arsenal.js'
 import { flash } from './vfx.js'
@@ -92,8 +93,7 @@ function line(c, x0, y0, x1, y1, color, width) {
 // Impact rings share the collision centre, but keep their own materials
 // and motion. A shell draws water in, while an anchor throws spray out.
 const rings = {
-  ofuda: 'pawPrint', jadeLance: 'mint', mistBowl: 'foam', templeGong: 'taiko',
-  galeFan: 'breeze', wardCord: 'plasma', trailStar: 'corona', lunaClaw: 'novaLight',
+  ...expansionTable(pack => pack.effects.rings),
   bell: 'chord', drum: 'taiko', parasol: 'canopy', chime: 'floe', ice: 'floe',
   fish: 'breaker', anchor: 'breaker', tideShell: 'breaker', puff: 'foam', jelly: 'plasma',
   tea: 'mint', bamboo: 'mint', emberLamp: 'blaze', candle: 'blaze', sunbird: 'blaze',
@@ -108,8 +108,7 @@ const impactImages = {
   brush: 'inkSplash', nib: 'inkSplash', sakura: 'blossoms', bolt: 'plasma', moth: 'starlight'
 }
 const fragments = {
-  ofuda: 'paper', jadeLance: 'leaf', mistBowl: 'bubble', templeGong: 'ember',
-  galeFan: 'down', wardCord: 'glint', trailStar: 'spark', lunaClaw: 'scale',
+  ...expansionTable(pack => pack.effects.fragments),
   ice: 'ice', iceWolf: 'ice', chime: 'ice', sakura: 'petal', blossomFan: 'petal', ribbon: 'petal',
   feather: 'down', quill: 'down', crane: 'paper', shuttle: 'down', kite: 'bow', broom: 'leaf',
   bamboo: 'leaf', tea: 'leaf', pod: 'seed', nib: 'ink', brush: 'ink', fish: 'bubble', koi: 'bubble',

@@ -12,7 +12,7 @@ const tracks = {
   ...Object.fromEntries(maps.filter(map => map.track).map(({ track }) => [track, [track]]))
 }
 
-async function encode(decoder, parts) {
+async function encode(decoder, parts, media) {
   const sections = []
   for (const part of parts) {
     const input = await readFile('assets/music/' + part + '.flac')
@@ -40,16 +40,16 @@ async function encode(decoder, parts) {
   }
   output.push(encoder.flush())
   // Raw LAME frames have 576 samples of encoder and 529 of decoder delay.
-  return { data: Buffer.concat(output.map(bytes => Buffer.from(bytes))).toString('base64'),
+  return { data: media.add('mp3', Buffer.concat(output.map(bytes => Buffer.from(bytes)))),
     start: (frame + 576 + 529) / rate, length: size / rate }
 }
 
-export async function soundtrack() {
+export async function soundtrack(media) {
   const decoder = new FLACDecoder()
   await decoder.ready
   const songs = {}
   try {
-    for (const [name, parts] of Object.entries(tracks)) songs[name] = await encode(decoder, parts)
+    for (const [name, parts] of Object.entries(tracks)) songs[name] = await encode(decoder, parts, media)
   } finally {
     decoder.free()
   }
