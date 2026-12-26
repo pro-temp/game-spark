@@ -1,17 +1,20 @@
 import { errors } from './copy.js'
 import { clips, tracks } from 'virtual:audio'
-import { bytes } from './embedded.js'
+import { SampleBank, decodeSound as decode } from '../../shared/media.ts'
 
 // Playback gain relative to the quietest master. The three loops measure
 // -17.1, -9.9 and -12.8 LUFS before mixing.
 const levels={voyage:1,hope:.44,pursuit:.61}
 const playlist=['','voyage','hope','pursuit']
-const decode=(ctx,data)=>ctx.decodeAudioData(bytes(data).buffer)
+// Only sounds reachable on the first button press need to be warm before
+// activation. Load the rest once the player engages with a sound-enabled game.
+const opening=['tap','switch','beads','salvo','report','rumble','ting','crack']
+const arrival=['roar','splash','bass','rumble','chime']
 
 export class Sound {
   constructor(log) {
     this.log=log
-    this.bank={}
+    this.bank=new SampleBank(clips,errors.decode)
     this.cool=new Map()
     this.voices=0
     this.beat=0
@@ -40,15 +43,17 @@ export class Sound {
       return channel
     })
     this.mix()
-    for(const [id,data] of Object.entries(clips)){
-      decode(ctx,data).then(buffer=>{this.bank[id]=buffer})
-        .catch(error=>console.warn(errors.decode,id,error))
-    }
+  }
+
+  prepare(ids) {
+    if(!this.ctx||!this.log.sound||!this.log.soundVolume)return
+    this.bank.prepare(this.ctx,ids)
   }
 
   wake() {
     if(!this.ctx||document.hidden)return
     const intro=!this.engaged&&this.game&&this.game.phase==='arrival'
+    if(!this.engaged)this.prepare()
     this.engaged=true
     if(this.ctx.state==='suspended')this.ctx.resume()
     this.score()
@@ -60,11 +65,13 @@ export class Sound {
     const t=this.ctx.currentTime
     this.music.gain.setTargetAtTime(this.log.music?this.log.musicVolume*.005:0,t,.045)
     this.sfx.gain.setTargetAtTime(this.log.sound?this.log.soundVolume*.012:0,t,.014)
+    this.prepare(this.engaged?undefined:opening)
     this.score()
   }
 
   scene(game){
     this.game=game
+    if(!this.engaged&&game.phase==='arrival')this.prepare(arrival)
     this.theme=game.level.boss?'pursuit':game.mode==='duel'||game.theme%2?'hope':'voyage'
     this.cool.clear()
     this.beat=0
@@ -98,6 +105,7 @@ export class Sound {
       source.start(t,start)
       this.song={source,gain}
     }catch(error){
+      if(serial===this.change)this.requested=''
       console.warn(errors.music,name,error)
     }
   }
@@ -109,7 +117,7 @@ export class Sound {
   }
 
   clip(id,volume,rate=1,delay=0,offset=0,length=0,bus=this.sfx) {
-    const buffer=this.bank[id]
+    const buffer=this.bank.buffers[id]
     if(!buffer||this.voices>=24)return
     const ctx=this.ctx
     const source=ctx.createBufferSource(),gain=ctx.createGain()

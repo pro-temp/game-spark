@@ -157,7 +157,7 @@ export class Fan {
           Math.max(ny,y)<Math.min(sky[Math.floor(nx/STRIP)],sky[Math.floor(x/STRIP)])){
           x=nx;y=ny;vx+=ax;vy+=ay
         }else{
-          // Match Salvo.trace's substeps. A hit on a fort is terminal.
+          // Match the substeps in flight/trajectory.js. A fort hit is terminal.
           // Other contacts can change the path, so replay those ticks
           // with the full rules, in original spawn order.
           const n=Math.max(1,Math.ceil(Math.max(Math.abs(vx),Math.abs(vy))*dt/2.8)),h=dt/n
