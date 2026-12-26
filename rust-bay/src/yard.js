@@ -348,13 +348,14 @@ export function surfaceURL(area){
 
 export function makeYard(scene, material) {
   const loader = new TextureLoader()
-  const maps = surfaces.map(url => {
-    const map = loader.load(url)
-    map.colorSpace = SRGBColorSpace
-    map.anisotropy = 8
-    return map
+  const maps = []
+  // Keep a visible deck until the actual WebP is ready. Re-entering a
+  // zone retries a failed texture, without rebuilding its scenery.
+  const waiting = canvasMap(1, 1, c => {
+    c.fillStyle = '#928878'
+    c.fillRect(0, 0, 1, 1)
   })
-  const floor = flat(scene, new MeshLambertMaterial({map: maps[0]}), 32, 32, 0, 0, 0)
+  const floor = flat(scene, new MeshLambertMaterial({ map: waiting }), 32, 32, 0, 0, 0)
   floor.receiveShadow = true
   const rng = randomStream(209)
   const m = new Shapes()
@@ -399,7 +400,19 @@ export function makeYard(scene, material) {
       for (const zone of zones.values())zone.group.visible=zone===active
       scraped.color.setHex([0xffffff,0xffecdc,0xc1cde1,0xabcbdf,0xffddb4,0xbbd0aa,0xbd9f9f,0xa1b4d8,0xd6ad8a,0xa1d7de,0xdce3d1,0xb8bfed][index])
       scraped.color.multiplyScalar(1.36)
-      floor.material.map = maps[index]
+      if (!maps[index]) {
+        const url = surfaces[index]
+        // null marks a prior HTTP failure. A new request for the same URL
+        // can otherwise keep receiving the browser's cached 404.
+        const retry = maps[index] === null && !url.startsWith('data:')
+        const map = loader.load(retry ? url + '?retry=' + Date.now() : url, texture => {
+          if (active === zones.get(index)) floor.material.map = texture
+        }, undefined, () => { maps[index] = null })
+        map.colorSpace = SRGBColorSpace
+        map.anisotropy = 8
+        maps[index] = map
+      }
+      floor.material.map = maps[index].image ? maps[index] : waiting
       floor.material.color.set(light.floor)
       ocean.tint.value.set(light.ocean)
       grass.visible = index === 0

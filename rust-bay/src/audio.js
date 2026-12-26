@@ -1,3 +1,4 @@
+import { SampleBank } from '../../shared/media.ts'
 import { errors } from './copy.js'
 import pulse from '../assets/audio/pulse.flac'
 import bolt from '../assets/audio/bolt.flac'
@@ -32,14 +33,14 @@ const samples = {
 export class Sound {
   constructor(enabled) {
     this.enabled = enabled
-    this.buffers = {}
+    this.bank = new SampleBank(samples, errors.decode)
     this.last = {}
     this.sources = new Set()
     this.chain = 0
   }
 
-  // The initial gesture owns the AudioContext. Only embedded bytes are decoded.
-  unlock() {
+  // Load samples after the first gesture with audio enabled.
+  unlock(reenabled = false) {
     if (!this.enabled || !window.AudioContext) return
     if (!this.ctx) {
       const ctx = this.ctx = new AudioContext()
@@ -54,14 +55,8 @@ export class Sound {
       const output = ctx.createGain()
       output.gain.value = 0.84
       this.master.connect(limiter).connect(output).connect(ctx.destination)
-      for (const [id, uri] of Object.entries(samples)) {
-        const raw = atob(uri.slice(uri.indexOf(',') + 1))
-        const bytes = Uint8Array.from(raw, c => c.charCodeAt(0))
-        ctx.decodeAudioData(bytes.buffer).then(buffer => {
-          this.buffers[id] = buffer
-        }).catch(error => console.warn(errors.decode, id, error))
-      }
-    }
+      this.bank.prepare(ctx)
+    } else if (reenabled) this.bank.prepare(this.ctx)
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(error => console.warn(errors.audio, error))
   }
 
@@ -73,12 +68,12 @@ export class Sound {
   }
 
   play(id, volume, rate = 1, interval = 0, pan = 0, delay = 0) {
-    if (!this.enabled || !this.buffers[id]) return
+    if (!this.enabled || !this.bank.buffers[id]) return
     const ctx = this.ctx, now = ctx.currentTime
     if (id in this.last && now - this.last[id] < interval) return
     this.last[id] = now
     const source = ctx.createBufferSource()
-    source.buffer = this.buffers[id]
+    source.buffer = this.bank.buffers[id]
     source.playbackRate.value = rate
     const gain = ctx.createGain()
     gain.gain.value = volume
