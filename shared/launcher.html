@@ -7,19 +7,18 @@
 <script>
 {
   const error = document.getElementById('bundleError')
-  if (error.open) {
-    const retry = error.querySelector('button')
-    retry.onclick = async () => {
-      // Refresh a cached 404 before reloading the page. A new release may
-      // also have changed the script name since this document was served.
-      retry.disabled = true
-      try {
-        const response = await fetch(document.getElementById('gameBundle').src, { cache: 'reload' })
-        if (response.ok) await response.arrayBuffer()
-        location.reload()
-      } catch {
-        retry.disabled = false
-      }
+  const retry = error.querySelector('button')
+  retry.onclick = async () => {
+    // Refresh a cached 404 before reloading the page. A new release may
+    // also have changed the script name since this document was served.
+    retry.disabled = true
+    try {
+      const url = error.dataset.asset || document.getElementById('gameBundle').src
+      const response = await fetch(url, { cache: 'reload' })
+      if (response.ok) await response.arrayBuffer()
+      location.reload()
+    } catch {
+      retry.disabled = false
     }
   }
 }

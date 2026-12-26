@@ -44,6 +44,19 @@ export class SampleBank {
   }
 }
 
+// The web launcher can refresh the actual failed resource, even when
+// an intermediary cached the negative response. Embedded builds retain
+// their game-specific decode error message.
+export function offerReload(source: string) {
+  const dialog = document.getElementById('bundleError')
+  if (!(dialog instanceof HTMLDialogElement)) return false
+  if (!dialog.open) {
+    dialog.dataset.asset = source
+    dialog.showModal()
+  }
+  return true
+}
+
 export interface Atlas {
   // Menu thumbnails and individual stages keep their own cacheable URLs.
   urls: Record<string, string>
@@ -55,7 +68,11 @@ export interface Atlas {
 // original WebP files without rasterizing or re-encoding them. These URLs
 // belong to the document's permanent sprite cache, never to a single run.
 export async function openAtlas({ urls, sheet, frames }: Atlas): Promise<Record<string, string>> {
-  const blob = new Blob([await readBytes(sheet)])
+  const data = await readBytes(sheet).catch(error => {
+    offerReload(sheet)
+    throw error
+  })
+  const blob = new Blob([data])
   let start = 0
   for (const [key, length] of frames) {
     urls[key] = URL.createObjectURL(blob.slice(start, start + length, 'image/webp'))
