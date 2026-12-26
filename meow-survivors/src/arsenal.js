@@ -15,14 +15,14 @@ export const workshopWeapons = {
   shuttle:    tool(26, .82, '#95fff6', 'eye'),
   sunMirror:  tool(32, 1.44, '#ffe08c', 'north', { pair: 'south', full: true, rare: true }),
   tideShell:  tool(27, 1.26, '#a9ffed', 'east', { pair: 'west', full: true, rare: true }),
-  loaf:       tool(38, 1.82, '#ffb467', 'heart', { pair: 'emberHeart', full: true }),
+  loaf:       tool(38, 1.5, '#ffb467', 'heart', { pair: 'emberHeart', full: true }),
   parasol:    tool(32, 1.28, '#ff758b', 'guard', { full: true }),
   anchor:     tool(60, 1.77, '#7aacff', 'magnet', { pair: 'weight', full: true }),
   broom:      tool(28, .77, '#c2f772', 'coinTree'),
   chime:      tool(22, 1.04, '#60ecff', 'clock', { pair: 'book', full: true }),
   nib:        tool(22, .6, '#a398ff', '', { cap: 6 }),
   scope:      tool(87, 1.18, '#ffe6a4', '', { cap: 5 }),
-  pinwheel:   tool(29, .88, '#ff78aa', '', { cap: 4 }),
+  pinwheel:   tool(36, .88, '#ff78aa', '', { cap: 4 }),
   drum:       tool(38, 1.55, '#ff9765', '', { cap: 6 }),
   pod:        tool(19, .54, '#b3fe61'),
   horseshoe:  tool(27, .87, '#6fceff'),
@@ -56,6 +56,10 @@ export const branchIds = Object.keys(branchWeapons)
 export const giftIds = Object.keys(giftWeapons)
 export const boxes = ['choice', 'creel', 'evoBox', 'charmBox']
 export const secondBrush = 'scroll'
+export const aimRange = 410
+// Measured from each sound wave to the near edge of a target. Area
+// upgrades widen control without moving the full-damage boundary.
+export const bellScale = edge => edge <= 240 ? 1 : edge >= 349 ? .15 : 1 - .85 * (edge - 240) / (349 - 240)
 export const charmCap = id => masks.includes(id) ? 1 : id === 'mimic' || id === 'bag' ? 3 :
   id === 'emberHeart' ? 2 : mapCharms.includes(id) ? 8 : 5
 // Each attack family has its own set of useful limit upgrades. Projectile

@@ -1,6 +1,6 @@
 import { TAU, bearing, offset, distance2, weapons } from './data.js'
 import { areaOf, persistence } from './forge.js'
-import { limitFamilies } from './arsenal.js'
+import { aimRange, limitFamilies } from './arsenal.js'
 
 // Each moving object is simulated on the fixed clock. Placed threads retain
 // their world coordinates until the next stop, including across a checkpoint.
@@ -33,7 +33,7 @@ export function excursion(g, w, origin, target, base, extra, tools) {
   switch (id) {
     case 'kite':
       fan(n + 1, .36, (a, i) => {
-        const b = fire(a, 297, 1.6, 19, 7, 1, from(a + Math.PI, 37))
+        const b = fire(a, 297 * (evo ? 1.25 : 1), 1.6, 19, evo ? 8 : 7, 1, from(a + Math.PI, 37))
         b.sway = i % 2 ? 4.2 : -4.2
         if (evo) b.seek = 6
       })
@@ -142,7 +142,7 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       }
       break
     case 'loaf':
-      lob(target, 129, .4, 1.7)
+      lob(target, 129, .25, 1.7)
       if (evo) { pulse(origin, 162); g.heal(3) }
       break
     case 'parasol':
@@ -180,14 +180,18 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       beam(origin, bearing(origin, aim), 648, 13, 1.45)
       break
     }
-    case 'pinwheel':
+    case 'pinwheel': {
+      const shape = Math.floor((casts - 1) / 4) % 3
+      // Keep the blossom ring around the cat in a crowd; a distant target
+      // needs the near edge of the first flower to reach its approach path.
+      const bloom = shape === 2 ? Math.max(170, Math.sqrt(distance2(origin, target)) - 74) : 0
       ring(4 + n, a => {
-        const shape = Math.floor((casts - 1) / 4) % 3
-        if (shape === 0) fire(a + spin, 240, 1.43, 16, 12).turn = 1.82
-        if (shape === 1) beam(origin, a, 355, 14)
-        if (shape === 2) lob(from(a, 170), 96, .28)
+        if (shape === 0) fire(a + spin, 285, 1.43, 16, 12).turn = 1.65
+        if (shape === 1) beam(origin, a, aimRange, 14)
+        if (shape === 2) lob(from(a, bloom), 96, .28)
       })
       break
+    }
     case 'drum':
       pulse(origin, 235, 1, 158)
       if (casts % 3 === 0) { lob(origin, 326, .27, 1.6); g.haste = Math.max(g.haste, .7) }
@@ -256,7 +260,7 @@ export function excursion(g, w, origin, target, base, extra, tools) {
       const struck = new Set()
       let point = origin
       for (let i = 0; i < n + 3; i++) {
-        const e = closest(g, point, 345, struck)
+        const e = closest(g, point, i ? 345 : aimRange, struck)
         if (!e) break
         beam(point, bearing(point, e), Math.sqrt(distance2(point, e)), 16)
         e.slow = 1

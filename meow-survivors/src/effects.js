@@ -1,4 +1,5 @@
 import { TAU, distance2, offset } from './data.js'
+import { bellScale } from './arsenal.js'
 import { flash } from './vfx.js'
 import { fleck } from './trails.js'
 import { beam, lightning } from './beams.js'
@@ -125,11 +126,32 @@ function explosion(c, f, t) {
     circle(c, x, y, radius, color + '14', color + '99', 2)
     return
   }
-  const torque = weapon === 'bell' || weapon === 'star' ? .25 : inward ? -1.46 : .83
+  if (weapon === 'bell') {
+    // The fixed gold rim marks the instant of projectile removal. Delayed
+    // echoes and companion waves travel outwards but do not clear shots.
+    if (f.clearRadius && t < .46) {
+      c.save()
+      c.globalAlpha *= 1 - t / .46
+      circle(c, x, y, f.clearRadius, '#ffe87412', '#fff2ab', 2.8)
+      if (!soft) for (let i = 0; i < 8; i++) {
+        const a = i * TAU / 8 + .32
+        sparkle(c, x + Math.cos(a) * f.clearRadius, y + Math.sin(a) * f.clearRadius, 8, '#fffbe3')
+      }
+      c.restore()
+    }
+    const front = Math.min(r, radius)
+    flash(c, splash, x, y, front, bellScale(front), t * .25)
+    if (!soft) {
+      const inner = front * (.57 + t * .43)
+      flash(c, 'soundwave', x, y, inner, .79 * bellScale(inner), -t * .47)
+    }
+    return
+  }
+  const torque = weapon === 'star' ? .25 : inward ? -1.46 : .83
   const spin = weapon === 'loaf' ? 0 : t * torque
   flash(c, splash, x, y, radius, 1, spin)
   if (soft) return
-  if (weapon === 'bell' || weapon === 'drum') {
+  if (weapon === 'drum') {
     flash(c, 'soundwave', x, y, radius * (.57 + t * .47), .79, -t * .47)
   } else if (weapon === 'rocket' || weapon === 'star' || weapon === 'sunbird') {
     flash(c, weapon === 'star' ? 'starlight' : 'blast', x, y, radius * .75, alpha, -t)
@@ -295,7 +317,7 @@ export class Effects {
           continue
         }
       }
-      if (e.kind === 'burst' && list.some(f => f.kind === 'burst' && f.weapon === e.weapon &&
+      if (e.kind === 'burst' && list.some(f => f.kind === 'burst' && f.weapon === e.weapon && f.clearRadius === e.clearRadius &&
           f.age < .13 && distance2(f, e) < (e.r * .45) ** 2)) continue
       if (e.kind === 'hurt') {
         this.damage = .4

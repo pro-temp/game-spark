@@ -3,7 +3,7 @@ import { excursion } from './moves.js'
 import { blocked } from './terrain.js'
 import { cooldown } from './traits.js'
 import { areaOf, velocity, persistence } from './forge.js'
-import { branchIds } from './arsenal.js'
+import { aimRange, bellScale, branchIds } from './arsenal.js'
 import { tickCharms } from './omens.js'
 
 export function closest(g, point, range, skip) {
@@ -16,15 +16,19 @@ export function closest(g, point, range, skip) {
   return target
 }
 
-export function burst(g, center, r, damage, w, color, knock = 55, chill = 0, source = w ? w.id : '') {
+export function burst(g, center, r, damage, w, color, knock = 55, chill = 0, source = w ? w.id : '', clearRadius = 0) {
   let down = 0
   for (const e of g.enemies) {
-    if (e.hp <= 0 || distance2(e, center) > (r + e.r) ** 2) continue
-    g.hit(e, damage, w, knock, source)
+    if (e.hp <= 0) continue
+    const d2 = distance2(e, center)
+    if (d2 > (r + e.r) ** 2) continue
+    const power = source === 'bell' ? damage * bellScale(Math.sqrt(d2) - e.r) : damage
+    g.hit(e, power, w, knock, source)
     if (e.hp <= 0 && !e.lantern) down++
     e.slow = Math.max(e.slow, chill)
   }
-  g.event('burst', center, { r, color, weapon: source, inward: knock < 0, evolved: Boolean(w && w.evolved) })
+  if (clearRadius && g.hostile.length) g.hostile = g.hostile.filter(b => distance2(b, center) > clearRadius ** 2)
+  g.event('burst', center, { r, color, weapon: source, inward: knock < 0, evolved: Boolean(w && w.evolved), clearRadius })
   return down
 }
 
@@ -157,12 +161,9 @@ function cast(g, w, from, target, bonus = 1) {
     }
     case 'bell': {
       const r = (139 + rank * 13) * area
-      burst(g, from, r, strength, w, color, 177, .48 * s.time * persistence(w))
+      burst(g, from, r, strength, w, color, 177, .48 * s.time * persistence(w), id, evo ? Math.min(r, 200) : 0)
       if (w.mastery) for (const cat of g.allies) burst(g, cat, r * .62, strength * .47, w, color)
-      if (evo) {
-        impact(g, w, 'echo', from, strength, r * 1.25, .24)
-        g.hostile = g.hostile.filter(b => distance2(b, from) > r * r)
-      }
+      if (evo) impact(g, w, 'echo', from, strength, r * 1.25, .24)
       break
     }
     case 'feather': {
@@ -406,6 +407,20 @@ function updateZones(g) {
   g.zones.length = n
 }
 
+// Avoid spending a close defence on an enemy that has not reached it.
+// Wide sweeps get a shorter head start than aimed shots and delayed drops.
+const closeArms = new Set(['ice', 'top', 'blossomFan', 'fork', 'marble', 'parasol', 'drum', 'pod', 'dragon',
+  'helm', 'puff', 'octo'])
+const sweepingArms = new Set(['fish', 'kite', 'sakura', 'sunMirror', 'chime', 'horseshoe', 'nacre', 'jelly'])
+
+function acquisition(g, w) {
+  if (w.id === 'bell') return (154 + w.rank * 13) * areaOf(g, w)
+  if (w.id === 'paw') return 247 + w.rank * 15
+  if (w.id === 'scope') return 630
+  if (closeArms.has(w.id)) return 349
+  return sweepingArms.has(w.id) ? 356 : aimRange
+}
+
 export function attack(g) {
   tickCharms(g, tools)
   const p = g.p
@@ -413,10 +428,8 @@ export function attack(g) {
   for (const w of g.arms) {
     w.delay -= dt
     if (w.delay > 0) continue
-    const range = w.id === 'bell' ? (154 + w.rank * 13) * areaOf(g, w) :
-      w.id === 'paw' ? 247 + w.rank * 15 : 349
     const moving = w.id === 'ribbon' || w.id === 'broom' || w.id === 'candle'
-    const t = moving ? { x: p.x + p.dx, y: p.y + p.dy } : g.dawn ? g.boss : closest(g, p, w.id === 'scope' ? 630 : range)
+    const t = moving ? { x: p.x + p.dx, y: p.y + p.dy } : g.dawn ? g.boss : closest(g, p, acquisition(g, w))
     if (!t) continue
     w.casts++
     cast(g, w, p, t)
