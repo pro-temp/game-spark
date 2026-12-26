@@ -1,6 +1,6 @@
 import { trail, page, ui, heroes, lands, arms, charms, pacts, badges, expedition as trip, relics, mastery, wares,
   upgrades, gearText, nightbook as book, stampNotes, camp, trek, vows, forge, patrol, rules, escapeHTML as esc } from './copy.js'
-import { weapons, weaponFor, blessings, blessingIcons, evolvedIcon, MAX_WEAPONS, MAX_CHARMS } from './data.js'
+import { weapons, weaponsFor, blessings, blessingIcons, evolvedIcon, MAX_WEAPONS, MAX_CHARMS } from './data.js'
 import { stockFor, tradePrice, canTrade, visibleSite } from './exploration.js'
 import { armor, cooldown, moveSpeed } from './traits.js'
 import { canEvolve, omenIcons } from './rewards.js'
@@ -9,8 +9,8 @@ import { rewardTypes, recipes, requirements } from './forge.js'
 import { objective, progressOf } from './voyage.js'
 import { oathIcons, armSlots, shadowOaths } from './collection.js'
 import { recipient } from './party.js'
-import { matchText, itemName, storyProgress, tacticButton, storyNews } from './camp.js'
-import { pic, money, stamp, tag, key, action, icon, primary, heading, round, clock, quantity, note } from './widgets.js'
+import { matchText, itemName, storyProgress, tacticButton, storyNews, formName } from './camp.js'
+import { pic, portrait, money, stamp, tag, key, action, icon, primary, heading, round, clock, quantity, note } from './widgets.js'
 
 const perkIcon = id => blessingIcons[blessings.indexOf(id)]
 const signIcon = id => oathIcons[id]
@@ -29,9 +29,11 @@ function reward(g, card) {
       return [id, arms[id][0], details, level, name, w.pair || w.full ? matchText(id) : charms[name][0], item && canEvolve(g, item) || (!w.full && Boolean(g.charms[name]))]
     }
     case 'charm': {
-      const weapon = weaponFor(id)
+      const matches = weaponsFor(id)
+      const carried = matches.find(key => g.arms.some(w => w.id === key))
+      const weapon = carried || matches[0]
       if (!weapon) return [id, charms[id][0], charms[id][1], level]
-      return [id, charms[id][0], charms[id][1], level, weapon, arms[weapon][0], g.arms.some(w => w.id === weapon)]
+      return [id, charms[id][0], charms[id][1], level, weapon, arms[weapon][0], Boolean(carried)]
     }
     case 'ward': return [id, ...gearText.ward[id], book.ward]
     case 'omen': return [omenIcons[id], ...gearText.omen[id], book.omens]
@@ -99,7 +101,7 @@ export function decision(g, sealing = false) {
     title = trail.masks
     art = 'mimic'
   } else if (type === 'curtain') {
-    title = lands[22][0]
+    title = lands[g.stage][0]
   } else if (type === 'chest') {
     const special = cards.find(i => i.kind === 'union' || i.kind === 'gift')
     title = special ? forge[special.kind] : cards.some(i => i.kind === 'evolve') ? ui.evolve : ui.loot
@@ -139,7 +141,7 @@ export function decision(g, sealing = false) {
   if (!choose) buttons.push(primary('accept', type === 'tower' ? trip.close : ui.take))
   return `<header class="choice-head">
       <h2>${art ? pic(art) : ''}${esc(title)}</h2>${badge}
-      ${g.members.length ? `<span class="row choosing">${pic(owner.hero)}${esc(heroes[owner.hero][0])}</span>` : ''}
+      ${g.members.length ? `<span class="row choosing">${pic(portrait(owner.hero, owner.form))}${esc(heroes[owner.hero][0])}</span>` : ''}
       ${manual}
     </header>
     <div class="sheet choice-sheet ${type}">
@@ -252,7 +254,7 @@ function details(g) {
   ]
   const talents = [tag(patrol.limit({ n: armSlots(g) })), ...g.flags.map(id => tag(rules[id][0])),
     g.trait.feast ? tag(ui.canCount({ n: g.meals }), 'mint') : '',
-    g.form ? tag(camp.forms[g.form][0], 'tint') : '',
+    g.form ? tag(formName(g.hero, g.form), 'tint') : '',
     g.ward ? tag(gearText.ward[g.ward][0], 'mint') : '',
     g.pacifist ? tag(book.emptyPaws, 'tint') : '',
     g.signs.includes('coinBurst') ? tag(book.firework({ n: g.sparkBonus }), 'mint') : '',
@@ -310,7 +312,7 @@ function task(g) {
 
 function squadDetails(g) {
   return g.members.map(m => `<section class="squad-report">
-    <div class="row">${pic(m.hero)}<b>${esc(heroes[m.hero][0])}</b>${tag(ui.lv({ n: m.level }))}
+    <div class="row">${pic(portrait(m.hero, m.form))}<b>${esc(heroes[m.hero][0])}</b>${tag(ui.lv({ n: m.level }))}
       ${tag(m.outcome ? trail.rest : quantity(Math.ceil(m.p.hp), m.s.hp), 'mint')}${tacticButton(m)}</div>
     <details><summary>${esc(ui.pack)}</summary>${equipment(m)}</details>
   </section>`).join('')
@@ -324,7 +326,7 @@ export function pause(g, demo) {
         <section>
           <details class="leader-info">
             <summary class="row leader" title="${esc(ui.talent)}">
-              ${pic(g.hero)}<div><h3>${esc(name)} <small>${esc(ui.lv({ n: g.level }))}</small></h3>
+              ${pic(portrait(g.hero, g.form))}<div><h3>${esc(name)} <small>${esc(ui.lv({ n: g.level }))}</small></h3>
               <p>${esc(g.story ? trek.pages[g.story][0] : lands[g.stage][0])} · ${clock(g.time)}</p></div>
               <span class="spacer"></span>${money(g.fish)}
             </summary>

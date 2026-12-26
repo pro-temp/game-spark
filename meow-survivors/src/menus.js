@@ -4,13 +4,13 @@ import { maxSlots, gear, knows, untrained } from './collection.js'
 import { clearedBy } from './nightbook.js'
 import { shelf, medals, hunt } from './ledger.js'
 export { saveSlots } from './ledger.js'
-import { category, categories, routesFor, stageGate, choices } from './routes.js'
+import { category, categories, routesFor, stageGate, choices, relicsFor, sideTrip } from './routes.js'
 export const modeUnlock = id => trail.blocked({ name: relics[id][0] })
 export { modeHint } from './camp.js'
 import { squadFor } from './party.js'
 import { branchIds, giftIds, specialCharms, masks } from './arsenal.js'
 import { requirements } from './forge.js'
-import { matchText, recipeBook, requirement, catCondition, mapCats, openingCard } from './camp.js'
+import { matchText, starterInfo, recipeBook, requirement, catCondition, mapCats, openingCard } from './camp.js'
 import { goals, goalIds, complete, unclaimed, unlocked, openMap, openMode, invested, canBuyTalent } from './progress.js'
 import { offers, canRecruit, listedCats } from './recruitment.js'
 import { $, fill, pic, money, stamp, tag, key, action, icon, round, primary, heading, bookTabs, quantity, note, clock, titleMark } from './widgets.js'
@@ -49,7 +49,7 @@ export function home(save) {
 const normalize = text => text.normalize('NFKD').toLowerCase().replace(/[\s'’·\p{M}-]/gu, '')
 const searchTerms = catIds.map(id => {
   const [name, breed, talent, effect, aliases] = heroes[id]
-  const details = [talent, effect, arms[cats[id].weapon][0]].map(normalize)
+  const details = [talent, effect, starterInfo(id).name].map(normalize)
   return { id, name: normalize(name), breed: normalize(breed), aliases: normalize(aliases), details }
 })
 export const catsPerPage = 12
@@ -117,8 +117,10 @@ export function catSelection(save, matches, hero) {
     const status = owned ? (save.winners.includes(id) ? ui.finished : ui.ownedCat) :
       ready ? ui.countAction({ label: ui.buyCat, n: offers.get(id).cost }) : catCondition(id)
     const [name, breed] = heroes[id]
-    const label = esc(ui.catChoice({ name, breed, status }))
-    return action('hero', `${pic(cats[id].weapon, 'cat-weapon')}${mark}${pic(id, 'cat-face')}<b>${esc(name)}</b>`,
+    const first = starterInfo(id)
+    const info = ui.catChoice({ name, breed, status })
+    const label = esc(cats[id].evolved ? camp.combined({ names: [info, first.name] }) : info)
+    return action('hero', `${pic(first.image, 'cat-weapon')}${mark}${pic(id, 'cat-face')}<b>${esc(name)}</b>`,
       `cat-card ${hero === id ? 'selected' : ''} ${owned ? 'owned' : ready ? 'for-sale' : 'locked'}`,
       `data-id="${id}" aria-pressed="${hero === id}" title="${label}" aria-label="${label}" style="--hue:${cats[id].color}"`)
   }).join('')
@@ -128,14 +130,15 @@ export function catSelection(save, matches, hero) {
     training: { ...untrained(), ...save.training[hero] }, dice: { ...save.pearlsByCat[hero] },
     charms: {}, members: [], perks: [], signs: [], flags: [], meals: 0, blood: 0, hard: false
   })
-  const pairs = requirements(c.weapon).map(id =>
+  const first = starterInfo(hero)
+  const pairs = first.pairs.map(id =>
     `${icon('plus')}<span title="${esc(charms[id][0])}">${pic(id)}</span>`).join('')
   return `<section class="profile" style="--hue:${c.color}">
       <div class="cat-art">${icon('paw')}${pic(hero)}</div>
       <div class="bio">
         <h3>${esc(name)}${save.winners.includes(hero) ? pic('trophy', 'winner') : ''}<small>${esc(breed)}</small></h3>
-        <div class="starter" title="${esc(matchText(c.weapon))}">${stamp(c.weapon)}
-          <small>${esc(ui.first)}</small><b>${esc(arms[c.weapon][0])}</b>${pairs}</div>
+        <div class="starter" title="${esc(c.evolved ? first.effect : matchText(c.weapon))}">${stamp(first.image)}
+          <small>${esc(ui.first)}</small><b>${esc(first.name)}</b>${pairs}</div>
       </div>
       <p class="trait"><strong>${esc(talent)}</strong>${esc(effect)}</p>
       <div class="stats">
@@ -144,12 +147,11 @@ export function catSelection(save, matches, hero) {
       </div>
       ${catAction(save, hero)}
     </section>
-    <div class="cat-list">${roster}${visible.length <= 3 ? starterRecipe(c.weapon) : ''}</div>`
+    <div class="cat-list">${roster}${visible.length <= 3 ? starterRecipe(first) : ''}</div>`
 }
 
-function starterRecipe(id) {
-  const [name, effect, result, upgraded] = arms[id]
-  const parts = requirements(id).map(key => icon('plus') + pic(key)).join('')
+function starterRecipe({ image: id, name, effect, result, upgraded, pairs }) {
+  const parts = pairs.map(key => icon('plus') + pic(key)).join('')
   return `<div class="recipe starter-recipe">
     <div class="row">${pic(id)}${parts}${result ? icon('next') + pic(evolvedIcon(id)) : ''}</div>
     <b>${esc(result ? matchText(id) : name)}</b>
@@ -167,7 +169,7 @@ export const stageOrder = save => stageGroups(save).flat()
 
 // The theatre awards a choice of relics instead of placing them on the ground.
 function relicLine(save, stage) {
-  const ids = stage === 22 ? choices : maps[stage].relics
+  const ids = relicsFor(maps[stage])
   if (!ids.length) return ''
   return `<span class="relic-line">${ids.map(id =>
     `<span title="${esc(relics[id][0])}" class="stamp ${save.relics.includes(id) ? 'evo' : 'missing'}">${pic(id)}</span>`).join('')}</span>`
@@ -175,7 +177,7 @@ function relicLine(save, stage) {
 
 function destination(save, stage) {
   const m = maps[stage]
-  if (m.bonus) return [stage === 4 ? 'stall' : 'openChest', trip.bonus, lands[stage][1]]
+  if (m.bonus) return [m.bonus === 'market' ? 'stall' : 'openChest', trip.bonus, lands[stage][1]]
   if (!m.goal) return ['foe' + m.boss, ui.boss, foes[m.boss][0]]
   if (m.hidden) return ['thread', trail.goal, relics.thread[0]]
   if (m.special === 'finale' && choices.some(id => !save.relics.includes(id))) return ['gift', trail.goal, trail.startFinale]
@@ -204,7 +206,7 @@ export function mapPicker(save, config) {
       save.stages[i].wins ? '<span class="other-clear">' + icon('check') + '</span>' : ''
     const status = clearedBy(save, hero, i) ? notes.cleared({ name: heroes[hero][0] }) :
       save.stages[i].wins ? ui.finished : playable ? ui.open : ui.locked
-    return action('stage', `${pic('stage' + i, 'thumbnail')}<b>${esc(lands[i][0])}</b>
+    return action('stage', `${pic(maps[i].art, 'thumbnail')}<b>${esc(lands[i][0])}</b>
       <time>${esc(ui.minutes({ n: maps[i].minutes }))}</time>${badge}${relicLine(save, i)}`,
       `map-card ${stage === i ? 'selected' : ''} ${playable ? '' : 'locked'}`,
       `data-index="${i}" aria-pressed="${i === stage}" title="${esc(status)}"`)
@@ -231,7 +233,7 @@ export function mapPicker(save, config) {
       </section>
       <section class="map-info">
         <div class="map-main">
-          ${pic('stage' + stage, 'scenic')}
+          ${pic(m.art, 'scenic')}
           <h3>${esc(lands[stage][0])}<time>${esc(ui.minutes({ n: m.minutes }))}</time></h3>
           <div class="row guardian">${pic(targetIcon)}<small>${esc(targetLabel)}</small><b>${esc(target)}</b></div>
           ${relicLine(save, stage)}${hunt(save, stage)}
@@ -324,10 +326,14 @@ export function manual(save, g) {
 function book(save, tab) {
   if (tab === 'notes' || tab === 'omens') return shelf(save, tab)
   if ((tab === 'arms' || tab === 'foes') && !save.relics.includes('guide')) return note(trail.emptyGuide)
-  if (tab === 'relics') return `
-    <div class="award-list">${[...maps, { relics: ['shard', 'printBlock'] }].flatMap((map, i) => (i === 22 ? ['reverse', 'loop'] : map.relics).map(id =>
+  if (tab === 'relics') {
+    const sources = maps.flatMap((map, i) => relicsFor(map).map(id => [id, lands[i][0]]))
+    sources.push([sideTrip.relic, trail.cove], ['printBlock', notes.firstDuel])
+    return `
+    <div class="award-list">${sources.map(([id, source]) =>
       `<div class="award">${pic(id)}<div><b>${relics[id][0]}</b><p>${relics[id][1]}</p>
-      <small>${id === 'printBlock' ? notes.firstDuel : i === 25 ? trail.cove : lands[i][0]}</small></div>${save.relics.includes(id) ? icon('check') : icon('lock')}</div>`)).join('')}</div>`
+      <small>${esc(source)}</small></div>${save.relics.includes(id) ? icon('check') : icon('lock')}</div>`).join('')}</div>`
+  }
   if (tab === 'arms') return `<div class="camp-intro">${action('camp', camp.title + icon('next'), 'tiny')}${action('recipes', forge.manual, 'tiny')}</div>
     ${manual(save)}`
   if (tab === 'foes') return `<div class="award-list foes">${foes.map(([name, text], i) =>
@@ -336,7 +342,7 @@ function book(save, tab) {
   return `<div class="stats">${Object.entries(ui.records).map(([id, name]) =>
     key(name, id === 'best' ? clock(save.records[id]) : save.records[id])).join('')}</div>
     <div class="award-list history">${save.stages.map((stage, i) =>
-      `<div class="award">${pic('stage' + i)}<div><b>${lands[i][0]}</b><p>${ui.stageWins({ n: stage.wins })}</p>
+      `<div class="award">${pic(maps[i].art)}<div><b>${lands[i][0]}</b><p>${ui.stageWins({ n: stage.wins })}</p>
         <p>${ui.bestMap({ time: clock(stage.best), kills: stage.kills })}</p></div></div>`).join('')}</div>`
 }
 
@@ -344,7 +350,8 @@ export function album(save, matches) {
   if (!matches.length) return `<p class="explain" role="status">${esc(ui.noCat)}</p>`
   return `<div class="award-list">${matches.map(id => {
     const [name, breed, trait, text] = heroes[id]
-    const { weapon, color } = cats[id]
+    const { color } = cats[id]
+    const first = starterInfo(id)
     const owned = unlocked(save, id), ready = canRecruit(save, id)
     const status = owned ? tag(save.winners.includes(id) ? ui.finished : ui.ownedCat, 'mint') :
       ready ? money(offers.get(id).cost) : `<small>${esc(catCondition(id))}</small>`
@@ -356,7 +363,7 @@ export function album(save, matches) {
           <div><b>${esc(name)}</b><small>${esc(breed)}</small></div>${select}
         </div>
         <p class="trait"><strong>${esc(trait)}</strong>${esc(text)}</p>
-        <div class="row album-arm">${pic(weapon)}${esc(arms[weapon][0])}${status}</div>
+        <div class="row album-arm">${pic(first.image)}${esc(first.name)}${status}</div>
         ${owned ? medals(save, id) : ''}
       </article>`
   }).join('')}</div>`

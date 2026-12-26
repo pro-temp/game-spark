@@ -3,7 +3,7 @@ import { formSquad, march, chooseFor, advanceSquad, dispatchChest, dispatchBox, 
 import { choices, initRoute } from './routes.js'
 import { layout, constrain, guideInput } from './terrain.js'
 import { availableCats } from './recruitment.js'
-import { arm, xpTarget, levelUp, rescue, mastery, companions, openMask, xpFactor, drawOmen, undertow } from './rewards.js'
+import { arm, startingArm, xpTarget, levelUp, rescue, mastery, companions, openMask, xpFactor, drawOmen, undertow } from './rewards.js'
 import { survey, pulse, explore, ring, leaveRoom, lootLamp, revisit } from './exploration.js'
 import { prepare, introduce, supplies } from './collection.js'
 import { storyLoot } from './voyage.js'
@@ -50,7 +50,7 @@ export class Run {
     this.skips = 2 * upgrades.skip
     this.lives = upgrades.lives
     this.nextGift = 13
-    this.arms = this.pacifist ? [] : [arm(cats[hero].weapon)]
+    this.arms = this.pacifist ? [] : [startingArm(hero)]
     if (this.story && profile.delivery) {
       if (profile.delivery === this.arms[0].id) this.arms[0].rank++
       else this.arms.push(arm(profile.delivery))
@@ -110,7 +110,7 @@ export class Run {
       this.drop('xp', this.p, 160)
       this.drop('evoBox', offset(this.p, 0, 130))
     }
-    if (this.stage === 22) {
+    if (this.map.special === 'finale') {
       const cards = choices.filter(id => !this.relics.includes(id)).map(id => ({ id, kind: 'relic' }))
       if (cards.length) this.menu = { type: 'curtain', cards }
     }

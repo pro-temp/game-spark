@@ -1,9 +1,10 @@
 import { gearText, nightbook as book, trail, ui, arms, charms, foes, lands, heroes, relics, expedition as trip, forge, camp, trek, patrol, escapeHTML as esc } from './copy.js'
 import { objective, progressOf } from './voyage.js'
 import { secrets } from './collection.js'
+import { formName } from './camp.js'
 import { distance2, evolvedIcon, dropIcon, MAX_WEAPONS, MAX_CHARMS } from './data.js'
 import { canEvolve, xpTarget } from './rewards.js'
-import { $, action, clock, quantity, fill, images, stamp, tag, pic } from './widgets.js'
+import { $, action, clock, quantity, fill, images, portrait, stamp, tag, pic } from './widgets.js'
 
 export function weaponIcon(w) {
   if (w.crowned) return 'tideCrown'
@@ -67,7 +68,7 @@ function message(e) {
     case 'toll': return trail.needFish
     case 'dive': return trail.cove
     case 'victory': case 'duel': case 'cardBoss': return trail[e.kind]
-    case 'awaken': return patrol.awaken({ name: camp.forms[e.form][0] })
+    case 'awaken': return patrol.awaken({ name: formName(e.hero, e.form) })
     case 'fever': case 'inside': case 'outside': return patrol[e.kind]
     case 'passage': return patrol.opened
     case 'roomPrize': return patrol.prize
@@ -106,7 +107,6 @@ export class Hud {
 
   constructor(g, demo, settings) {
     this.settings = settings
-    $('face').src = images[g.hero].src
     $('demo').hidden = !demo
     $('demo').innerHTML = demo ? `<div>${ui.titleDemo}<small>${ui.demoHint}</small></div>
       ${action('takeover', ui.takeover, 'gold')}${action('official', ui.startNow, 'ghost')}` : ''
@@ -136,6 +136,11 @@ export class Hud {
 
   update(g) {
     const p = g.p
+    const face = portrait(g.hero, g.form)
+    if (face !== this.face) {
+      this.face = face
+      $('face').src = images[face].src
+    }
     const gear = pack(g)
     $('rank').textContent = ui.lv({ n: g.level })
     if (this.signature !== gear) {

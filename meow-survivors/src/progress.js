@@ -1,10 +1,10 @@
-import { catIds, maps, talents, price, modeFor, modes, modifiers, clamp, regular, stormRate } from './data.js'
+import { catIds, maps, talents, price, modeFor, modes, modifiers, clamp, regular, stormRate, baseEvolutions } from './data.js'
 import { starter, offers, legacyInvitations, canRecruit, availableCats, openMap, unlocked } from './recruitment.js'
 import { gear, oaths, known, maxSlots, hasOath, outfitOpen, keepLicences } from './collection.js'
-import { newStory, logStory, restoreStory } from './voyage.js'
+import { newStory, logStory, restoreStory, baseChapters } from './voyage.js'
 
 import { newCounters, markPatrol } from './nightbook.js'
-import { openMode, routesFor, nextMain, modeRelic, initRouteSave, settleRoute } from './routes.js'
+import { openMode, routesFor, nextMain, modeRelic, initRouteSave, settleRoute, baseMaps } from './routes.js'
 
 export { openMap, unlocked, openMode }
 
@@ -56,7 +56,7 @@ const stageRecord = () => ({ wins: 0, best: 0, kills: 0, level: 0, crown: false,
 
 export function freshSave(slot = 0) {
   return {
-    schema: 5, slot, tactics: {}, clearBook: {}, legacyCards: [], omenBook: [],
+    schema: 6, slot, expansions: {}, tactics: {}, clearBook: {}, legacyCards: [], omenBook: [],
     crossing: false, party: [], pearlsByCat: {}, reserve: 0, discoveries: [], introduced: [],
     options: { cards: true, randomCard: false, shuffle: false, breakthrough: true, pacifist: false },
     bank: 0, upgrades: emptyUpgrades(), hero: starter, ownedCats: [starter], stage: 0, mode: modes[0],
@@ -79,20 +79,24 @@ export function readSave(slot) {
     if (!data) return freshSave(slot)
     const old = JSON.parse(data)
     const base = freshSave(slot)
-    const save = { ...base, ...old, slot, records: { ...base.records, ...old.records } }
-    if (Array.isArray(save.stages) && [6, 8].includes(save.stages.length)) {
-      while (save.stages.length < maps.length) save.stages.push(stageRecord())
+    const { schema = 0 } = old
+    const save = { ...base, ...old, schema: base.schema, slot, records: { ...base.records, ...old.records } }
+    // The selection must exist in the saved board before adding new destinations.
+    if (!Array.isArray(old.stages) || !Number.isInteger(save.stage) || !old.stages[save.stage] ||
+        old.stages.length > maps.length || !old.stages.every(s => s && Number.isSafeInteger(s.wins) && s.wins >= 0)) {
+      throw new Error('Invalid Meow Survivors save')
     }
-    if (!old.records || !old.upgrades || !old.settings || !Array.isArray(old.stages) || !catIds.includes(save.hero) ||
-        !maps[save.stage] || !modes.includes(save.mode) || !Number.isSafeInteger(save.bank) ||
-        ![save.stages, save.claimed, save.evolutions, save.winners, save.bestiary, save.relics].every(Array.isArray) ||
-        !maps.every((_, i) => save.stages[i] && Number.isInteger(save.stages[i].wins))) {
+    while (save.stages.length < maps.length) save.stages.push(stageRecord())
+    if (!Number.isInteger(schema) || schema < 0 || schema > base.schema ||
+        ![old.records, old.upgrades, old.settings, save.expansions].every(v => v && typeof v === 'object' && !Array.isArray(v)) ||
+        !catIds.includes(save.hero) || !modes.includes(save.mode) || !Number.isSafeInteger(save.bank) ||
+        ![save.claimed, save.evolutions, save.winners, save.bestiary, save.relics].every(Array.isArray)) {
       throw new Error('Invalid Meow Survivors save')
     }
     save.options = { ...base.options, ...old.options }
     save.story = { ...base.story, ...old.story }
     save.settings = { ...base.settings, ...old.settings }
-    if (!old.schema) {
+    if (!schema) {
       save.stages = save.stages.map(s => ({ ...stageRecord(), ...s, crown: Boolean(s.wins) }))
       const legacy = ['chart', 'guide', 'till', 'deck', 'wrack', 'cipher']
       legacy.push('almanac', 'lanternKey')
@@ -103,7 +107,6 @@ export function readSave(slot) {
       save.relics = [...new Set([...save.relics, ...legacy])]
       save.records.relics = save.relics.length
     }
-    const schema = old.schema || 0
     initRouteSave(save, schema)
     restoreStory(save, schema)
     if (schema < 5) {
@@ -111,7 +114,6 @@ export function readSave(slot) {
       if (old.settings.voice && !save.relics.includes('shout')) save.relics.push('shout')
       save.records.relics = save.relics.length
       keepLicences(save)
-      save.schema = base.schema
     }
     if (!routesFor(save).includes(save.stage)) save.stage = 0
     if (!old.flags && old.mode !== 'night') save.flags = [old.mode]
@@ -220,7 +222,7 @@ export function collect(save) {
 export function settle(g, save) {
   if (g.story) {
     const report = logStory(g, save.story)
-    if (report.gift) save.records.adventures++
+    if (report.gift && baseChapters.has(g.story)) save.records.adventures++
     save.bank += report.fish
     save.pearls += report.pearls
     persist(save)
@@ -285,15 +287,15 @@ export function settle(g, save) {
   stage.kills = Math.max(g.kills, stage.kills)
   save.bank += reward
   for (const type of g.seen) if (!save.bestiary.includes(type)) save.bestiary.push(type)
-  r.evolved = save.evolutions.length
+  r.evolved = Math.max(r.evolved, baseEvolutions.filter(id => save.evolutions.includes(id)).length)
   if (win) {
     stage.wins++
     r.wins++
     if (g.hard) r.storm++
-    if (first && g.bonus) r.bonus++
-    else if (first && g.challenge) r.challenge++
-    else if (first && regular(g.stage)) r.cleared++
-    if (first && g.stage === 22) r.finale++
+    if (first) {
+      for (const [stat, ids] of Object.entries(baseMaps)) if (ids.includes(g.map.id)) r[stat]++
+      if (g.map.special === 'finale') r.finale++
+    }
   }
   settleRoute(g, save)
   const stamps = markPatrol(save, g, win)

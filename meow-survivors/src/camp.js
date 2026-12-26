@@ -1,4 +1,4 @@
-import { trail, relics, camp as t, vows, ui, arms, charms, heroes, lands, rules, trek, forge, journey as j, escapeHTML as esc } from './copy.js'
+import { trail, relics, camp as t, vows, ui, arms, charms, heroes, lands, rules, trek, forge, badges, journey as j, escapeHTML as esc } from './copy.js'
 import { armCap, weapons, weaponIds, charmIds, modifiers, evolvedIcon, dropIcon, cats, talents } from './data.js'
 import { charmCap } from './arsenal.js'
 import { hasOath, sealCap, spells, knows, gear, oaths, ready, known, supplies, oathIcons, shadowOaths, secrets, outfits, outfitOpen,
@@ -9,13 +9,20 @@ import { canRecruit, offers, knownDistrict, unlocked, mapProgress, invitations, 
 import { squadFor, tacticFor } from './party.js'
 import { maps, modeOptions, modeRelic, openMode } from './routes.js'
 import { requirements, recipes } from './forge.js'
-import { pic, tag, icon, heading, action, clock, quantity, primary, note } from './widgets.js'
+import { pic, catFrame, tag, icon, heading, action, clock, quantity, primary, note } from './widgets.js'
 
 const tabs = ['gear', 'supplies', 'oaths', 'training', 'secrets']
 const title = text => `<h3 class="section-heading">${esc(text)}</h3>`
 const option = (id, text, selected, disabled = false) => action('option', esc(text), selected ? 'active' : '',
   `data-id="${id}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}`)
 export const itemName = id => (arms[id] || charms[id])[0]
+
+export function starterInfo(hero) {
+  const { weapon, evolved } = cats[hero]
+  const [name, effect, result, upgraded] = arms[weapon]
+  if (evolved) return { image: evolvedIcon(weapon), name: result, effect: upgraded, pairs: [] }
+  return { image: weapon, name, effect, result, upgraded, pairs: requirements(weapon) }
+}
 
 export function requirement(save, rule) {
   const [stat, need] = rule
@@ -26,7 +33,8 @@ export function requirement(save, rule) {
 }
 
 export function catCondition(hero) {
-  const { stage, at } = offers.get(hero)
+  const { stage, at, badge } = offers.get(hero)
+  if (badge) return badges[badge][1]
   const map = lands[stage][0]
   if (invitations[hero]) return trail.invite({ map, clue: t.cluesList[invitations[hero]][0] })
   if (partners[hero]) return trail.partner({ map, name: heroes[partners[hero]][0] })
@@ -71,7 +79,9 @@ export function crew(save, config) {
       <div class="award-list crew-list">${choices.map(hero => {
         const team = active.includes(hero)
         const [name, breed, talent] = heroes[hero]
-        const pick = action('mate', `${pic(hero)}<div><b>${esc(breed)}</b><p>${esc(talent)}</p></div>${pic(cats[hero].weapon)}${team ? icon('check') : ''}`,
+        const start = starterInfo(hero)
+        const detail = cats[hero].evolved ? t.combined({ names: [talent, start.name] }) : talent
+        const pick = action('mate', `${pic(hero)}<div><b>${esc(breed)}</b><p>${esc(detail)}</p></div>${pic(start.image)}${team ? icon('check') : ''}`,
           team ? 'award chosen' : 'award', `data-id="${hero}" title="${esc(name)}" aria-pressed="${team}" ${!team && active.length === 3 ? 'disabled' : ''}`)
         if (!team) return pick
         const tactic = tacticFor(save, hero)
@@ -145,13 +155,15 @@ function deck(save) {
     ${note(t.oathHint)}${groups.join('')}`
 }
 
+export const formName = (hero, form) => hero === 'reaper' ? t.reaperForm : t.forms[form][0]
+
 function training(save, hero) {
   const outfit = save.outfits[hero] || 'plain'
   const ranks = save.training[hero] || untrained()
   const random = Object.entries(save.pearlsByCat[hero] || {})
   const canReset = trackIds.some(key => ranks[key])
   const form = formOf(hero)
-  const [name, power] = t.forms[form]
+  const name = formName(hero, form), power = t.forms[form][1]
   const gate = morphGate(hero)
   const options = save.ownedCats.map(id => `<option value="${id}" ${hero === id ? 'selected' : ''}>${esc(heroes[id][0])} · ${esc(heroes[id][1])}</option>`)
   const images = ['steak', 'heart', 'shoe']
@@ -176,7 +188,7 @@ function training(save, hero) {
       `<span class="try-on">${pic(hero)}${id === 'plain' ? '' : pic(id, id)}</span>` + t.outfits[id] + (outfitOpen(save, id) ? '' : icon('lock')),
       outfit === id ? 'chosen' : '', `data-id="${id}" aria-pressed="${outfit === id}" ${outfitOpen(save, id) ? '' : 'disabled'}`)).join('')}</div>
     <p>${t.clothes}</p>
-    <div class="award awakening">${pic(form + 3)}<div>${esc(j.awakening({ name, power, level: gate.level, relic: relics[gate.id][0] }))}</div>${icon(save.relics.includes(gate.id) ? 'check' : 'lock')}</div>`
+    <div class="award awakening">${pic(catFrame(hero, form, 3))}<div>${esc(j.awakening({ name, power, level: gate.level, relic: relics[gate.id][0] }))}</div>${icon(save.relics.includes(gate.id) ? 'check' : 'lock')}</div>`
 }
 
 function mysteries(save) {
@@ -216,7 +228,7 @@ export function workshop(save, tab, hero) {
 }
 
 export function modeHint(stage, id) {
-  if (maps[stage].hidden || stage === 22) return trail.plain
+  if (maps[stage].hidden || maps[stage].special === 'finale') return trail.plain
   if (id === 'storm') return trail.stormGate
   const key = modeRelic[id]
   const where = maps.findIndex(m => m.relics.includes(key))
@@ -349,7 +361,7 @@ function letter(save, id, i) {
     const task = j.mark({ task: postName(key), n })
     return marks.includes(key) ? tag(j.earned({ task }), 'mint') : tag(task)
   }).join('')
-  return `<article class="chapter ${open ? '' : 'closed'}"><div class="postcard">${pic('stage' + stage)}${pic(rank.envoy || hero)}
+  return `<article class="chapter ${open ? '' : 'closed'}"><div class="postcard">${pic(maps[stage].art)}${pic(rank.envoy || hero)}
     ${page && page.wins ? icon('check') : open ? '' : icon('lock')}</div>
     <div><b>${esc(trek.head({ n: i + 1, name: trek.pages[id][0] }))}</b>
     <p>${esc(trek.pages[id][1])}</p><strong>${esc(aim)}</strong>
@@ -384,7 +396,7 @@ export function adventure(save) {
     const picture = missing ? maps.findIndex(m => m.relics.includes('postbag')) : gate.stage
     const map = lands[picture][0]
     const hint = missing ? j.postbag({ relic: relics.postbag[0], map }) : j.junction({ chapter: trek.pages[gate.page][0], map })
-    return `${frame}<div class="route-seal">${pic('stage' + picture)}${title(trek.routes[book.line])}${note(hint)}</div></div>`
+    return `${frame}<div class="route-seal">${pic(maps[picture].art)}${title(trek.routes[book.line])}${note(hint)}</div></div>`
   }
   return `${frame}
     <div class="camp-intro">${note(j.instructions)}${action('bazaar', pic('stall') + trek.market, 'tiny stall-link')}</div>

@@ -29,7 +29,13 @@ export const kitUpgrades = {
   provisions: ['health', 3], compass: ['draw', 4], armor: ['armor', 3], revive: ['lives', 1],
   boots: ['speed', 3], flask: ['recovery', 4], spices: ['power', 5], satchel: ['amount', 1]
 }
-export const routes = [chapterIds.slice(0, 6), chapterIds.slice(6, 12), chapterIds.slice(12)]
+const baseRoutes = [
+  ['mail', 'sparks', 'ferry', 'dawn', 'orchard', 'express'],
+  ['shells', 'school', 'pantry', 'frost', 'climb', 'gala'],
+  ['hedge', 'forge', 'wheel', 'arena', 'stamp']
+]
+export const baseChapters = new Set(baseRoutes.flat())
+export const routes = [...baseRoutes]
 export const lineFor = id => routes.findIndex(ids => ids.includes(id))
 
 // Each delivery has two optional postmarks. A mark is earned on a
@@ -65,8 +71,11 @@ export const newStory = () => ({
 })
 
 export function restoreStory(save, schema = 0) {
-  if (schema >= 5) return
   const book = save.story
+  if (schema >= 5) {
+    while (book.ranks.length < routes.length) book.ranks.push(newRank())
+    return
+  }
   book.ranks = routes.map((ids, i) => {
     const rank = { ...newRank(), ...book.ranks[i] }
     // Existing Power and Health points stay in effect until the player

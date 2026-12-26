@@ -82,12 +82,17 @@ export const limitFamilies = {
     'helm', 'scope', 'octo', 'moth', 'horseshoe', 'iceWolf'
   ])
 }
+// Fixed cells of the five painted sheets. Adding a recipe must never
+// shift a sprite or append a seventeenth key to a sheet.
 export const baseArts = {
-  'night-tools': workshopIds.slice(0, 16),
-  'port-tools': [...workshopIds.slice(16), 'creel'],
-  'coast-kit': [...branchIds, ...giftIds, ...extraCharms, 'trial'],
+  'night-tools': ['kite', 'top', 'blossomFan', 'bamboo', 'brush', 'emberLamp', 'dice', 'sakura',
+    'fork', 'marble', 'ribbon', 'shuttle', 'sunMirror', 'tideShell', 'loaf', 'parasol'],
+  'port-tools': ['anchor', 'broom', 'chime', 'nib', 'scope', 'pinwheel', 'drum', 'pod',
+    'horseshoe', 'candle', 'nacre', 'dragon', 'helm', 'moth', 'quill', 'creel'],
+  'coast-kit': ['koi', 'sword', 'puff', 'jelly', 'octo', 'eel', 'sunbird', 'iceWolf',
+    'weight', 'coinTree', 'tonic', 'quiver', 'perfume', 'kettle', 'emberHeart', 'trial'],
   'cat-relics': ['windup', 'chart', 'guide', 'till', 'flock', 'deck', 'sprint', 'wrack',
     'zenith', 'almanac', 'shuffle', 'visor', 'omen', 'cipher', 'reverse', 'loop'],
-  'harbor-heirlooms': ['lanternKey', 'thread', 'shard', 'mimic', ...mapCharms, ...masks,
-    'charmBox', 'evoBox', 'bronze', 'obsidian']
+  'harbor-heirlooms': ['lanternKey', 'thread', 'shard', 'mimic', 'north', 'south', 'west', 'east',
+    'furMask', 'wingMask', 'tideMask', 'hopMask', 'charmBox', 'evoBox', 'bronze', 'obsidian']
 }

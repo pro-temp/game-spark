@@ -1,4 +1,4 @@
-import { maps, openMap } from './routes.js'
+import { maps, openMap, stageIndex } from './routes.js'
 import { secrets } from './collection.js'
 import { clearedBy } from './nightbook.js'
 
@@ -100,13 +100,16 @@ export const recruitMissions = {
 // permanent counters even when a one-off map has left the travel board.
 const districts = [
   [0, 0, 0, 11, 7, 9, 6, 10], [1, 1, 1, 13, 12, 7, 18, 14],
-  [2, 2, 2, 15, 13, 19, 20, 16], [3, 3, 3, 22, 21, 8, 18, 23],
-  [4, 4, 17, 10, 11, 14], [5, 5, 12, 15, 19, 24]
+  [2, 2, 2, 15, 13, 19, 20, 16], [3, 3, 3, stageIndex.finale, 21, 8, 18, stageIndex.suite],
+  [4, 4, 17, 10, 11, 14], [5, 5, 12, 15, 19, stageIndex.alley]
 ]
-const counters = { midnight: 0, mekong: 1, safari: 2, pantherette: 3, tennessee: 4, lykoi: 22 }
+const counters = { midnight: 0, mekong: 1, safari: 2, pantherette: 3, tennessee: 4, lykoi: stageIndex.finale }
 const milestones = [0, 5, 10, 17, 'clear', 'task']
 export const batches = maps.map(() => [])
-export const offers = new Map()
+// Results show the first three new faces and select the first offer.
+export const offers = new Map([
+  ['reaper', { cost: 666, stat: 'reapers', badge: 'death' }]
+])
 for (const [district, groups] of legacyBatches.entries()) {
   groups.forEach(({ price, ids }, row) => {
     const stop = districts[district][row]
@@ -115,7 +118,7 @@ for (const [district, groups] of legacyBatches.entries()) {
       let at
       if (invitations[id] || partners[id] || recruitMissions[id]) at = 'task'
       else if (stage < 6) at = row === 0 ? 0 : row === 1 ? 5 : i < 2 ? 17 : 'clear'
-      else if (stage === 22 || stage === 24) at = 0
+      else if (stage === stageIndex.finale || stage === stageIndex.alley) at = 0
       else at = [0, 5, 10, 'clear'][i]
       const list = batches[stage]
       let group = list.find(entry => entry.at === at)
@@ -154,7 +157,7 @@ export function legacyInvitations(save, schema = 0) {
 export function knownDistrict(save, stage) {
   const record = save.stages[stage]
   return Boolean(record.best || record.wins || openMap(save, stage) ||
-    stage === 24 && save.relics.includes('thread'))
+    stage === stageIndex.alley && save.relics.includes('thread'))
 }
 
 export function pendingPairs(save) {
@@ -170,6 +173,7 @@ export function pendingPairs(save) {
 export function canRecruit(save, id) {
   const offer = offers.get(id)
   if (!offer || unlocked(save, id)) return false
+  if (offer.stat) return save.records[offer.stat] > 0
   if (save.introduced.includes(id)) return true
   if (!knownDistrict(save, offer.stage)) return false
   if (invitations[id]) return save.secrets.includes(invitations[id])

@@ -221,7 +221,9 @@ export const heroes = {
   pantherette: ['暗斑', '小黑豹猫', '暗纹追击', '静止 2 秒满血敌 +30%；半血以下 +14%', '黑豹混血猫 潘瑟雷特猫 Pantherette'],
   safari: ['银点', '萨法里猫', '细斑伏猎', '对满血或半血以下敌人伤害 +14%', '萨凡猎猫 萨法利猫 Safari'],
   skookum: ['团卷', '斯库库姆猫', '卷毛小短腿', '受击半径缩至 9；碰伤敌人减速 0.7 秒', '拉波矮脚猫 斯科库姆猫 Skookum LaMerm'],
-  cheetoh: ['豹糖', '奇多猫', '阔肩豹纹', '击退 +23%；满血敌伤害 +15%', '猎豹猫 奇托猫 Cheetoh']
+  cheetoh: ['豹糖', '奇多猫', '阔肩豹纹', '击退 +23%；满血敌伤害 +15%', '猎豹猫 奇托猫 Cheetoh'],
+
+  reaper: ['子夜死神', '终夜来客', '午夜收割', '伤害 +20% · 开局携日食光轮', '死神 红死神 子夜死神 Reaper Red Death']
 }
 export const routeText = {
   relics: {
@@ -863,6 +865,7 @@ export const camp = {
   tracks: { might: ['爪力', '攻击 +2%/级'], vitality: ['体魄', '生命 +4/级'], stride: ['步幅', '移速 +1%/级'] },
   outfits: { plain: '原装', bow: '星星结', sailor: '水手帽', crown: '朝阳冠' },
   dressing: '装扮', clothes: '招财神像 / 击败死神解锁',
+  reaperForm: '狂暴死神',
   forms: { tiger: ['焰纹虎', '攻击 +23% · 范围 +14%'], lynx: ['霜耳猞猁', '护甲 +3 · 回血 +0.8/s'], leopard: ['星斑豹', '冷却 −16% · 数量 +1'] },
   oathHint: '',
   light: '晴星牌', dark: '暗星牌', empty: '无首牌', use: '携带', selected: '已携带', remove: '卸下', pickOath: '选星牌',

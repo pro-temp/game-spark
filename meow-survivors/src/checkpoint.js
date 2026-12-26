@@ -23,7 +23,7 @@ export function snapshot(g) {
   const { map, grid, rng, events, defeated, seen, boss, pin, enemies, members, shots, zones, ...run } = g
   const targets = [...g.boxes, ...g.sites, ...g.drops]
   return {
-    ...run, version: 5, rngState: rng.state(), seen: Array.from(seen), pin: targets.indexOf(pin),
+    ...run, version: 6, rngState: rng.state(), seen: Array.from(seen), pin: targets.indexOf(pin),
     primaryBoss: boss ? boss.id : 0,
     enemies: enemies.map(e => ({ ...e, site: g.sites.indexOf(e.site) })),
     ...weaponsInFlight(g),
@@ -33,7 +33,7 @@ export function snapshot(g) {
 
 export function restore(snapshot) {
   const { version, rngState, pin, ...data } = snapshot
-  if (![1, 2, 3, 4, 5].includes(version) || !maps[data.stage] || !data.p || (!data.arms.length && !data.pacifist) || data.outcome) {
+  if (![1, 2, 3, 4, 5, 6].includes(version) || !maps[data.stage] || !data.p || (!data.arms.length && !data.pacifist) || data.outcome) {
     throw new Error('Invalid Meow Survivors checkpoint')
   }
   const g = Object.assign(Object.create(Run.prototype), { members: [], nextChest: 0, sparkKills: 0 }, data)

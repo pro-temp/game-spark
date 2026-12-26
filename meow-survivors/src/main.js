@@ -1,9 +1,9 @@
 import { nightbook as book, trail, page, ui, heroes, expedition as trip, trek, camp } from './copy.js'
 import { STEP, maps, modifiers, modeFor, talents } from './data.js'
-import { $, heading, loadArt, loadParty, fill } from './widgets.js'
+import { $, heading, loadArt, loadParty, loadStage, fill } from './widgets.js'
 import { freshSave, readSave, switchSlot, persist, unlocked, openMode, openMap, buy, refund, invested, settle, collect, recruit } from './progress.js'
 import { offers, canRecruit, pendingPairs } from './recruitment.js'
-import { modeOptions, routesFor } from './routes.js'
+import { modeOptions, routesFor, stageIndex } from './routes.js'
 import { clearedBy } from './nightbook.js'
 import { recipient, squadFor, crewTactic, cycleTactic } from './party.js'
 import { Run } from './run.js'
@@ -187,7 +187,7 @@ async function enter(g, demo, resuming) {
   game.view = null
   $('loading').hidden = false
   try {
-    await loadParty(g)
+    await Promise.all([loadParty(g), loadStage(g)])
   } catch (error) {
     return loadingFailed(error)
   }
@@ -242,7 +242,7 @@ function finish() {
   const g = game.run
   if (!game.demo) game.report = settle(g, save)
   if (g.crossing && !game.demo && !g.story) {
-    game.config = { hero: g.hero, stage: 24, flags: [] }
+    game.config = { hero: g.hero, stage: stageIndex.alley, flags: [] }
     notice(trail.cross)
     return start()
   }

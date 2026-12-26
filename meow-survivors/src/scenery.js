@@ -1,5 +1,5 @@
 import { images } from './widgets.js'
-import { sideTrip } from './routes.js'
+import { roomTile, sideTrip } from './routes.js'
 import { TAU } from './data.js'
 
 export function sprite(c, id, x, y, size) {
@@ -276,7 +276,6 @@ export function drawTrain(c, g, light) {
   c.restore()
 }
 
-const landmarks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 8, 14, 15]
 function drawWalls(c, g, view) {
   const { width, height, walls } = g.bounds
   const { left, top, w, h } = view
@@ -307,13 +306,13 @@ function drawWalls(c, g, view) {
         c.stroke()
       }
       if (rail) {
-        if (i % 4 === 0 && g.stage >= 8) sprite(c, 'garden' + landmarks[g.stage - 8], cx, cy - 6, 50)
+        if (i % 4 === 0 && !g.map.mixedProps) sprite(c, g.map.prop, cx, cy - 6, 50)
         else sparkle(c, cx, cy, 7, tint)
-      } else if (g.stage < 8) {
+      } else if (g.map.mixedProps) {
         sprite(c, 'prop' + (g.region % 4 * 4 + (i % 2 ? 2 : 1)), cx, cy - 5, Math.min(79, span - 5, depth - 3))
       } else {
         const size = Math.min(107, span * 1.22, depth * 1.22)
-        sprite(c, 'garden' + landmarks[g.stage - 8], cx, cy - 5, size)
+        sprite(c, g.map.prop, cx, cy - 5, size)
       }
     }
   }
@@ -336,13 +335,14 @@ function drawWalls(c, g, view) {
 function field(c, g, view, playerX) {
   const { left, top, w, h, light } = view
   const stage = g.room || g.dive ? 5 : g.region
+  const tile = images[g.dive ? sideTrip.tile : g.room ? roomTile : g.map.tile]
   const side = 504
   for (let ix = Math.floor(left / side); ix * side <= left + w; ix++) {
     for (let iy = Math.floor(top / side); iy * side <= top + h; iy++) {
       c.save()
       c.translate((ix + (ix & 1)) * side, (iy + (iy & 1)) * side)
       c.scale(ix & 1 ? -1 : 1, iy & 1 ? -1 : 1)
-      c.drawImage(images['tile' + (g.dive ? sideTrip.tile : g.room ? 5 : g.stage)], -.5, -.5, side + 1, side + 1)
+      c.drawImage(tile, -.5, -.5, side + 1, side + 1)
       c.restore()
     }
   }
@@ -358,8 +358,8 @@ function field(c, g, view, playerX) {
       const near = (x - playerX) ** 2 + (y - (g.turn ? -g.p.y : g.p.y)) ** 2 < 88 ** 2
       c.globalAlpha = near ? .27 : .82
       shadow(c, x, y + size * .39, size * .47)
-      const accent = g.stage >= 8 && !g.dive && !g.room && k !== 2
-      const prop = accent ? 'garden' + landmarks[g.stage - 8] : stage === 4 ? ['prop2', 'prop1', 'stall', 'prop7'][k] :
+      const accent = !g.dive && !g.room && (g.map.mixedProps ? k === 0 : k !== 2)
+      const prop = accent ? g.map.prop : stage === 4 ? ['prop2', 'prop1', 'stall', 'prop7'][k] :
         stage === 5 ? ['prop12', 'prop14', 'prop15', 'prop0'][k] : 'prop' + (stage * 4 + k)
       sprite(c, prop, x, y, size)
       if (!light) {

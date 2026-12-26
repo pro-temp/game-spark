@@ -1,14 +1,24 @@
 import { ui, page, escapeHTML as esc } from './copy.js'
-import { catIds, originalCats } from './cats.js'
+import { catIds, originalCats, specialCats } from './cats.js'
+import { maps, roomTile, sideTrip } from './routes.js'
 import art from 'virtual:art'
 
 export const $ = id => document.getElementById(id)
 export const pic = (key, cls = '', lazy = false) => `<img class="${cls}" data-img="${key}" draggable="false" alt=""${lazy ? ' loading="lazy"' : ''}>`
 export const images = {}
 
+export function portrait(id, form) {
+  const cat = specialCats[id]
+  if (cat) return form ? cat.awakenedSprite : cat.sprite
+  return id
+}
+
+export const catFrame = (hero, form, frame) =>
+  specialCats[hero] ? portrait(hero, form) : (form || hero) + frame
+
 export function fill(root) {
   for (const el of root.querySelectorAll('img[data-img]')) {
-    const source = art[el.dataset.img]
+    const source = art[portrait(el.dataset.img)]
     if (!source) throw new Error('Unknown sprite ' + el.dataset.img)
     el.src = source
   }
@@ -25,8 +35,23 @@ const decoded = async id => {
 export async function loadArt() {
   fill(document)
   document.querySelector('link[rel="icon"]').href = art.tabby
-  const portraitsAndPoses = new Set(catIds.flatMap(catSprites))
-  await Promise.all(Object.keys(art).filter(id => !portraitsAndPoses.has(id)).map(decoded))
+  const deferred = new Set(['cover', 'bazaar', ...catIds.flatMap(catSprites),
+    ...maps.flatMap(map => [map.art, map.tile]), roomTile, sideTrip.art, sideTrip.tile])
+  await Promise.all(Object.keys(art).filter(id => !deferred.has(id)).map(decoded))
+}
+
+// An entrance can be created after the first bell, or already be present
+// in a checkpoint. Crossing either portal happens inside a simulation step.
+let stageTiles = new Set()
+export async function loadStage(g) {
+  const next = new Set([g.map.tile])
+  if (g.room || !g.story && g.challenge !== 'watch' && g.sites.some(s => s.kind === 'tower' || s.kind === 'passage')) {
+    next.add(roomTile)
+  }
+  if (g.dive || g.sites.some(s => s.kind === 'gate' && !s.done)) next.add(sideTrip.tile)
+  for (const id of stageTiles) if (!next.has(id)) delete images[id]
+  stageTiles = next
+  await Promise.all([...next].filter(id => !images[id]).map(decoded))
 }
 
 // Menus load their own visible thumbnails through fill(). Keep only one
@@ -41,6 +66,12 @@ export async function loadParty(g) {
   await Promise.all(next.map(async id => {
     if (images[id]) return
     const names = catSprites(id)
+    if (specialCats[id]) {
+      // Only the aliases belong to this party. The enemy sprites stay in the shared cache.
+      const image = images[portrait(id)]
+      for (const name of names) images[name] = image
+      return
+    }
     if (!originalCats[id]) names.pop()
     await Promise.all(names.map(decoded))
     if (!originalCats[id]) images[id + 3] = images[id]

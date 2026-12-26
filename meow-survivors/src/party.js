@@ -1,8 +1,8 @@
-import { cats, stats, distance2, offset, TAU } from './data.js'
+import { stats, distance2, offset, TAU } from './data.js'
 import { initTraits } from './traits.js'
 import { attack } from './attacks.js'
 import { untrained } from './collection.js'
-import { arm, companions, levelUp, select, treasure, xpTarget, xpFactor, openMask, openBox } from './rewards.js'
+import { startingArm, companions, levelUp, select, treasure, xpTarget, xpFactor, openMask, openBox } from './rewards.js'
 import { constrain, blocked } from './terrain.js'
 
 export const squadFor = (save, hero) => save.relics.includes('flock') ?
@@ -46,7 +46,7 @@ export function bind(g, m) {
 
 function create(g, save, hero, i) {
   const m = bind(g, {
-    hero, arms: [arm(cats[hero].weapon)], charms: {}, shades: [], gifts: [], unions: [], bans: [], retired: [],
+    hero, arms: [startingArm(hero)], charms: {}, shades: [], gifts: [], unions: [], bans: [], retired: [],
     level: 1, xp: 0, p: { ...g.p, ...offset(g.p, TAU * i / 3, 74) }, shots: [], zones: [], allies: [],
     training: { ...(save.training[hero] || untrained()) }, dice: { ...save.pearlsByCat[hero] }, outfit: save.outfits[hero] || 'plain',
     blood: 0, lives: g.upgrades.lives + Number(g.relics.includes('fox')) + Number(g.signs.includes('ghost')), revive: 0, form: '',

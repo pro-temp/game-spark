@@ -2,16 +2,67 @@ import { build } from 'esbuild'
 import sharp from 'sharp'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { page, escapeHTML } from './src/copy.js'
-import { charmIds, weaponIds, evolvedIcon } from './src/data.js'
-import { baseArts, workshopIds, signatureIds } from './src/arsenal.js'
-import { originalRelics } from './src/routes.js'
-import { originalCats, catSheets, catIds } from './src/cats.js'
-import { starter, batches } from './src/recruitment.js'
+import { charmIds, weaponIds, weapons, evolutions, evolvedIcon, KEEPER } from './src/data.js'
+import { baseArts } from './src/arsenal.js'
+import { maps, originalRelics, relicIds, roomTile, sideTrip } from './src/routes.js'
+import { placedRelics, relicRoutes } from './src/exploration.js'
+import { isBoss } from './src/horde.js'
+import { casts, contacts, impacts, sounds, swipes } from './src/cues.js'
+import { originalCats, catSheets, specialCats, catIds } from './src/cats.js'
+import { starter, batches, offers } from './src/recruitment.js'
 import { soundtrack } from './soundtrack.mjs'
 
-const roster = [starter, ...batches.flat().flatMap(group => group.ids)]
-if (roster.length !== catIds.length || !catIds.every(id => roster.includes(id))) {
+const specials = Object.values(specialCats)
+const roster = [starter, ...batches.flat().flatMap(group => group.ids), ...specials.map(cat => cat.id)]
+if (roster.length !== catIds.length || offers.size !== catIds.length - 1 ||
+    !catIds.every(id => roster.includes(id) && (id === starter || offers.has(id)))) {
   throw new Error('Each playable cat needs exactly one recruitment entry')
+}
+
+for (const [name, keys] of Object.entries(baseArts)) {
+  if (keys.length !== 16 || !keys.every(key => typeof key === 'string' && key)) {
+    throw new Error(`${name} needs exactly 16 sprite keys`)
+  }
+}
+if (Object.keys(baseArts).length !== 5 || new Set(Object.values(baseArts).flat()).size !== 80) {
+  throw new Error('The five base item sheets need 80 distinct sprite keys')
+}
+
+for (const id of Object.keys(weapons)) {
+  const cues = id === 'paw' ? swipes : [casts[id]]
+  if (!cues.length || !cues.every(key => Object.hasOwn(sounds, key))) throw new Error('Missing cast sound for ' + id)
+}
+for (const [id, key] of [...Object.entries(contacts), ...Object.entries(impacts)]) {
+  if (!Object.hasOwn(sounds, key)) throw new Error('Missing hit sound for ' + id)
+}
+
+const positive = n => Number.isFinite(n) && n > 0
+const mapIds = new Set([sideTrip.id])
+for (const map of maps) {
+  const { id, patrol, storm } = map
+  if (typeof id !== 'string' || !id.trim() || mapIds.has(id)) throw new Error('Invalid or duplicate map id: ' + id)
+  mapIds.add(id)
+  if (map.art === sideTrip.art || map.tile === sideTrip.tile) throw new Error('Reserved mirror vault art on ' + id)
+  if (!isBoss(map.boss) || !Array.isArray(map.crowd) || map.crowd.length !== 8 ||
+      !map.crowd.every(type => Number.isInteger(type) && type !== KEEPER && !isBoss(type))) {
+    throw new Error('Invalid enemy roster for ' + id)
+  }
+  if (!patrol || !Array.isArray(patrol.captains) || !patrol.captains.every(positive) ||
+      !['ring', 'flank', 'climb', 'star', 'orchard', 'rail', 'rush'].includes(patrol.style) ||
+      !Number.isFinite(patrol.silver) || patrol.silver < 0 ||
+      ![patrol.first, patrol.elite, patrol.wave].every(n => positive(n) || map.challenge === 'rush' && n === 0)) {
+    throw new Error('Invalid patrol for ' + id)
+  }
+  if (!storm || ![storm.move, storm.enemy, storm.shot, storm.reward].every(positive)) {
+    throw new Error('Invalid storm rates for ' + id)
+  }
+  for (const relic of placedRelics(map)) {
+    if (relic === 'chart' || relic === 'thread') continue
+    const route = relicRoutes[relic]
+    if (!Array.isArray(route) || !Number.isFinite(route[0]) || !positive(route[1])) {
+      throw new Error(`Missing relic route for ${relic} on ${id}`)
+    }
+  }
 }
 
 const art = {}
@@ -106,8 +157,8 @@ async function coastalArt() {
     'tide-treasures': ['rainWard', 'foamWard', 'bellWard', 'tideCrown', 'pawnbell', 'mistStep', 'ricochet', 'dayCoin',
       'coinSpark', 'concord', 'defang', 'preserve', 'feverBloom', 'shadowBox', 'playbook', 'wardrobe'],
     'route-props': numbered('garden', 16),
-    'sky-masters': workshopIds.slice(0, 16).map(evolvedIcon),
-    'sea-masters': [...[...workshopIds.slice(16, 19), 'scroll', ...signatureIds].map(evolvedIcon),
+    'sky-masters': baseArts['night-tools'].map(evolvedIcon),
+    'sea-masters': [...['anchor', 'broom', 'chime', 'scroll', 'nacre', 'dragon', 'helm', 'moth', 'quill'].map(evolvedIcon),
       ...['paw', 'yarn', 'bell', 'feather', 'fish', 'bolt', 'crane'].map(id => 'shade-' + id)]
   }
   for (const [name, keys] of Object.entries(sheets)) {
@@ -198,6 +249,13 @@ async function artwork() {
     [[0, 323, 598, 930, 1254], [0, 302, 626, 919, 1254], [0, 290, 650, 936, 1254], [0, 305, 600, 954, 1254]])
   await sprites('evolved', [...weaponIds.slice(0, 12).map(evolvedIcon), 'box', 'potion', 'purse', 'candy'], 144,
     [0, 311, 625, 923, 1254], [split, split, split, [0, 327, 612, 940, 1254]])
+  const required = [roomTile, sideTrip.art, sideTrip.tile, ...maps.flatMap(m =>
+    [m.art, m.tile, m.prop, 'foe' + m.boss, ...m.crowd.map(type => 'foe' + type)]),
+    ...specials.flatMap(cat => [cat.sprite, cat.awakenedSprite]),
+    ...Object.keys(weapons), ...charmIds, ...relicIds, ...evolutions.map(evolvedIcon)]
+  for (const key of required) {
+    if (typeof key !== 'string' || !Object.hasOwn(art, key)) throw new Error('Missing packed sprite: ' + key)
+  }
   // Parallel WebP encodes finish in different orders. Give esbuild the
   // same atlas order for a reproducible single-file download.
   return Object.fromEntries(Object.keys(art).sort().map(id => [id, art[id]]))

@@ -1,5 +1,5 @@
 import { TAU, clamp, distance2, REAPER, KEEPER, dropIcon } from './data.js'
-import { $ } from './widgets.js'
+import { $, catFrame } from './widgets.js'
 import { drawTrain, terrain, sprite, turn, glow, rays, shadow, circle, sparkle } from './scenery.js'
 import { Effects, warning, bar, floating } from './effects.js'
 import { beside, resting, running, zooming } from './traits.js'
@@ -138,7 +138,7 @@ function opponent(c, e, g, light, crowd) {
   }
   const rushing = e.wind > 0 || e.rush > 0
   const flip = rushing ? Math.cos(e.heading) > 0 : x < g.p.x
-  if (crowd && type < 12 && !e.elite && !e.scout && !rushing && !airborne && !e.pacified) {
+  if (crowd && !e.boss && type !== KEEPER && !e.elite && !e.scout && !rushing && !airborne && !e.pacified) {
     if (!crowd.sheets[type]) crowd.sheets[type] = gaitSheet(type, r, air, crowd.scale)
     const { sheet, w, h, width, height, center } = crowd.sheets[type]
     const pose = Math.round((walk + 1) * (walkFrames - 1) * .5)
@@ -204,7 +204,7 @@ function cat(c, g) {
     }
   }
   if (hidden) c.globalAlpha = .37
-  const spriteId = (g.form || g.hero) + frame
+  const spriteId = catFrame(g.hero, g.form, frame)
   turn(c, spriteId, p.x, y, size, 0, p.facing < 0)
   if (g.outfit !== 'plain') {
     const bow = g.outfit === 'bow'

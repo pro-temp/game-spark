@@ -1,5 +1,6 @@
 import { weapons, cats, charmIds, weaponIds, MAX_WEAPONS } from './data.js'
-import { morphRelics } from './routes.js'
+import { morphRelics, stageIndex } from './routes.js'
+import { disabledGear } from './expansions.js'
 
 // Lifetime records only grow. Read eligibility from these once per patrol,
 // so a suspended run keeps its own loot table even after a visit to camp.
@@ -127,17 +128,19 @@ export function awaken(g) {
     for (const key of Object.keys(start.boost)) start.boost[key] = 0
     g.event('evolve', g.p)
   }
-  g.event('awaken', g.p, { form: g.form })
+  g.event('awaken', g.p, { hero: g.hero, form: g.form })
   g.p.invuln = Math.max(g.p.invuln, 1.6)
 }
 
 export function catalog(save) {
-  const allowed = id => knows(save, id) && !save.excluded.gear.includes(id)
+  const disabled = disabledGear(save)
+  const available = id => !disabled.has(id) && knows(save, id)
+  const allowed = id => available(id) && !save.excluded.gear.includes(id)
   return {
     arms: weaponIds.filter(allowed),
     charms: charmIds.filter(allowed),
     exclude: [...save.excluded.gear, ...save.excluded.supplies],
-    ground: charmIds.filter(id => knows(save, id)),
+    ground: charmIds.filter(available),
     supplies: supplies.filter(id => !save.excluded.supplies.includes(id))
   }
 }
@@ -183,9 +186,9 @@ export const secrets = {
   dawn: { hero: 'lykoi', phrase: 'SUNDIAL', clue: ['seals', 3] }
 }
 export const spells = {
-  suite: { phrase: 'MOONINN', clue: ['rooms', 1], map: 23 },
-  repeat: { phrase: 'SILKROAD', clue: ['bonus', 3], map: 24 },
-  return: { phrase: 'ENCORE', clue: ['finale', 1], map: 22 },
+  suite: { phrase: 'MOONINN', clue: ['rooms', 1], map: stageIndex.suite },
+  repeat: { phrase: 'SILKROAD', clue: ['bonus', 3], map: stageIndex.alley },
+  return: { phrase: 'ENCORE', clue: ['finale', 1], map: stageIndex.finale },
   speed: { phrase: 'MOUSEGEAR', clue: ['level', 3], relic: 'windup' },
   scroll: { phrase: 'INKSTONE', clue: ['lamps', 2], gear: 'brush' },
   green: { phrase: 'SEEDLING', clue: ['kills', 100], gear: 'coinTree' },

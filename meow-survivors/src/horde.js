@@ -23,12 +23,15 @@ const types = [
   [4400, 49, 13, 41], [19000, 81, 21, 45], [68500, 69, 31, 61]
 ]
 
+const bosses = new Set([12, 13, 14, 15, REAPER, 18, 19, 20])
+export const isBoss = type => bosses.has(type)
+
 const mirrorHealth = minute => 2.68 + minute * .061
 const mirrorSpeed = minute => 1 + Math.floor(minute / 2) * .012
 
 export function spawn(g, type, at, elite = false) {
   const [hp, speed, damage, radius] = types[type]
-  const boss = type >= 12 && type !== KEEPER
+  const boss = isBoss(type)
   const scale = boss ? .72 + 1.4 * g.progress : 1 + .16 * g.difficulty + 5.6 * g.progress ** 1.6
   const lateWave = !boss && type !== KEEPER ? 1 + g.progress ** 2 * (1.8 + g.members.length * .5) : 1
   const eliteHP = 160 + g.progress * 1900

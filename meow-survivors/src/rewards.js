@@ -12,6 +12,12 @@ export function arm(id) {
   return w
 }
 
+const evolvedArm = id => ({ ...arm(id), rank: armCap(id), evolved: true })
+export function startingArm(hero) {
+  const { weapon, evolved } = cats[hero]
+  return evolved ? evolvedArm(weapon) : arm(weapon)
+}
+
 export const xpFactor = g => g.level === 20 || g.level === 40 ? 2 : 1
 
 export function xpTarget(level) {
@@ -255,7 +261,7 @@ export function improve(g, item) {
       g.charms[item.id] = 1
       break
     case 'complete':
-      g.arms.push({ ...arm(item.id), rank: armCap(item.id), evolved: true })
+      g.arms.push(evolvedArm(item.id))
       break
     case 'heal': g.eatCan(38); return
     case 'fish': g.fish += 28; break

@@ -262,5 +262,12 @@ export const catSheets = [
   }
 ]
 
-export const cats = Object.assign({}, originalCats, ...catSheets)
+export const specialCats = {
+  reaper: {
+    id: 'reaper', ...cat(255, 300, 'moon', '#ff5268', { power: 20 }),
+    evolved: true, sprite: 'foe16', awakenedSprite: 'rage'
+  }
+}
+
+export const cats = Object.assign({}, originalCats, ...catSheets, specialCats)
 export const catIds = Object.keys(cats)

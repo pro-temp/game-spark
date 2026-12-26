@@ -19,7 +19,7 @@ const rares = ['sunMirror', 'tideShell', 'pinwheel', 'scope', 'candle']
 const exclusive = { orchard: 'mercy', lagoon: 'album', drums: 'shout' }
 // [Region-relative angle, distance from spawn]. Aim through gaps in the walls
 // and alternate ends on the pier and tower. Shorter stages use shorter trips.
-const relicRoutes = {
+export const relicRoutes = {
   compass: [2.52, 4400], lucky: [-1.68, 5500], guide: [.81, 6600],
   conch: [-.33, 4600], tide: [1.1, 5600], till: [4.35, 6800],
   fan: [-.33, 4600], fox: [1.4, 5300], deck: [4.35, 6300], sprint: [3.2, 7000],
@@ -41,6 +41,7 @@ const delayed = {
   chimes: g => g.tokens >= 5,
   frostCoat: g => g.roundLamps >= 18
 }
+export const placedRelics = map => map.relics.filter(id => !delayed[id] && id !== exclusive[map.bonus])
 const vendor = g => g.relics.includes('till') || g.story || g.signs.includes('pawnshop')
 const weaponSale = g => !g.pacifist && !g.signs.includes('solitary')
 
@@ -132,14 +133,13 @@ export function survey(g) {
   restock(g)
   if (g.stock.length) openStall(g)
   if (!g.story) {
-    for (const id of g.map.relics) {
+    for (const id of placedRelics(g.map)) {
       if (g.relics.includes(id) && !g.map.hidden) continue
-      if (delayed[id] || id === exclusive[g.bonus]) continue
       const where = id === 'chart' ? { x: -98, y: 40 } :
         id === 'thread' ? { x: 3750, y: 0 } : pos(...relicRoutes[id])
       g.sites.push({ ...where, kind: 'relic', id })
     }
-    if (g.stage === 5 && g.flags.includes('mirror')) g.sites.push({ ...pos(.42, 1355), kind: 'gate', id: 'portal' })
+    if (g.bonus === 'vault' && g.flags.includes('mirror')) g.sites.push({ ...pos(.42, 1355), kind: 'gate', id: 'portal' })
     if (g.bonus === 'lagoon') g.drop('creel', pos(.6, 148))
     if (g.relics.includes('bait') && g.map.duel) {
       g.sites.push({ ...pos(2.27, 1210), kind: 'duel', id: 'foe' + g.map.duel, type: g.map.duel })

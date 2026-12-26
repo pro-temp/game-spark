@@ -63,3 +63,25 @@ export const sounds = {
   won: [29839, 2143],
   lost: [32022, 1990]
 }
+
+export const casts = {
+  yarn: 'bounce', bell: 'bell', feather: 'flit', fish: 'splash',
+  bolt: 'zap', ice: 'glass', tea: 'bubbles', rocket: 'whip', moon: 'spell',
+  star: 'glint', crane: 'flutter', kite: 'flit', top: 'metal', blossomFan: 'flutter',
+  bamboo: 'whip', brush: 'bristle', emberLamp: 'flit', dice: 'rattle', sakura: 'bell',
+  fork: 'metal', marble: 'drop', ribbon: 'paper', shuttle: 'flit', sunMirror: 'spell',
+  tideShell: 'splash', loaf: 'throw', parasol: 'flutter', anchor: 'throw', broom: 'bristle',
+  chime: 'bell', nib: 'drop', scope: 'whip', pinwheel: 'flit', drum: 'drum',
+  pod: 'bounce', horseshoe: 'metal', candle: 'flit', nacre: 'glass', dragon: 'swipe',
+  helm: 'swipe', moth: 'flutter', quill: 'paper', koi: 'splash', sword: 'whip',
+  puff: 'drop', jelly: 'bubbles', octo: 'splash', eel: 'zap', sunbird: 'flutter', iceWolf: 'frost'
+}
+export const contacts = {
+  bolt: 'snap', eel: 'snap', ice: 'frost', iceWolf: 'frost', chime: 'frost', marble: 'glass',
+  fish: 'splash', koi: 'splash', sword: 'splash', tideShell: 'splash', jelly: 'drop',
+  nib: 'drop', tea: 'drop', brush: 'drop', pod: 'drop', star: 'glint', moon: 'glint',
+  fork: 'metal', helm: 'metal', horseshoe: 'metal', bamboo: 'snap', quill: 'snap'
+}
+export const impacts = { rocket: 'blast', anchor: 'boom', dragon: 'blast', emberLamp: 'blast',
+  sunbird: 'blast', loaf: 'crash', dice: 'rattle', star: 'bell', yarn: 'snap' }
+export const swipes = ['swipe', 'slice', 'slip']

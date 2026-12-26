@@ -52,9 +52,17 @@ export const weapons = { ...starterWeapons, ...workshopWeapons, ...branchWeapons
 export const weaponIds = [...Object.keys(starterWeapons), ...Object.keys(workshopWeapons)]
 export const evolving = weaponIds.filter(id => weapons[id].charm || weapons[id].chain)
 export const evolutions = [...evolving, secondBrush, ...signatureIds]
+// The original collection goal stays fixed as new recipes join the catalog.
+export const baseEvolutions = [
+  'paw', 'yarn', 'bell', 'feather', 'fish', 'bolt', 'ice', 'tea', 'rocket', 'moon', 'star', 'crane',
+  'kite', 'top', 'blossomFan', 'bamboo', 'brush', 'emberLamp', 'dice', 'sakura', 'fork', 'marble',
+  'ribbon', 'shuttle', 'sunMirror', 'tideShell', 'loaf', 'parasol', 'anchor', 'broom', 'chime',
+  'scroll', 'nacre', 'dragon', 'helm', 'moth', 'quill'
+]
 export const armCap = id => weapons[id].cap || MAX_RANK
 export const charmIds = ['steak', 'clock', 'scarf', 'shoe', 'magnet', 'eye', 'guard', 'heart', 'bag', 'book', 'clover', 'glass', ...extraCharms]
-export const weaponFor = id => weaponIds.find(key => weapons[key].charm === id || weapons[key].pair === id)
+export const weaponsFor = id => weaponIds.filter(key => weapons[key].charm === id || weapons[key].pair === id)
+export const weaponFor = id => weaponsFor(id)[0]
 export const evolvedIcon = id => 'evo-' + id
 export function dropIcon(drop) {
   if (drop.id === 'chest') {
@@ -140,7 +148,7 @@ export function stats(g) {
     defang: .035 * u.mercy,
     preserve: .09 * u.preserve,
     hp: Math.ceil(hp * (has('ghost') ? .75 : 1)),
-    power: 1 + .048 * u.power + .11 * ranks.steak + harmony + (has('ember') ? .35 : 0)
+    power: 1 + (c.trait.power || 0) / 100 + .048 * u.power + .11 * ranks.steak + harmony + (has('ember') ? .35 : 0)
       + .02 * might + (g.form === 'tiger' ? .23 : 0) + (has('solitary') ? .85 : 0) + .018 * dice('power')
       + (charms.furMask ? .16 : 0) + (has('ghost') ? .6 : 0) + (has('relay') ? .12 * leader.allies.length : 0)
       + (has('cycle') ? .5 * g.round : 0) + (has('oathbound') ? g.form ? .65 : -.1 : 0),
