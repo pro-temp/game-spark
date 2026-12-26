@@ -1,6 +1,6 @@
 import { weapons, cats, charmIds, weaponIds, MAX_WEAPONS } from './data.js'
-import { morphRelics, stageIndex } from './routes.js'
-import { disabledGear } from './expansions.js'
+import { maps, morphRelics, stageIndex } from './routes.js'
+import { disabledGear, expansionProgress, expansions, gearPacks, packById } from './expansions.js'
 
 // Lifetime records only grow. Read eligibility from these once per patrol,
 // so a suspended run keeps its own loot table even after a visit to camp.
@@ -26,6 +26,7 @@ const previousGear = {
 
 export const gear = {
   ...previousGear,
+  ...Object.fromEntries(expansions.flatMap(pack => pack.gear.map(id => [id, [pack.gateKey, 1]]))),
   tea: ['seals', 3], rocket: ['relics', 7], crane: ['squad', 1],
   kite: ['heroes', 2], top: ['level', 14], blossomFan: ['hurryWins', 1], bamboo: ['runs', 2],
   brush: ['lamps', 24], emberLamp: ['lamps', 145], dice: ['relics', 5], sakura: ['cleared', 2],
@@ -59,6 +60,7 @@ const keepsakes = {
 }
 export const oaths = {
   ...lights, ...shadows, ...keepsakes,
+  ...Object.assign({}, ...expansions.map(pack => pack.oathRules)),
   silk: ['orangeYarn', 1], feast: ['fiveCans', 1], comet: ['hurryWins', 2], shade: ['rival', 1],
   relay: ['teamRace', 1], tideWard: ['guardians', 4], ghost: ['nightShift', 1],
   alchemy: ['alchemyLab', 1], cycle: ['longHaul', 1], oathbound: ['mascot', 1],
@@ -77,6 +79,7 @@ export function keepLicences(save) {
 }
 export const shadowOaths = Object.keys(shadows)
 export const oathIcons = { silk: 'yarn', feast: 'can', tidepool: 'conch', meteor: 'star',
+  ...Object.fromEntries(expansions.flatMap(pack => pack.oaths.map(id => [id, id]))),
   hunter: 'evo-paw', river: 'potion', shell: 'guard', ember: 'evo-rocket', harvest: 'purse',
   windfall: 'clover', solar: 'evo-star', twins: 'crane', shade: 'shade-bell', prism: 'shard', spring: 'kettle',
   frostbite: 'ice', fortune: 'coinTree', relay: 'beacon', comet: 'evo-kite', tideWard: 'tide', generous: 'gift',
@@ -89,7 +92,7 @@ export const supplies = ['can', 'potion', 'candy', 'purse', 'ice', 'nova', 'feve
 export const trackIds = ['might', 'vitality', 'stride']
 export const trainingCap = 12
 export const untrained = () => ({ might: 0, vitality: 0, stride: 0 })
-export const ready = (save, [key, need]) => !key || save.records[key] >= need
+export const ready = (save, [key, need]) => !key || expansionProgress(save, key) >= need
 export const knows = (save, id) => save.discoveries.includes(id) || ready(save, gear[id])
 export const known = (save, list) => Object.keys(list).filter(id => list === gear ? knows(save, id) : hasOath(save, id))
 export const hasOath = (save, id) => !id || Boolean(oaths[id] && save.relics.includes('deck') &&
@@ -132,9 +135,17 @@ export function awaken(g) {
   g.p.invuln = Math.max(g.p.invuln, 1.6)
 }
 
-export function catalog(save) {
-  const disabled = disabledGear(save)
-  const available = id => !disabled.has(id) && knows(save, id)
+export function catalog(save, homePack) {
+  const disabled = disabledGear(save, homePack)
+  const pack = packById.get(homePack)
+  const local = new Set()
+  if (pack) for (const id of pack.gear) {
+    local.add(id)
+    const weapon = weapons[id]
+    if (weapon && weapon.charm) local.add(weapon.charm)
+    if (weapon && weapon.pair) local.add(weapon.pair)
+  }
+  const available = id => !disabled.has(id) && (local.has(id) || knows(save, id))
   const allowed = id => available(id) && !save.excluded.gear.includes(id)
   return {
     arms: weaponIds.filter(allowed),
@@ -152,9 +163,12 @@ export function toggleExclusion(save, group, id) {
     return true
   }
   if (save.excluded.gear.length + save.excluded.supplies.length >= sealCap(save)) return false
-  const pool = catalog(save)
+  const pack = gearPacks.get(id)
+  if (pack && !knows(save, id)) return false
+  const pool = catalog(save, pack)
   const choices = group === 'supplies' ? pool.supplies : weaponIds.includes(id) ? pool.arms : pool.charms
-  if (!choices.includes(id) || choices.length <= 1) return false
+  // The last base option must survive a later change of the mixing switch.
+  if (!choices.includes(id) || !pack && !choices.some(key => key !== id && !gearPacks.has(key))) return false
   list.push(id)
   return true
 }
@@ -238,7 +252,7 @@ export function password(save, value) {
 }
 
 export function prepare(g, profile) {
-  g.loot = catalog(profile)
+  g.loot = catalog(profile, maps[profile.stage].pack)
   g.training = { ...(profile.training[g.hero] || untrained()) }
   g.outfit = profile.outfits[g.hero] || 'plain'
   g.limitSlots = profile.relics.includes('compass') ? profile.limitSlots : 0

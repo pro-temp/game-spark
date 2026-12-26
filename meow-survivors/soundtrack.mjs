@@ -1,13 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import { Mp3Encoder } from '@breezystack/lamejs'
 import { FLACDecoder } from '@wasm-audio-decoders/flac'
+import { maps } from './src/routes.js'
 
 // As in Sky Salvo, encode the entire loop in one pass. A frame of music
 // at either end keeps the wrap away from MP3 priming and final padding.
 const rate = 48000, frame = 1152
 const tracks = {
   home: ['home'], town: ['town-1', 'town-2'], harbor: ['harbor'],
-  ridge: ['ridge'], rooftop: ['rooftop'], boss: ['boss']
+  ridge: ['ridge'], rooftop: ['rooftop'], boss: ['boss'],
+  ...Object.fromEntries(maps.filter(map => map.track).map(({ track }) => [track, [track]]))
 }
 
 async function encode(decoder, parts) {

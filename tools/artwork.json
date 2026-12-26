@@ -629,6 +629,18 @@
     "alpha": true,
     "rgbaSha256": "fc22ebb1360f895fa84ec012d86144bb34457433df6f1ccf806c1297a765ebfd"
   },
+  "meow-survivors/assets/cats-42.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "649bb5be077117677cbe4eb6d65477fd92d7e35da1a4db65e5a2b24e9b7f5849"
+  },
+  "meow-survivors/assets/cats-43.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "d96ae94ee0e971a6221143c31b307f237935c8b4f34962bf28c9d7e305bdfdc3"
+  },
   "meow-survivors/assets/cats.webp": {
     "width": 1254,
     "height": 1254,
@@ -640,6 +652,36 @@
     "height": 1254,
     "alpha": true,
     "rgbaSha256": "e8c711f99772cc1885d1b9937335fa83290616b78d22fc4274db9ebd29252fc3"
+  },
+  "meow-survivors/assets/cloud-arms.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "7d611eddbdf0aff77fbd31c16a1566d70fe7990482776ae7f36826a2fc1153e9"
+  },
+  "meow-survivors/assets/cloud-host.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "ed9711c6b49346711c005a815fddd9c511139b024614b6b300e9e6bf1d377b9e"
+  },
+  "meow-survivors/assets/cloud-keepsakes.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "274a3616841b2f0a9b95990f49ded136c91889c966ff1198efe994fcfdf794d0"
+  },
+  "meow-survivors/assets/cloud-mountain.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": false,
+    "rgbaSha256": "0a6064230404af704b314e454a9dbed211cd5687b613816356857c8dc0222169"
+  },
+  "meow-survivors/assets/cloud-props.webp": {
+    "width": 1254,
+    "height": 1254,
+    "alpha": true,
+    "rgbaSha256": "3d95b69f7adcc0a76e13705e4f1ae6f794cdbd7a5cf23b030e0605ee1de5c850"
   },
   "meow-survivors/assets/coast-kit.webp": {
     "width": 1254,

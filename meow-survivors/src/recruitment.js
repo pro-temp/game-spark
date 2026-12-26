@@ -1,6 +1,7 @@
 import { maps, openMap, stageIndex } from './routes.js'
 import { secrets } from './collection.js'
 import { clearedBy } from './nightbook.js'
+import { expansions, packById } from './expansions.js'
 
 export const starter = 'tabby'
 
@@ -131,6 +132,19 @@ for (const [district, groups] of legacyBatches.entries()) {
     })
   })
 }
+for (const pack of expansions) for (const id of pack.heroIds) {
+  const offer = pack.recruits[id]
+  const stage = stageIndex[offer.mapId || pack.mapIds[0]]
+  const at = offer.task || offer.relic ? 'task' : offer.at
+  const groups = batches[stage]
+  let group = groups.find(entry => entry.at === at)
+  if (!group) {
+    group = { at, ids: [] }
+    groups.push(group)
+  }
+  group.ids.push(id)
+  offers.set(id, { ...offer, pack: pack.id, stage, at })
+}
 for (const groups of batches) groups.sort((a, b) => milestones.indexOf(a.at) - milestones.indexOf(b.at))
 
 export function legacyInvitations(save, schema = 0) {
@@ -176,6 +190,11 @@ export function canRecruit(save, id) {
   if (offer.stat) return save.records[offer.stat] > 0
   if (save.introduced.includes(id)) return true
   if (!knownDistrict(save, offer.stage)) return false
+  if (offer.task) {
+    const { tasks } = packById.get(offer.pack).details(save.expansions[offer.pack])
+    return tasks.some(t => t.id === offer.task && t.done)
+  }
+  if (offer.relic) return save.relics.includes(offer.relic)
   if (invitations[id]) return save.secrets.includes(invitations[id])
   if (partners[id]) return save.winners.includes(partners[id])
   const job = recruitMissions[id]

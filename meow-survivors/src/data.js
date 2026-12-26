@@ -1,6 +1,7 @@
 import { workshopWeapons, branchWeapons, giftWeapons, extraCharms, secondBrush, signatureIds } from './arsenal.js'
 import { stormRate } from './routes.js'
 import { cats } from './cats.js'
+import { expansions } from './expansions.js'
 export { cats, catIds } from './cats.js'
 
 // Durations are seconds. Positions, sizes and speeds use logical canvas units.
@@ -48,8 +49,9 @@ const starterWeapons = {
   star:    { charm: 'clover', power: 30, interval: 1.39,color: '#ff9adc' },
   crane:   { charm: 'book',   power: 16, interval: .78, color: '#fff5cc' }
 }
-export const weapons = { ...starterWeapons, ...workshopWeapons, ...branchWeapons, ...giftWeapons }
-export const weaponIds = [...Object.keys(starterWeapons), ...Object.keys(workshopWeapons)]
+const expansionWeapons = Object.assign({}, ...expansions.map(pack => pack.weapons))
+export const weapons = { ...starterWeapons, ...workshopWeapons, ...branchWeapons, ...giftWeapons, ...expansionWeapons }
+export const weaponIds = [...Object.keys(starterWeapons), ...Object.keys(workshopWeapons), ...Object.keys(expansionWeapons)]
 export const evolving = weaponIds.filter(id => weapons[id].charm || weapons[id].chain)
 export const evolutions = [...evolving, secondBrush, ...signatureIds]
 // The original collection goal stays fixed as new recipes join the catalog.

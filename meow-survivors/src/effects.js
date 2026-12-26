@@ -4,7 +4,7 @@ import { flash } from './vfx.js'
 import { fleck } from './trails.js'
 import { beam, lightning } from './beams.js'
 import { ui } from './copy.js'
-import { glow, circle, sparkle } from './scenery.js'
+import { glow, circle, ripple, sparkle } from './scenery.js'
 
 export function bar(c, x, y, w, percent, color) {
   c.fillStyle = '#12132cf5'
@@ -92,6 +92,8 @@ function line(c, x0, y0, x1, y1, color, width) {
 // Impact rings share the collision centre, but keep their own materials
 // and motion. A shell draws water in, while an anchor throws spray out.
 const rings = {
+  ofuda: 'pawPrint', jadeLance: 'mint', mistBowl: 'foam', templeGong: 'taiko',
+  galeFan: 'breeze', wardCord: 'plasma', trailStar: 'corona', lunaClaw: 'novaLight',
   bell: 'chord', drum: 'taiko', parasol: 'canopy', chime: 'floe', ice: 'floe',
   fish: 'breaker', anchor: 'breaker', tideShell: 'breaker', puff: 'foam', jelly: 'plasma',
   tea: 'mint', bamboo: 'mint', emberLamp: 'blaze', candle: 'blaze', sunbird: 'blaze',
@@ -106,6 +108,8 @@ const impactImages = {
   brush: 'inkSplash', nib: 'inkSplash', sakura: 'blossoms', bolt: 'plasma', moth: 'starlight'
 }
 const fragments = {
+  ofuda: 'paper', jadeLance: 'leaf', mistBowl: 'bubble', templeGong: 'ember',
+  galeFan: 'down', wardCord: 'glint', trailStar: 'spark', lunaClaw: 'scale',
   ice: 'ice', iceWolf: 'ice', chime: 'ice', sakura: 'petal', blossomFan: 'petal', ribbon: 'petal',
   feather: 'down', quill: 'down', crane: 'paper', shuttle: 'down', kite: 'bow', broom: 'leaf',
   bamboo: 'leaf', tea: 'leaf', pod: 'seed', nib: 'ink', brush: 'ink', fish: 'bubble', koi: 'bubble',
@@ -114,13 +118,18 @@ const fragments = {
   moth: 'scale', moon: 'scale', star: 'scale', marble: 'glint', yarn: 'ember'
 }
 
-function explosion(c, f, t) {
+function explosion(c, f, t, dense) {
   const { x, y, color, weapon, r, evolved, soft } = f
   const alpha = 1 - t, expand = 1 - alpha ** 3
   const inward = f.inward
   const radius = r * (inward ? 1 - .66 * t : .21 + .87 * expand)
   const splash = rings[weapon]
   c.globalAlpha = Math.min(1, 1.35 * alpha) * (soft ? .44 : .79)
+  if (dense && weapon !== 'bell') {
+    c.globalAlpha *= .48
+    ripple(c, x, y, radius, color)
+    return
+  }
   if (!splash) {
     flash(c, 'soundwave', x, y, radius * 1.13, .76, .76 * t)
     circle(c, x, y, radius, color + '14', color + '99', 2)
@@ -140,6 +149,11 @@ function explosion(c, f, t) {
       c.restore()
     }
     const front = Math.min(r, radius)
+    if (dense) {
+      c.globalAlpha *= bellScale(front)
+      ripple(c, x, y, front, color)
+      return
+    }
     flash(c, splash, x, y, front, bellScale(front), t * .25)
     if (!soft) {
       const inner = front * (.57 + t * .43)
@@ -223,7 +237,7 @@ function tide(c, f, t) {
   c.restore()
 }
 
-function effect(c, f) {
+function effect(c, f, dense) {
   const { kind, color, x, y, r } = f
   const t = f.age / f.life, alpha = 1 - t, eased = 1 - alpha * alpha
   c.globalAlpha = Math.min(1, alpha * 1.8)
@@ -268,13 +282,13 @@ function effect(c, f) {
       }
       break
     case 'burst':
-      explosion(c, f, t)
+      explosion(c, f, t, dense)
       break
     case 'spark':
       fleck(c, f.material, x + f.vx * eased, y + f.vy * eased + t * t * 31,
         f.size * (1 - t * .78), f.spin + t * 2)
       break
-    case 'beam': beam(c, f, t); break
+    case 'beam': beam(c, f, t, dense); break
     case 'rebound': rebound(c, f, t); break
     case 'arc':
       lightning(c, f, t, Math.hypot(f.toX - x, f.toY - y), Math.atan2(f.toY - y, f.toX - x))
@@ -367,10 +381,16 @@ export class Effects {
   }
 
   draw(c, view) {
+    let area = 0
+    for (const f of this.particles) {
+      if (f.kind === 'burst') area += Math.PI * f.r * f.r
+      if (f.kind === 'beam') area += f.r * 2 * f.reach
+    }
+    const dense = area > view.w * view.h * (view.light ? .85 : 1.65)
     for (const f of this.particles) {
       if (f.kind === 'hit' && Math.abs(f.x - view.left - view.w / 2) < 90 / view.scale &&
           f.y - view.top < 140 / view.scale) continue
-      effect(c, f)
+      effect(c, f, dense)
     }
     c.globalAlpha = 1
   }

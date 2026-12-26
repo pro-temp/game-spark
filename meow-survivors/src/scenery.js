@@ -1,6 +1,7 @@
 import { images } from './widgets.js'
 import { roomTile, sideTrip } from './routes.js'
-import { TAU } from './data.js'
+import { TAU, clamp } from './data.js'
+import { mountainZone, zoneAt, hotSpring, springs, windPhase } from './expansions/cloudPeak/landscape.js'
 
 export function sprite(c, id, x, y, size) {
   const image = images[id]
@@ -23,6 +24,28 @@ export function circle(c, x, y, r, fill, line, width = 2) {
   c.arc(x, y, r, 0, TAU)
   if (fill) { c.fillStyle = fill; c.fill() }
   if (line) { c.strokeStyle = line; c.lineWidth = width; c.stroke() }
+}
+
+// Cache the outlines used when a crowd of friendly casts overlaps. Stroking
+// several dozen intersecting circles every frame is costly on integrated GPUs.
+const ripples = new Map()
+export function ripple(c, x, y, r, color, pool = false) {
+  const key = color + (pool ? 'pool' : '')
+  if (!ripples.has(key)) {
+    const ring = document.createElement('canvas')
+    ring.width = ring.height = 192
+    const brush = ring.getContext('2d')
+    if (pool) {
+      const tint = brush.createRadialGradient(96, 96, 0, 96, 96, 94)
+      tint.addColorStop(0, color + '34')
+      tint.addColorStop(.82, color + '10')
+      tint.addColorStop(1, color + '25')
+      circle(brush, 96, 96, 94, tint, color + '60', 1.2)
+    } else circle(brush, 96, 96, 94, '', color, 1.7)
+    ripples.set(key, ring)
+  }
+  const size = r * 96 / 94
+  c.drawImage(ripples.get(key), x - size, y - size, 2 * size, 2 * size)
 }
 
 // All creatures cast the same ellipse. Rasterize once, including a small
@@ -276,18 +299,34 @@ export function drawTrain(c, g, light) {
   c.restore()
 }
 
+const districtProps = {
+  village: ['riceBags', 'stoneLamp', 'stoneCat', 'villageProp'],
+  grove: ['bambooSprig', 'wetRock', 'groveProp', 'bambooSprig'],
+  spring: ['snowRock', 'bathSign', 'snowLamp', 'snowPine'],
+  temple: ['mapleTree', 'mapleRock', 'templeProp', 'stoneLamp'],
+  summit: ['snowLamp', 'snowPine', 'snowRock', 'snowPine'],
+  abyss: ['caveSpike', 'abyssProp', 'caveSpike', 'lionStatue']
+}
+const districtWalls = {
+  grove: ['groveProp', 'bambooFence', 'bambooSprig', 'bambooFence'],
+  spring: ['snowRock', 'snowLamp', 'snowRock', 'snowPine'],
+  temple: ['templePillar', 'shrineFence', 'templeProp', 'shrineFence'],
+  summit: ['snowLamp', 'shrineFence', 'shrineFence', 'snowLamp'],
+  abyss: ['caveSpike', 'abyssProp', 'caveSpike', 'lionStatue']
+}
+
 function drawWalls(c, g, view) {
   const { width, height, walls } = g.bounds
   const { left, top, w, h } = view
   const tint = g.map.color
-  function ridge(x, y, span, depth, rail) {
+  function ridge(x, y, span, depth, rail, district) {
     if (x > left + w || y > top + h || x + span < left || y + depth < top) return
     c.fillStyle = '#100b24a6'
     c.fillRect(x - 4, y + 7, span + 8, depth + 4)
-    c.fillStyle = rail ? '#0b103099' : '#21234a'
+    c.fillStyle = rail ? '#0b103099' : district ? '#11193597' : '#21234a'
     c.fillRect(x, y, span, depth)
     c.lineWidth = 2
-    c.strokeStyle = tint + 'd8'
+    c.strokeStyle = tint + (district ? '8c' : 'd8')
     c.strokeRect(x, y, span, depth)
     c.fillStyle = tint + '40'
     c.fillRect(x + 3, y + 3, span - 6, depth - 11)
@@ -312,11 +351,19 @@ function drawWalls(c, g, view) {
         sprite(c, 'prop' + (g.region % 4 * 4 + (i % 2 ? 2 : 1)), cx, cy - 5, Math.min(79, span - 5, depth - 3))
       } else {
         const size = Math.min(107, span * 1.22, depth * 1.22)
-        sprite(c, g.map.prop, cx, cy - 5, size)
+        const prop = district ? districtWalls[district][i % 4] : g.map.prop
+        sprite(c, prop, cx, cy - 5, size)
       }
     }
   }
-  for (const b of walls) ridge(b.x - b.w, b.y - b.h, b.w * 2, b.h * 2, false)
+  for (const b of walls) {
+    ridge(b.x - b.w, b.y - b.h, b.w * 2, b.h * 2, false, g.peak && zoneAt(g, b))
+  }
+  if (g.map.layout === 'abyss') {
+    c.fillStyle = '#0d0a27de'
+    if (top < g.bounds.minY) c.fillRect(left, top, w, g.bounds.minY - top)
+    if (top + h > g.bounds.maxY) c.fillRect(left, g.bounds.maxY, w, top + h - g.bounds.maxY)
+  }
   // Draw the outside pavement as a dark precipice and cap each walkable edge.
   for (const sign of [-1, 1]) {
     c.fillStyle = '#0e1134c2'
@@ -332,22 +379,122 @@ function drawWalls(c, g, view) {
   }
 }
 
+// Blend only at a biome boundary. The repeated floor remains fixed in world
+// space while walking, so backtracking retraces the same stones and leaves.
+function floors(g, x, y) {
+  if (g.map.layout !== 'mountain') return [[images[g.dive ? sideTrip.tile : g.room ? roomTile : g.map.tile], 1]]
+  const a = Math.abs(x), b = Math.abs(y)
+  const outer = clamp((Math.max(a, b) - 1170) / 500, 0, 1)
+  if (!outer) return [[images.villageTile, 1]]
+  const side = clamp((a - b + 250) / 500, 0, 1)
+  const lateral = x < 0 ? images.groveTile : images.springTile
+  const vertical = y < 0 ? images.summitTile : images.templeTile
+  const layers = outer < 1 ? [[images.villageTile, 1]] : []
+  if (side) layers.push([lateral, outer * side / (1 - outer * (1 - side))])
+  if (side < 1) layers.push([vertical, outer * (1 - side)])
+  return layers
+}
+
+function mountainWeather(c, g, view) {
+  const { left, top, w, h, light } = view
+  const t = g.motionTime
+  const zone = g.peak.zone
+  if (zone === 'grove' && top < 174 && top + h > -174) {
+    const drift = windPhase(g.tick)
+    c.save()
+    c.beginPath()
+    c.rect(-4530, -165, 3050, 330)
+    c.clip()
+    c.lineCap = 'round'
+    c.lineWidth = 2
+    c.strokeStyle = '#acffdf66'
+    for (let i = 0; i < 25; i++) {
+      const x = left + (i * 103 + 230 * (1 - Math.cos(g.tick * Math.PI / 180))) % w
+      const y = -144 + (i * 79) % 284
+      c.beginPath()
+      c.moveTo(x, y)
+      c.quadraticCurveTo(x - drift * 26, y + 6, x - drift * 55, y)
+      c.stroke()
+      if (!light) sparkle(c, x, y, 4, '#dffca1')
+    }
+    c.restore()
+  }
+  for (const x of springs) {
+    if (x < left - 145 || x > left + w + 145 || top > 145 || top + h < -145) continue
+    const warm = hotSpring(g.tick)
+    const tint = warm ? '#8effbd' : '#7ed8ff'
+    circle(c, x, 0, 132, warm ? '#66efa238' : '#0d5bb34a', tint, 2)
+    circle(c, x, 0, 115 + 6 * Math.sin(t * 3), null, tint + '9b')
+    glow(c, x, 0, 125, tint)
+    sprite(c, 'springProp', x, -91, 92)
+    sprite(c, 'bathSign', x + 125, -78, 61)
+    if (!light) for (let i = 0; i < 11; i++) {
+      const d = (i / 11 + t * .48) % 1
+      const bx = x + Math.cos(i * 2.4 + t * .3) * 88
+      circle(c, bx, 60 - d * 150, 2 + d * 6, null, tint + 'b8')
+    }
+    if (warm) sprite(c, 'heart', x, 36 + 5 * Math.sin(4 * t), 25)
+  }
+  if (zone === 'village' && left < 380 && left + w > -380 && top < 250 && top + h > -350) {
+    // A lantern-lined arch anchors the village between the three trails.
+    sprite(c, 'summitProp', 0, -225, 154)
+    for (const s of [-1, 1]) {
+      sprite(c, 'villageProp', s * 209, -210, 142)
+      sprite(c, 'stoneCat', s * 86, -180, 53)
+      for (const y of [-115, 132]) {
+        glow(c, s * 135, y, 71, '#ff9439')
+        sprite(c, 'lantern', s * 135, y + 3 * Math.sin(t * 2 + y), 39)
+      }
+    }
+  }
+  if (zone === 'summit' && g.peak.seals.length === 3) {
+    c.fillStyle = '#4f15794f'
+    c.fillRect(left, top, w, h)
+    glow(c, 0, -5900, 475, '#d97fff')
+  }
+  if (zone === 'abyss') {
+    for (const y of [-400, -1200, -2000]) {
+      if (y < top - 110 || y > top + h + 110) continue
+      for (const sign of [-1, 1]) {
+        glow(c, sign * 175, y + 56, 102, '#bc67ff')
+        turn(c, 'lionStatue', sign * 175, y + 56, 89, 0, sign < 0)
+      }
+    }
+  }
+  if (light || zone === 'village' || zone === 'spring' || zone === 'grove') return
+  for (let i = 0; i < 37; i++) {
+    const x = left + (i * 139 + t * 28) % w
+    const y = top + (i * 97 + t * (22 + i % 7)) % h
+    if (zone === 'temple') {
+      c.beginPath()
+      c.ellipse(x + 25 * Math.sin(y / 47), y, 4.5, 2, i + t, 0, TAU)
+      c.fillStyle = i % 2 ? '#ffca53b0' : '#ff6544ba'
+      c.fill()
+    } else sparkle(c, x, y, 3 + Math.sin(i + t * 3), zone === 'summit' ? '#fffaffbf' : '#ae86ffb0')
+  }
+}
+
 function field(c, g, view, playerX) {
   const { left, top, w, h, light } = view
   const stage = g.room || g.dive ? 5 : g.region
-  const tile = images[g.dive ? sideTrip.tile : g.room ? roomTile : g.map.tile]
+  const playerY = g.turn ? -g.p.y : g.p.y
+  const layers = floors(g, playerX, playerY)
   const side = 504
   for (let ix = Math.floor(left / side); ix * side <= left + w; ix++) {
     for (let iy = Math.floor(top / side); iy * side <= top + h; iy++) {
       c.save()
       c.translate((ix + (ix & 1)) * side, (iy + (iy & 1)) * side)
       c.scale(ix & 1 ? -1 : 1, iy & 1 ? -1 : 1)
-      c.drawImage(tile, -.5, -.5, side + 1, side + 1)
+      for (const [tile, alpha] of layers) {
+        c.globalAlpha = alpha
+        c.drawImage(tile, -.5, -.5, side + 1, side + 1)
+      }
       c.restore()
     }
   }
   c.fillStyle = ['#29387625', '#07304921', '#3b1b3b28', '#211b5b2b', '#3a0c356d', '#07344440'][stage]
   c.fillRect(left, top, w, h)
+  if (g.peak) mountainWeather(c, g, view)
   const pitch = 229
   for (let i = Math.floor((left - 110) / pitch); i * pitch <= left + w + 72; i++) {
     for (let j = Math.floor((top - 110) / pitch); j * pitch <= top + h + 80; j++) {
@@ -355,14 +502,17 @@ function field(c, g, view, playerX) {
       const x = i * pitch + (bits >> 3 & 127), y = j * pitch + (bits >> 10 & 127)
       const k = bits & 3, size = 57 + (bits >> 20 & 31)
       if (bits % 6 === 0 || !i && !j) continue
+      if (g.peak && (bits % 3 === 0 || Math.abs(x) < 105 || Math.abs(y) < 115 ||
+          Math.abs(x) < 315 && Math.abs(y) < 307)) continue
       const near = (x - playerX) ** 2 + (y - (g.turn ? -g.p.y : g.p.y)) ** 2 < 88 ** 2
       c.globalAlpha = near ? .27 : .82
       shadow(c, x, y + size * .39, size * .47)
       const accent = !g.dive && !g.room && (g.map.mixedProps ? k === 0 : k !== 2)
-      const prop = accent ? g.map.prop : stage === 4 ? ['prop2', 'prop1', 'stall', 'prop7'][k] :
+      const prop = g.peak ? districtProps[g.map.layout === 'abyss' ? 'abyss' : mountainZone(x, y)][k] :
+        accent ? g.map.prop : stage === 4 ? ['prop2', 'prop1', 'stall', 'prop7'][k] :
         stage === 5 ? ['prop12', 'prop14', 'prop15', 'prop0'][k] : 'prop' + (stage * 4 + k)
       sprite(c, prop, x, y, size)
-      if (!light) {
+      if (!light && !g.peak) {
         if (stage === 0 && (k === 0 || k === 2) || stage === 2 && k === 3) {
           glow(c, x + (k === 2 ? size * .23 : 0), y, 92 + 6 * Math.sin(g.time * 2 + x), '#ff9045')
         }

@@ -12,10 +12,16 @@ export function initTraits(g) {
   g.meals = g.mice = g.motionTicks = g.neighbors = 0
   g.hitCount = g.angryUntil = 0
   g.p.r = cats[g.hero].trait.radius || 12
+  if (g.trait.stepCast) g.stepDistance = 0
+  if (g.trait.frenzy) g.frenzyUntil = 0
 }
 
 export function updateTraits(g, moving) {
   const { p, trait } = g
+  if (trait.gust && !moving && p.moving && g.motionTicks >= trait.gust / STEP) {
+    g.haste = Math.max(g.haste, 1.5)
+    g.event('burst', p, { r: 107, color: '#8af2e9', weapon: 'galeFan' })
+  }
   g.motionTicks = moving === p.moving ? g.motionTicks + 1 : 1
   p.moving = moving
   let regen = g.s.regen
@@ -28,6 +34,13 @@ export function updateTraits(g, moving) {
     if (g.neighbors && trait.snuggle) regen += trait.snuggle
   }
   p.hp = Math.min(g.s.hp, p.hp + STEP * regen)
+  if (trait.steam && resting(g) && g.motionTicks % (3 / STEP) === 0) {
+    const team = g.member ? g.leader : g
+    for (const cat of [team, ...team.members]) {
+      if (!cat.outcome && distance2(p, cat.p) < 172 ** 2) cat.heal(trait.steam)
+    }
+    g.event('burst', p, { r: 172, color: '#8ae8ff', weapon: 'mistBowl' })
+  }
   if (trait.copper && g.tick % (trait.copper / STEP) === 0) {
     for (const drop of g.drops) if (drop.id === 'coin') drop.pull = true
   }
@@ -55,12 +68,27 @@ export function cooldown(g) {
 
 export function armor(g) {
   const { sit, cuddle } = g.trait
-  return g.s.armor + (sit && resting(g) ? sit : 0) + (cuddle ? cuddle * g.neighbors : 0)
+  const team = g.member ? g.leader : g
+  const weaver = team.trait.weave ? team : team.members.find(m => m.trait.weave && !m.outcome)
+  const ward = weaver && distance2(weaver.p, g.p) <= 162 ** 2 ? weaver.trait.weave : 0
+  return g.s.armor + ward + (sit && resting(g) ? sit : 0) + (cuddle ? cuddle * g.neighbors : 0)
 }
 
 export function damageScale(g, e) {
   const t = g.trait
   let bonus = 0
+  if (t.bambooRun && running(g)) bonus += t.bambooRun
+  if (t.frenzy && g.tick < g.frenzyUntil) bonus += 55
+  if (t.eclipse && e.boss) bonus += t.eclipse
+  if (t.pilgrimage) {
+    const team = g.member ? g.leader : g
+    bonus += t.pilgrimage * (team.peak ? team.peak.seals.length : team.seals)
+  }
+  if (g.signs.includes('twinPaws')) {
+    const team = g.member ? g.leader : g
+    if (team.members.length || team.allies.length) bonus += 18
+  }
+  if (e.boss && g.map.layout === 'abyss' && g.relics.includes('abyssEmber')) bonus += 20
   if (t.tri && g.hitCount % 3 === 0) bonus += t.tri
   if (t.temper && g.tick < g.angryUntil) bonus += t.temper
   if (t.near && distance2(g.p, e) <= 85 ** 2) bonus += t.near

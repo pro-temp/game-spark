@@ -1,16 +1,20 @@
 import { build } from 'esbuild'
 import sharp from 'sharp'
 import { readFile, writeFile, rename } from 'node:fs/promises'
-import { page, escapeHTML } from './src/copy.js'
+import { page, arms, foes, heroes, lands, relics, vows, forge, library, escapeHTML } from './src/copy.js'
 import { charmIds, weaponIds, weapons, evolutions, evolvedIcon, KEEPER } from './src/data.js'
 import { baseArts } from './src/arsenal.js'
 import { maps, originalRelics, relicIds, roomTile, sideTrip } from './src/routes.js'
 import { placedRelics, relicRoutes } from './src/exploration.js'
-import { isBoss } from './src/horde.js'
+import { isBoss, baseFoeTypes } from './src/horde.js'
 import { casts, contacts, impacts, sounds, swipes } from './src/cues.js'
 import { originalCats, catSheets, specialCats, catIds } from './src/cats.js'
 import { starter, batches, offers } from './src/recruitment.js'
 import { soundtrack } from './soundtrack.mjs'
+import { cloudPeak, peakTypes, peakProps, peakTiles, peakItems, peakCrowds, peakSeals, mountainDetails } from './src/expansions/cloudPeak/catalog.js'
+import { recipes } from './src/forge.js'
+import { peakMoves } from './src/expansions/cloudPeak/weapons.js'
+import { expansions, packById, gearPacks, catPacks } from './src/expansions.js'
 
 const specials = Object.values(specialCats)
 const roster = [starter, ...batches.flat().flatMap(group => group.ids), ...specials.map(cat => cat.id)]
@@ -37,12 +41,35 @@ for (const [id, key] of [...Object.entries(contacts), ...Object.entries(impacts)
 }
 
 const positive = n => Number.isFinite(n) && n > 0
+const enemyIds = [...baseFoeTypes, ...expansions.flatMap(pack => pack.foeTypes)]
+if (packById.size !== expansions.length || gearPacks.size !== expansions.flatMap(pack => pack.gear).length ||
+    catPacks.size !== expansions.flatMap(pack => pack.heroIds).length || new Set(enemyIds).size !== enemyIds.length) {
+  throw new Error('Duplicate expansion, item, recruit or enemy id')
+}
+for (const pack of expansions) {
+  const text = library.packs[pack.id]
+  const stages = maps.filter(map => map.pack === pack.id)
+  if (!text || !text.name || !text.gate || stages.length !== pack.mapIds.length ||
+      stages.some(map => !pack.mapIds.includes(map.id))) throw new Error('Invalid expansion listing: ' + pack.id)
+  for (const [kind, ids, table] of [
+    ['weapon', pack.gear, arms], ['cat', pack.heroIds, heroes], ['enemy', pack.foeTypes, foes],
+    ['relic', pack.relicIds, relics], ['sign', pack.oaths, vows]
+  ]) for (const id of ids) {
+    if (!table[id] || !table[id][0] || kind === 'weapon' && (!weapons[id] || weapons[id].charm && !table[id][3])) {
+      throw new Error('Missing ' + kind + ' copy: ' + id)
+    }
+  }
+}
+for (const id of Object.keys(recipes)) if (!forge.pairs[id]) throw new Error('Missing recipe copy: ' + id)
 const mapIds = new Set([sideTrip.id])
-for (const map of maps) {
+for (const [index, map] of maps.entries()) {
   const { id, patrol, storm } = map
+  if (!lands[index] || !lands[index][0]) throw new Error('Missing stage copy: ' + id)
   if (typeof id !== 'string' || !id.trim() || mapIds.has(id)) throw new Error('Invalid or duplicate map id: ' + id)
   mapIds.add(id)
-  if (map.art === sideTrip.art || map.tile === sideTrip.tile) throw new Error('Reserved mirror vault art on ' + id)
+  if (map.art === sideTrip.art || map.tile === sideTrip.tile || map.tiles && map.tiles.includes(sideTrip.tile)) {
+    throw new Error('Reserved mirror vault art on ' + id)
+  }
   if (!isBoss(map.boss) || !Array.isArray(map.crowd) || map.crowd.length !== 8 ||
       !map.crowd.every(type => Number.isInteger(type) && type !== KEEPER && !isBoss(type))) {
     throw new Error('Invalid enemy roster for ' + id)
@@ -177,8 +204,41 @@ async function coastalArt() {
   }
 }
 
+async function cloudArt() {
+  const enemies = Object.values(peakTypes).map(type => 'foe' + type)
+  const sheets = {
+    'cloud-arms': [...cloudPeak.gear, ...cloudPeak.gear.map(evolvedIcon)],
+    'cloud-host': [...enemies, ...peakProps],
+    'cloud-props': mountainDetails,
+    'cloud-keepsakes': peakItems
+  }
+  for (const [name, keys] of Object.entries(sheets)) {
+    if (keys.length !== 16 || new Set(keys).size !== 16) throw new Error('Invalid sheet: ' + name)
+    await cutSheet(name, (image, row, col) => {
+      const key = keys[row * 4 + col]
+      const big = name === 'cloud-host' && (row > 1 || row === 1 && col >= 2)
+      return pack(key, image, big ? 270 : name === 'cloud-host' ? 190 : 144, 93)
+    })
+  }
+  const scenes = ['mistScenic', 'abyssScenic', 'summitScenic', ...peakTiles, 'abyssTile']
+  const sheetArt = sheet('cloud-mountain')
+  const { width, height } = await sheetArt.metadata()
+  for (const [index, key] of scenes.entries()) {
+    await pack(key, sheetArt.clone().extract({
+      left: Math.round(index % 3 * width / 3) + 3, top: Math.round(Math.floor(index / 3) * height / 3) + 3,
+      width: Math.floor(width / 3) - 6, height: Math.floor(height / 3) - 6
+    }), 428, 90)
+  }
+  for (const crowd of Object.values(peakCrowds)) {
+    if (crowd.length !== 8 || crowd.some(type => isBoss(type) || !foes[type])) throw new Error('Invalid mountain crowd')
+  }
+  for (const seal of peakSeals) if (!cloudPeak.gear.includes(seal.weapon)) throw new Error('Invalid seal ' + seal.id)
+  for (const id of cloudPeak.gear) if (!peakMoves[id] || !contacts[id]) throw new Error('Missing weapon behavior: ' + id)
+}
+
 async function artwork() {
   await coastalArt()
+  if (packById.has(cloudPeak.id)) await cloudArt()
   await sprites('midnight-show', ['foe18', 'foe19', 'foe20', 'lionDawn'], 310,
     [0, 597, 1254], [[0, 623, 1254], [0, 613, 1254]])
   await pack('bazaar', sheet('post-bazaar'), 1254, 89)
@@ -250,9 +310,10 @@ async function artwork() {
   await sprites('evolved', [...weaponIds.slice(0, 12).map(evolvedIcon), 'box', 'potion', 'purse', 'candy'], 144,
     [0, 311, 625, 923, 1254], [split, split, split, [0, 327, 612, 940, 1254]])
   const required = [roomTile, sideTrip.art, sideTrip.tile, ...maps.flatMap(m =>
-    [m.art, m.tile, m.prop, 'foe' + m.boss, ...m.crowd.map(type => 'foe' + type)]),
+    [m.art, m.tile, ...(m.tiles || []), m.prop, 'foe' + m.boss, ...m.crowd.map(type => 'foe' + type)]),
     ...specials.flatMap(cat => [cat.sprite, cat.awakenedSprite]),
-    ...Object.keys(weapons), ...charmIds, ...relicIds, ...evolutions.map(evolvedIcon)]
+    ...Object.keys(weapons), ...charmIds, ...relicIds, ...evolutions.map(evolvedIcon),
+    ...expansions.flatMap(pack => [pack.icon, pack.cover || pack.icon, ...pack.scenic, ...pack.combatArt, ...pack.artKeys])]
   for (const key of required) {
     if (typeof key !== 'string' || !Object.hasOwn(art, key)) throw new Error('Missing packed sprite: ' + key)
   }

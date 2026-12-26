@@ -3,7 +3,7 @@ import { STEP, maps, modifiers, modeFor, talents } from './data.js'
 import { $, heading, loadArt, loadParty, loadStage, fill } from './widgets.js'
 import { freshSave, readSave, switchSlot, persist, unlocked, openMode, openMap, buy, refund, invested, settle, collect, recruit } from './progress.js'
 import { offers, canRecruit, pendingPairs } from './recruitment.js'
-import { modeOptions, routesFor, stageIndex } from './routes.js'
+import { modeOptions, routesFor, stageIndex, musicStages } from './routes.js'
 import { clearedBy } from './nightbook.js'
 import { recipient, squadFor, crewTactic, cycleTactic } from './party.js'
 import { Run } from './run.js'
@@ -20,10 +20,13 @@ import { rewardTypes } from './forge.js'
 import * as lodge from './camp.js'
 import * as menus from './menus.js'
 import * as panels from './panels.js'
+import { catPacks, expansions, nativeCat, togglePack } from './expansions.js'
+import { newLists } from './browse.js'
 
 let save = readSave()
 const audio = new Audio(save.settings)
 const game = {
+  lists: newLists(), detail: '',
   screen: 'loading', history: [], tab: 'arms', config: null, query: '',
   albumQuery: '', albumTop: 0, campTab: 'gear', mentor: save.hero, talent: Object.keys(talents)[0], shopTop: 0,
   street: 0, walker: null, run: null, demo: false, pilot: null, report: null, hud: null, view: null
@@ -74,15 +77,16 @@ function show(screen, remember = true) {
       menus.home(save)
       break
     case 'slots': dialog(menus.saveSlots(save), 'compact slot-panel'); break
-    case 'crew': dialog(lodge.crew(save, config), 'book workshop'); break
-    case 'roster': dialog(menus.roster(save, config.hero, game.query), 'roster'); break
+    case 'crew': dialog(lodge.crew(save, config, game.lists.crew), 'book workshop'); break
+    case 'roster': dialog(menus.roster(save, config.hero, game.query, game.lists.roster.source), 'roster'); break
     case 'offer': dialog(menus.purchase(save, config.hero), 'compact'); break
     case 'manual': dialog(heading(trail.guide) + `<div class="sheet">${menus.manual(save, recipient(g))}</div>`, 'book'); break
     case 'maps':
       dialog(menus.mapPicker(save, config), 'map-picker')
       $('overlay').querySelector('.map-card.selected').scrollIntoView({ block: 'nearest' })
       break
-    case 'camp': dialog(lodge.workshop(save, game.campTab, game.mentor), 'book workshop'); break
+    case 'camp': dialog(lodge.workshop(save, game.campTab, game.mentor, game.lists.camp), 'book workshop'); break
+    case 'packs': dialog(lodge.packBook(save, game.detail), 'book workshop'); break
     case 'prepare': dialog(lodge.settings(save, config), 'book workshop'); break
     case 'ascend': dialog(menus.confirmAction(trek.confirm, 'restartRoute'), 'compact'); break
     case 'bazaar':
@@ -96,7 +100,7 @@ function show(screen, remember = true) {
       break
     case 'refund': dialog(menus.confirmAction(ui.refundBody({ n: invested(save) }), 'reset'), 'compact'); break
     case 'journal':
-      dialog(menus.journal(save, game.tab, game.albumQuery), 'book journal')
+      dialog(menus.journal(save, game.tab, game.albumQuery, game.lists.journal), 'book journal')
       if (game.tab === 'cats') $('album').scrollTop = game.albumTop
       break
     case 'goals': dialog(menus.achievements(save), 'book'); break
@@ -219,6 +223,7 @@ function official() {
   home()
   if (save.active) return resumeRun()
   game.query = ''
+  game.lists.roster.source = 'all'
   game.config = { hero: save.hero, stage: save.stage, flags: save.flags.slice() }
   show('roster')
 }
@@ -257,7 +262,7 @@ function keySelect(list, current, delta) {
 }
 
 function selectCat(query, hero) {
-  const matches = menus.matchingCats(save, query)
+  const matches = menus.matchingCats(save, query, false, game.lists.roster.source)
   const keepSelection = (!query || query === game.query) && matches.includes(hero)
   if (matches.length) game.config.hero = keepSelection ? hero : matches[0]
   game.query = query
@@ -273,9 +278,11 @@ function searchCats(e) {
   if (id === 'cat-search' && value !== game.query) selectCat(value, game.config.hero)
   if (id === 'album-search' && value !== game.albumQuery) {
     game.albumQuery = value
-    const matches = menus.matchingCats(save, value, true)
+    game.lists.journal.page = 0
+    game.albumTop = 0
+    const matches = menus.matchingCats(save, value, true, game.lists.journal.source)
     $('album-count').textContent = ui.matchCount({ n: matches.length })
-    $('album').innerHTML = menus.album(save, matches)
+    $('album').innerHTML = menus.album(save, matches, 0)
     $('album').scrollTop = 0
     fill($('album'))
   }
@@ -283,6 +290,29 @@ function searchCats(e) {
 document.addEventListener('input', searchCats)
 document.addEventListener('compositionend', searchCats)
 document.addEventListener('change', e => {
+  const key = e.target.dataset.list
+  if (key) {
+    const value = e.target.value
+    const { screen, config, lists } = game
+    if (screen === 'maps') {
+      if (key === 'mapPage') press('stage', '', Number(value))
+      else {
+        const page = menus.stagePages(save).find(p => p.source === value)
+        if (!page) return
+        press('stage', '', page.indices[0])
+      }
+    } else {
+      const list = lists[screen]
+      list[key] = value
+      if (screen === 'roster') return selectCat(game.query, config.hero)
+      list.page = 0
+      if (screen === 'camp' && key === 'source') lists.camp = lodge.firstGearList(value)
+      if (screen === 'journal') game.albumTop = 0
+      show(screen, false)
+    }
+    $('overlay').querySelector(`select[data-list="${key}"]`).focus({ preventScroll: true })
+    return
+  }
   if (e.target.id === 'musicStage') {
     save.settings.musicStage = Number(e.target.value)
     audio.play('toggle')
@@ -324,6 +354,8 @@ function press(act, id, i) {
       audio.apply()
       game.mentor = save.hero
       game.config = null
+      game.lists = newLists()
+      game.detail = ''
       game.query = game.albumQuery = ''
       game.albumTop = 0
       home()
@@ -331,18 +363,21 @@ function press(act, id, i) {
     }
     case 'quick': {
       if (save.active || !save.relics.includes('shuffle')) return
-      const stages = routesFor(save).filter(i => openMap(save, i))
+      const stages = routesFor(save).filter(i => !maps[i].pack && openMap(save, i))
       const pick = list => list[Math.floor(Math.random() * list.length)]
       const missions = pendingPairs(save)
       const unfinished = stages.filter(i => !save.stages[i].wins || maps[i].relics.some(key => !save.relics.includes(key)))
       const duo = missions.length ? pick(missions) : null
       const stage = duo ? duo.stage : pick(unfinished.length ? unfinished : stages)
-      const cats = save.ownedCats.filter(id => !clearedBy(save, id, stage))
-      const hero = duo ? duo.hero : pick(cats.length ? cats : save.ownedCats)
+      const base = save.ownedCats.filter(id => nativeCat(id))
+      const cats = base.filter(id => !clearedBy(save, id, stage))
+      const hero = duo ? duo.hero : pick(cats.length ? cats : base)
       game.config = { stage, hero, flags: save.flags.filter(id => openMode(save, id, stage)) }
       return start()
     }
-    case 'crew': return show('crew')
+    case 'crew':
+      game.lists.crew = { source: 'all', page: 0 }
+      return show('crew')
     case 'tactic':
       if (cycleTactic(save, id)) refresh()
       return
@@ -360,12 +395,51 @@ function press(act, id, i) {
     case 'home': return home()
     case 'camp': case 'mentor': case 'deck':
       game.campTab = act === 'mentor' ? 'training' : act === 'deck' ? 'oaths' : 'gear'
+      game.lists.camp = lodge.firstGearList(game.screen === 'journal' ? game.lists.journal.source : 'base')
       game.mentor = act === 'camp' ? save.hero : config.hero
       return show('camp')
+    case 'showExcluded':
+      game.campTab = 'gear'
+      game.lists.camp = lodge.gearListFor(id)
+      game.mentor = save.hero
+      show('camp')
+      $('overlay').querySelector(`[data-act="exclude"][data-id="${id}"]`).focus()
+      return
     case 'campTab':
       game.campTab = id
+      game.lists.camp.page = 0
       return show('camp', false)
-    case 'recipes': return $('overlay').querySelector('.section-heading').scrollIntoView({ block: 'start' })
+    case 'packs':
+      if (!expansions.length) return
+      game.detail = expansions[0].id
+      return show('packs')
+    case 'packDetail':
+      game.detail = game.detail === id ? '' : id
+      return show('packs', false)
+    case 'packGear':
+      game.campTab = 'gear'
+      game.lists.camp = lodge.firstGearList(id)
+      game.mentor = save.hero
+      if (game.history[game.history.length - 1] === 'camp') return back()
+      return show('camp')
+    case 'togglePack': {
+      if (game.screen !== 'packs' || !togglePack(save, id)) return
+      refresh()
+      $('overlay').querySelector(`button[data-act="togglePack"][data-id="${id}"]`).focus({ preventScroll: true })
+      return
+    }
+    case 'recipes': return $('overlay').querySelector('#forge-heading').scrollIntoView({ block: 'start' })
+    case 'listPage': {
+      game.lists[game.screen].page = i
+      if (game.screen === 'journal') game.albumTop = 0
+      const step = document.activeElement.dataset.step
+      show(game.screen, false)
+      if (step) {
+        const button = $('overlay').querySelector(`[data-act="listPage"][data-step="${step}"]`)
+        if (button) button.focus({ preventScroll: true })
+      }
+      return
+    }
     case 'exclude':
       if (!toggleExclusion(save, game.campTab, id)) return notice(camp.retain)
       return refresh()
@@ -487,6 +561,7 @@ function press(act, id, i) {
       return show(act)
     case 'journal':
       game.tab = 'arms'
+      game.lists.journal = { source: 'base', page: 0 }
       game.albumQuery = ''
       game.albumTop = 0
       return show('journal')
@@ -495,8 +570,15 @@ function press(act, id, i) {
       if (game.screen === 'journal') game.albumTop = $('album').scrollTop
       game.config = { hero: id, stage: save.stage, flags: save.flags.slice() }
       game.query = ''
+      game.lists.roster.source = catPacks.get(id) || 'all'
       return show('roster')
-    case 'tab': game.tab = id; return show('journal')
+    case 'tab': {
+      const list = game.lists.journal
+      list.source = menus.journalSource(id, list.source)
+      list.page = game.albumTop = 0
+      game.tab = id
+      return show('journal', false)
+    }
     case 'mute': {
       const silent = save.settings.sounds || save.settings.music || save.settings.voice
       if (silent) save.settings.voice = false
@@ -537,10 +619,14 @@ function press(act, id, i) {
       audio.play('cat')
       return selectCat(game.query, id)
     case 'clearSearch':
+      if (!game.query && game.lists.roster.source !== 'all') {
+        game.lists.roster.source = 'all'
+        $('overlay').querySelector('select[data-list="source"]').value = 'all'
+      }
       $('cat-search').value = ''
       return selectCat('', config.hero)
     case 'catPage': {
-      const list = menus.matchingCats(save, game.query)
+      const list = menus.matchingCats(save, game.query, false, game.lists.roster.source)
       const size = menus.catsPerPage, pages = Math.ceil(list.length / size)
       if (pages < 2) return
       const page = Math.floor(list.indexOf(config.hero) / size)
@@ -559,11 +645,12 @@ function press(act, id, i) {
       return notice(save.temporary ? ui.noSave : ui.catJoined({ name: heroes[config.hero][0] }))
     case 'maps': if (unlocked(save, config.hero)) show('maps'); return
     case 'switch': return back()
+    case 'mapPage': return press('stage', '', menus.flipStage(save, config.stage, i))
     case 'stage':
       if (!routesFor(save).includes(i)) return
       config.stage = i
       config.flags = config.flags.filter(id => openMode(save, id, i))
-      return show('maps')
+      return show('maps', false)
     case 'mode':
       if (id !== 'night' && !config.flags.includes(id) && !openMode(save, id, config.stage)) return notice(menus.modeHint(config.stage, id))
       if (id === 'night') config.flags = []
@@ -666,7 +753,7 @@ window.addEventListener('keydown', e => {
     e.preventDefault()
     return press('password')
   }
-  if (e.target.id === 'mentor' && code !== 'Escape') return
+  if (e.target.tagName === 'SELECT' && code !== 'Escape') return
   if (e.target.id === 'album-search' && game.albumQuery && code === 'Escape') return
   if (screen === 'roster') {
     if (e.target.id === 'cat-search') {
@@ -677,6 +764,16 @@ window.addEventListener('keydown', e => {
       e.preventDefault()
       return press('catPage', '', code === 'PageUp' ? -1 : 1)
     }
+  }
+  if (code === 'PageUp' || code === 'PageDown') {
+    if (e.target.tagName === 'INPUT') return
+    const step = code === 'PageUp' ? -1 : 1
+    if (screen === 'maps') {
+      e.preventDefault()
+      return press('mapPage', '', step)
+    }
+    const button = $('overlay').querySelector(`[data-act="listPage"][data-step="${step}"]`)
+    if (button) { e.preventDefault(); return button.click() }
   }
   if (code === 'Escape' || code === 'KeyP' && ['play', 'pause'].includes(screen)) {
     e.preventDefault()
@@ -698,7 +795,7 @@ window.addEventListener('keydown', e => {
     if (change) {
       e.preventDefault()
       if (screen === 'roster') {
-        const list = menus.matchingCats(save, game.query)
+        const list = menus.matchingCats(save, game.query, false, game.lists.roster.source)
         if (list.length) press('hero', keySelect(list, config.hero, change))
       }
       else press('stage', '', keySelect(menus.stageOrder(save), config.stage, change))
@@ -774,8 +871,8 @@ function frame(now) {
   stamp = now
   const { run: g, view, hud, pilot } = game
   if (game.screen === 'play') {
-    audio.phase = g.boss ? 'boss' : 'battle'
-    audio.stage = g.region
+    audio.phase = g.boss || g.map.bossMusic && save.settings.musicStage < 0 ? 'boss' : 'battle'
+    audio.stage = g.map.track ? musicStages.indexOf(g.stage) : g.region % 4
   }
   audio.update(game.screen === 'settings')
   if (game.screen === 'bazaar' && !document.hidden) return visit(dt)

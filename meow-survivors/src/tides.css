@@ -6,6 +6,20 @@
 .map-grid { display: grid; flex: 1; grid-template-columns: minmax(0,43fr) minmax(0,57fr); gap: var(--gap) }
 .route-book,.map-info { display: flex; flex-direction: column; min-width: 0; min-height: 0 }
 .routes button { white-space: nowrap }
+.route-book .map-pages { margin-top: 6px; justify-content: center }
+.route-book .compact-pages { display: none }
+.source-select.map-source { color: var(--sun); border-color: var(--rim) }
+.compact-pages .source-select { width: 0; flex: 1; text-align: center; text-align-last: center }
+@media (max-width:720px) and (orientation:landscape), (max-width:390px), (max-height:430px) {
+  .route-book .map-pages,.map-source,.routes.tabs { display: none }
+  .route-book .compact-pages { display: flex; gap: 3px; margin-bottom: 5px }
+  .route-book .compact-pages .tiny { padding: 0 5px; min-width: 28px; min-height: 29px }
+  .route-book .compact-pages .source-select { font-size: 12px; height: 30px; padding-inline: 0 }
+}
+@media (max-width:520px) and (orientation:landscape) {
+  .route-book .compact-pages .source-select { font-size: 11px }
+  .route-book .compact-pages .tiny { min-width: 24px; padding: 0 2px }
+}
 .map-list {
   display: grid; grid-template-columns: minmax(0,1fr); flex: 1; gap: 6px;
   grid-auto-rows: minmax(48px,1fr); padding-right: 2px
@@ -28,6 +42,19 @@
 .map-list:has(>.map-card:nth-child(8)) { gap: 4px }
 .map-list:has(>.map-card:nth-child(8)) .stamp { --size: clamp(14px,3.3vh,17px) }
 .map-card.selected time { color: var(--cream) }
+.map-card.pack-card { grid-template-columns: 43% minmax(0,1fr) }
+.map-card.pack-card .thumbnail { object-position: center 45% }
+.excluded-link { padding: 3px 5px; background: #36203ce0; border: 1px solid #eb987a; border-radius: 4px }
+.excluded-link .icon { width: 1.1em }
+@media (min-width:721px) and (min-height:500px) and (orientation:landscape) {
+  .map-card.pack-card { grid-template-columns: 54% minmax(0,1fr); gap: 0 14px }
+  .map-card.pack-card b { font-size: 1.22em }
+  .map-card.pack-card .relic-line { bottom: 10%; right: 10px }
+  .map-card.pack-card .stamp { --size: clamp(20px,2.6vmin,27px) }
+}
+@media(max-width:600px) {
+  .map-card.pack-card { grid-template-columns: 30% minmax(0,1fr) }
+}
 .map-card:only-child { grid-template-columns: 1fr auto; grid-template-rows: minmax(0,1fr) auto; gap: 0 }
 .map-card:only-child .thumbnail { grid-area: 1/1/2/-1; border: 0 }
 .map-card:only-child b,.map-card:only-child time { grid-row: 2; padding: 7px 10px; align-self: center }

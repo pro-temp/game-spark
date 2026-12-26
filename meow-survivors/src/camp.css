@@ -3,6 +3,29 @@
 .workshop .explain { margin-block: .6em }
 .workshop .award { text-align: left; font-weight: 600 }
 .workshop .award p { font-weight: 500 }
+.pack-row,.pack-switch,.pack-detail { display: flex; align-items: center; gap: 10px }
+.pack-link img { width: 25px; height: 25px }
+.pack-row {
+  background: linear-gradient(105deg,#243e65,#18294f); border: 1px solid #657ca5;
+  border-radius: 5px; margin-block: 6px 10px; overflow: hidden; justify-content: space-between
+}
+.pack-row:has([aria-checked=true]) { border-color: var(--mint); background: linear-gradient(105deg,#1b505a,#15344c) }
+.pack-detail { flex: 1; text-align: left; justify-content: flex-start; min-width: 0; color: var(--sun); align-self: stretch }
+.pack-detail img { width: clamp(62px,20vw,152px); height: clamp(80px,16vh,122px); object-fit: cover }
+.pack-detail b { font-size: 1.25em }
+.pack-detail small { display: block; margin-top: 5px }
+.pack-switch { padding: 8px 12px; color: var(--cream); min-height: 49px }
+.pack-switch .icon { color: var(--sun); width: 16px }
+.pack-switch .switch { flex-shrink: 0 }
+@media(max-width:500px) {
+  .pack-row,.pack-detail,.pack-switch { gap: 6px }
+  .pack-detail b { font-size: 1em }
+  .pack-switch { flex-direction: column; padding: 7px; font-size: 13px }
+}
+.journal .tiny img { width: 25px; height: 25px }
+.pack-medal { margin-top: 8px }
+#album>.page-step { justify-content: center; margin-bottom: 8px }
+.ledger-intro:has(.page-step) { flex-wrap: wrap }
 .workshop .award b,.chapter b { color: var(--cream); font-weight: 900 }
 .workshop .award .icon,.gear-lock .icon { color: #ffdf96 }
 .workshop .closed { opacity: .85 }

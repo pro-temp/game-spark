@@ -4,7 +4,8 @@ import { gear, oaths, known, maxSlots, hasOath, outfitOpen, keepLicences } from 
 import { newStory, logStory, restoreStory, baseChapters } from './voyage.js'
 
 import { newCounters, markPatrol } from './nightbook.js'
-import { openMode, routesFor, nextMain, modeRelic, initRouteSave, settleRoute, baseMaps } from './routes.js'
+import { initExpansions, settleExpansion } from './expansions.js'
+import { openMode, routesFor, nextMain, modeRelic, initRouteSave, settleRoute, baseMaps, musicStages } from './routes.js'
 
 export { openMap, unlocked, openMode }
 
@@ -55,8 +56,8 @@ export const unclaimed = save => goalIds.filter(id => complete(save, id) && !sav
 const stageRecord = () => ({ wins: 0, best: 0, kills: 0, level: 0, crown: false, mirrorLevel: 0, duel: false })
 
 export function freshSave(slot = 0) {
-  return {
-    schema: 6, slot, expansions: {}, tactics: {}, clearBook: {}, legacyCards: [], omenBook: [],
+  const save = {
+    schema: 7, slot, expansions: {}, tactics: {}, clearBook: {}, legacyCards: [], omenBook: [],
     crossing: false, party: [], pearlsByCat: {}, reserve: 0, discoveries: [], introduced: [],
     options: { cards: true, randomCard: false, shuffle: false, breakthrough: true, pacifist: false },
     bank: 0, upgrades: emptyUpgrades(), hero: starter, ownedCats: [starter], stage: 0, mode: modes[0],
@@ -69,6 +70,8 @@ export function freshSave(slot = 0) {
     stages: maps.map(stageRecord),
     claimed: [], evolutions: [], winners: [], bestiary: [], relics: [], active: null
   }
+  initExpansions(save)
+  return save
 }
 
 export function readSave(slot) {
@@ -93,9 +96,11 @@ export function readSave(slot) {
         ![save.claimed, save.evolutions, save.winners, save.bestiary, save.relics].every(Array.isArray)) {
       throw new Error('Invalid Meow Survivors save')
     }
+    initExpansions(save)
     save.options = { ...base.options, ...old.options }
     save.story = { ...base.story, ...old.story }
     save.settings = { ...base.settings, ...old.settings }
+    if (save.settings.musicStage >= musicStages.length) save.settings.musicStage = -1
     if (!schema) {
       save.stages = save.stages.map(s => ({ ...stageRecord(), ...s, crown: Boolean(s.wins) }))
       const legacy = ['chart', 'guide', 'till', 'deck', 'wrack', 'cipher']
@@ -298,6 +303,7 @@ export function settle(g, save) {
     }
   }
   settleRoute(g, save)
+  const medal = settleExpansion(g, save, win)
   const stamps = markPatrol(save, g, win)
   r.heroes = save.winners.length
   pearls += stamps.length * 2
@@ -306,7 +312,8 @@ export function settle(g, save) {
   const next = regular(g.stage) && nextMain(g.stage)
   if (!routesFor(save).includes(save.stage)) { save.stage = 0; save.flags = []; save.mode = 'night' }
   persist(save)
-  return { reward, win, pearls, stamps, nextMap: opened.includes(next) && next, bonusMaps: opened.filter(i => i !== next),
+  return { reward, win, pearls, stamps, medal,
+    nextMap: opened.includes(next) && next, bonusMaps: opened.filter(i => i !== next),
     gear: known(save, gear).filter(id => !oldGear.includes(id)),
     oaths: known(save, oaths).filter(id => !oldOaths.includes(id)),
     recruits: availableCats(save).filter(id => !previousCats.has(id)),

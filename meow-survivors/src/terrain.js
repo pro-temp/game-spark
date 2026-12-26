@@ -1,4 +1,5 @@
 import { clamp } from './data.js'
+import { mountainWalls, abyssWalls, gateY } from './expansions/cloudPeak/landscape.js'
 
 // On the express the cat can change lanes or lean into the wind, but the
 // floor never stops. Slow automatically while a rescue is in reach.
@@ -25,6 +26,8 @@ export function layout(g) {
   }
   let width = 0, height = 0
   switch (g.map.layout) {
+    case 'mountain': mountainWalls(g, wall); break
+    case 'abyss': width = 544; abyssWalls(g, wall); break
     case 'plaza': pair(580, 50, 44, 88); pair(-240, 645, 116, 39); break
     case 'pier': height = 240; break
     case 'tower': width = 266; break
@@ -61,6 +64,10 @@ export function layout(g) {
       break
   }
   g.bounds = { width, height, walls }
+  if (g.map.layout === 'abyss') {
+    g.bounds.minY = g.turn ? -410 : gateY(g.abyssGates)
+    g.bounds.maxY = g.turn ? -gateY(g.abyssGates) : 410
+  }
 }
 
 // Project to the closest edge. Contacts slide along ledges; a rotating
@@ -70,6 +77,7 @@ export function constrain(g, p, r = 14) {
   const { width, height, walls } = g.bounds
   if (width) p.x = clamp(p.x, r - width, width - r)
   if (height) p.y = clamp(p.y, r - height, height - r)
+  if (g.map.layout === 'abyss') p.y = clamp(p.y, g.bounds.minY + r, g.bounds.maxY - r)
   if (p === g.p && g.signs.includes('ghostWalk')) return p
   for (const block of walls) {
     const dx = p.x - block.x, dy = p.y - block.y
@@ -97,6 +105,7 @@ export function blocked(g, p) {
   if (g.room || g.dive) return false
   const { width, height, walls } = g.bounds
   if (width && Math.abs(p.x) > width || height && Math.abs(p.y) > height) return true
+  if (g.map.layout === 'abyss' && (p.y < g.bounds.minY || p.y > g.bounds.maxY)) return true
   return walls.some(b => Math.abs(p.x - b.x) < b.w && Math.abs(p.y - b.y) < b.h)
 }
 
@@ -105,7 +114,8 @@ export function landmarkPosition(g, angle, radius) {
   const { width, height } = g.bounds
   const a = angle + g.region * 1.24
   let x = Math.cos(a), y = Math.sin(a)
-  if (height && !width) { y *= .58 * height; x = Math.sign(x) * radius }
+  if (g.map.layout === 'abyss') { x *= 395; y *= 322 }
+  else if (height && !width) { y *= .58 * height; x = Math.sign(x) * radius }
   else if (width && !height) { x *= .58 * width; y = Math.sign(y) * radius }
   else if (width && height) { x *= width * .8; y *= height * .8 }
   else { x *= radius; y *= radius }

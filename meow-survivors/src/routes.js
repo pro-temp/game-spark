@@ -1,4 +1,6 @@
 import { patrols } from './waves.js'
+import { cloudPeak, peakRelics, peakTiles, peakCrowds, peakTypes } from './expansions/cloudPeak/catalog.js'
+import { expansionProgress, packById } from './expansions.js'
 
 // These collection goals refer only to the original board.
 export const baseMaps = {
@@ -113,15 +115,25 @@ export const maps = [
     special: 'suite', layout: 'suite', duel: 4, goal: ['tokens', 5] }),
   land('alley', 5, 5, '#fee1c0', ['thread'], {
     art: 'stage24', tile: 'tile24', prop: 'garden15', storm: storm[1],
-    hidden: true, layout: 'pier', goal: ['tokens', 1] })
-]
+    hidden: true, layout: 'pier', goal: ['tokens', 1] }),
+  land('mistPeak', 0, 30, '#7af0d0', peakRelics, {
+    pack: cloudPeak.id, art: 'mistScenic', tile: 'villageTile', tiles: peakTiles, prop: 'villageProp',
+    layout: 'mountain', track: 'cloud', crowd: peakCrowds.village, boss: peakTypes.lion, gate: ['cloudOpen', 1],
+    storm: { move: 1.77, enemy: 1.55, shot: 1.3, reward: 1.9 } }),
+  land('abyssDen', 3, 20, '#c797ff', [], {
+    pack: cloudPeak.id, art: 'abyssScenic', tile: 'abyssTile', prop: 'abyssProp',
+    layout: 'abyss', bossMusic: true, crowd: peakCrowds.abyss, boss: peakTypes.eclipse, gate: ['peakSeals', 3],
+    goal: ['abyssGates', 3], storm: { move: 1.39, enemy: 1.31, shot: 1.44, reward: 2 } })
+].filter(m => !m.pack || packById.has(m.pack))
 export const stageIndex = Object.fromEntries(maps.map((map, i) => [map.id, i]))
+// Preserve the four original music settings. New tracks append in map order.
+export const musicStages = maps.flatMap((map, i) => i < 4 || map.track ? [i] : [])
 export const mainRoute = baseMaps.cleared.map(id => stageIndex[id])
 export const roomTile = 'tile5'
 // A trip inside the mirror vault uses a separate clock. It has no stage index.
 export const sideTrip = { id: 'cove', seconds: 300, art: 'stage25', tile: 'tile25', relic: 'shard' }
 export const categories = ['regular', 'bonus', 'challenge', 'special', 'hidden']
-export const category = m => m.bonus ? 'bonus' : m.challenge ? 'challenge' : m.special ? 'special' : m.hidden ? 'hidden' : 'regular'
+export const category = m => m.pack ? 'expansion' : m.bonus ? 'bonus' : m.challenge ? 'challenge' : m.special ? 'special' : m.hidden ? 'hidden' : 'regular'
 export const regular = stage => mainRoute.includes(stage)
 export const duration = ({ stage }) => maps[stage].minutes * 60
 export const relicsFor = map => map.special === 'finale' ? choices : map.relics
@@ -136,7 +148,7 @@ export function stageGate(save, index) {
   const m = maps[index]
   if (!m.gate) return m.level ? ['level', m.level, save.stages[m.previous].level] : ['', 0, 0]
   const [id, target] = m.gate
-  const current = id.startsWith('mirror') ? save.stages[Number(id.slice(6))].mirrorLevel : save.records[id]
+  const current = id.startsWith('mirror') ? save.stages[Number(id.slice(6))].mirrorLevel : expansionProgress(save, id)
   return [id, target, current]
 }
 

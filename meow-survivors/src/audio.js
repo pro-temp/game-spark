@@ -2,14 +2,16 @@ import songs from 'virtual:music'
 import voice from '../assets/announcer.flac'
 import effects from '../assets/effects.flac'
 import { sounds, voices, casts, contacts, impacts, swipes } from './cues.js'
+import { maps, musicStages } from './routes.js'
 
-const stages = ['town', 'harbor', 'ridge', 'rooftop']
+const stages = musicStages.map(i => maps[i].track || maps[i].id)
 const taps = ['smack', 'knock', 'thud']
 const pads = ['pad', 'whack', 'thud']
 const crits = ['punch', 'wallop']
 const drops = ['gem', 'glint']
 const voicesOfCats = ['cat', 'purr', 'rescue']
 const cues = {
+  sealBreak: ['glass', .75], gateOpen: ['bell', .72], travel: ['spell', .53], region: ['flit', .34],
   click: ['tap', .49], back: ['wood', .34], flip: ['paper', .54], choose: ['card', .62],
   roll: ['deal', .66], toggle: ['wood', .42], enter: ['flit', .46],
   hurt: ['crash', .69], item: ['drop', .46], heal: ['sip', .45], revive: ['bloom', .62],
@@ -77,7 +79,7 @@ export class Audio {
   update(preview) {
     if (!this.ctx || !this.settings.music || document.hidden) return
     const selection = this.settings.musicStage
-    const stage = (selection < 0 ? this.stage : selection) % stages.length
+    const stage = selection < 0 ? this.stage : selection
     const name = this.phase === 'battle' || preview && selection >= 0 ? stages[stage] : this.phase
     if (this.requested !== name) this.changeSong(name)
   }

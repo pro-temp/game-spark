@@ -1,3 +1,5 @@
+import { expansions } from './expansions.js'
+
 // Row order within each sheet matches the four painted running sequences.
 const cat = (hp, speed, weapon, color, trait) => ({ hp, speed, weapon, color, trait })
 
@@ -259,7 +261,8 @@ export const catSheets = [
     safari: cat(115, 203, 'scope', '#8bd7f3', { first: 14, hunt: 14 }),
     skookum: cat(104, 175, 'pinwheel', '#fcb48c', { radius: 9, tangle: 0.7 }),
     cheetoh: cat(141, 177, 'paw', '#ffad60', { first: 15, shove: 23 })
-  }
+  },
+  ...expansions.flatMap(({ catSheets = [] }) => catSheets)
 ]
 
 export const specialCats = {

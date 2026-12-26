@@ -3,12 +3,14 @@ import { $, catFrame } from './widgets.js'
 import { drawTrain, terrain, sprite, turn, glow, rays, shadow, circle, sparkle } from './scenery.js'
 import { Effects, warning, bar, floating } from './effects.js'
 import { beside, resting, running, zooming } from './traits.js'
-import { ui } from './copy.js'
+import { ui, arms, peakText } from './copy.js'
+import { peakGuide } from './expansions/cloudPeak/landscape.js'
+import { peakTypes } from './expansions/cloudPeak/catalog.js'
 import { satellites } from './attacks.js'
 import { placeIcon } from './hud.js'
 import { visibleSite } from './exploration.js'
 
-import { area, projectile, satellite } from './vfx.js'
+import { area, projectile, satellite, fields } from './vfx.js'
 import { knots } from './trails.js'
 
 const bob = t => Math.sin(t * 3.8) * 4
@@ -65,6 +67,46 @@ function landmark(c, site, g) {
   const { x, y, kind } = site
   const time = g.time
   if (!visibleSite(g, site)) return
+  if (kind === 'cloudPad') {
+    const tint = site.id === 'jadePad' ? '#7df9c4' : site.id === 'mistPad' ? '#89dcff' : '#ffc06b'
+    glow(c, x, y, 111, tint)
+    sprite(c, site.id, x, y, 119)
+    if (distance2(g.p, site) < 43 ** 2 && !g.p.moving) {
+      c.beginPath()
+      c.arc(x, y, 52, -Math.PI / 2, -Math.PI / 2 + Math.min(1, g.motionTicks / 24) * TAU)
+      c.strokeStyle = '#fff5a7'
+      c.lineWidth = 4
+      c.stroke()
+    }
+    for (let i = 0; i < 10; i++) {
+      const a = i * TAU / 10 + time * .63
+      sparkle(c, x + Math.cos(a) * 46, y + Math.sin(a) * 28 - 9, 4 + Math.sin(a * 3), '#fffcd2')
+    }
+    return
+  }
+  if (kind === 'cloudSeal' || kind === 'abyssGate' || kind === 'altar') {
+    if (site.done) return
+    const seal = kind === 'cloudSeal'
+    const active = seal ? [g, ...g.members].some(cat => !cat.outcome && cat.arms.some(w => w.id === site.weapon && w.evolved)) :
+      kind === 'altar' ? g.peak.seals.length === 3 : site.index === g.abyssGates
+    const tint = active ? '#ffe480' : '#ccaaff'
+    const size = kind === 'altar' ? 171 : 123
+    circle(c, x, y, size * .67, tint + '20', tint, 2.4)
+    glow(c, x, y, size * 1.25, tint)
+    if (active) rays(c, x, y, size, g.motionTime * .7, '#ffdd604a')
+    for (let i = 0; i < 9; i++) {
+      const a = g.motionTime * .52 + TAU * i / 9
+      sparkle(c, x + size * .67 * Math.cos(a), y + size * .67 * Math.sin(a), 7, tint)
+    }
+    shadow(c, x, y + 36, 55)
+    sprite(c, site.id, x, y - 14 + bob(time), size)
+    if (seal) {
+      circle(c, x, y - 95, 25, '#142142eb', tint, 2)
+      sprite(c, 'evo-' + site.weapon, x, y - 95, 42)
+      floating(c, arms[site.weapon][2], x, y + 69, tint, 16)
+    } else if (kind === 'altar') floating(c, active ? peakText.summon : peakText.core, x, y + 92, tint, 17)
+    return
+  }
   if (kind === 'beacon' || kind === 'spark' || kind === 'mark') {
     const active = kind === 'mark' ? site.index === g.tokens : kind === 'beacon' ? site.index === g.beacons && g.elapsed >= site.at : site.index === g.room.lit
     const tint = site.done ? '#9affe2' : active ? '#ffb453' : '#b4bbde'
@@ -127,7 +169,8 @@ function opponent(c, e, g, light, crowd) {
     return
   }
   const walk = g.freeze > 0 ? .5 : Math.sin(g.time * (8 + e.speed * .042) + angle)
-  const air = type === 1 || type === 6 || type === 8 || type === 15
+  const air = type === 1 || type === 6 || type === 8 || type === 15 ||
+    type === peakTypes.lantern || type === peakTypes.owl || type === peakTypes.bat
   const airborne = e.lifted && g.tick - e.lifted < 27
   const jump = airborne ? 38 * Math.sin(Math.PI * (g.tick - e.lifted) / 27) :
     air ? 7 + walk * 5 : Math.abs(walk) * r * .2
@@ -204,7 +247,12 @@ function cat(c, g) {
     }
   }
   if (hidden) c.globalAlpha = .37
-  const spriteId = catFrame(g.hero, g.form, frame)
+  const frenzy = g.trait.frenzy && g.tick < g.frenzyUntil
+  if (frenzy) {
+    glow(c, p.x, y, 96, '#ff4b26')
+    rays(c, p.x, y, 75, g.motionTime * 1.5, '#ffb43580')
+  }
+  const spriteId = catFrame(g.hero, frenzy ? 'tiger' : g.form, frame)
   turn(c, spriteId, p.x, y, size, 0, p.facing < 0)
   if (g.outfit !== 'plain') {
     const bow = g.outfit === 'bow'
@@ -278,7 +326,7 @@ function markers(c, g, view) {
   if (elite) marker(c, elite, 'foe' + elite.type, '#ff7e6a', view)
   if (loot) marker(c, loot, placeIcon(loot), loot.id === 'choice' ? '#ee8cfa' : loot.source === 'elite' ? '#b3dbff' : '#ffe15b', view)
   if (!g.pin) {
-    const relic = g.sites.find(s => s.kind === 'mark' && s.index === g.tokens && !s.done) ||
+    const relic = g.peak && peakGuide(g) || g.sites.find(s => s.kind === 'mark' && s.index === g.tokens && !s.done) ||
       g.sites.find(s => ['relic', 'beacon', 'passage'].includes(s.kind) && !s.done)
     if (relic) marker(c, relic, placeIcon(relic), '#ffdc67', view)
   } else marker(c, g.pin, placeIcon(g.pin), '#85fcff', view)
@@ -324,17 +372,28 @@ export class View {
     c.setTransform(cam, 0, 0, cam, -this.left * cam, -this.top * cam)
     c.lineCap = 'round'
     terrain(c, g, this)
+    // Endgame crews can have hundreds of shots and dozens of overlapping
+    // pools. Keep enemy attacks, warnings and the HUD at full detail.
+    const count = g.members.reduce((n, m) => n + m.shots.length, g.shots.length)
+    const dense = count > (light ? 54 : 96)
+    const pools = []
+    const drawZone = (z, soft) => {
+      if (!this.visible(z, z.r + 140)) return
+      if (z.wait <= 0 && (z.kind === 'pool' || z.kind === 'tea')) pools.push(z)
+      else area(c, z, soft)
+    }
     const behind = b => this.settings.background && b.r >= 32
-    for (const b of g.shots) if (behind(b) && this.visible(b, 155)) projectile(c, b, light)
+    for (const b of g.shots) if (behind(b) && this.visible(b, 155)) projectile(c, b, light, dense)
     for (const w of g.arms) if (w.laid && w.laid.length) knots(c, g, w, light)
     for (const m of g.members) if (!m.outcome) {
-      for (const b of m.shots) if (this.visible(b, 155)) projectile(c, b, true)
-      for (const z of m.zones) if (this.visible(z, z.r + 140)) area(c, z, true)
+      for (const b of m.shots) if (this.visible(b, 155)) projectile(c, b, true, dense)
+      for (const z of m.zones) drawZone(z, true)
       for (const w of m.arms) if (w.id === 'ice' || w.id === 'crane') {
         for (const pt of satellites(m, w)) satellite(c, pt, w, m, true)
       }
     }
-    for (const z of g.zones) if (this.visible(z, z.r + 140)) area(c, z, light)
+    for (const z of g.zones) drawZone(z, light)
+    fields(c, pools, light)
     if (!g.dawn) {
       for (const d of g.drops) if (this.visible(d)) treasure(c, d, g.time, light)
       for (const site of g.sites) if (this.visible(site, 125)) landmark(c, site, g)
@@ -344,7 +403,7 @@ export class View {
     for (const e of g.enemies) {
       if (!e.boss && this.visible(e, 97)) opponent(c, e, g, light, crowd)
     }
-    for (const b of g.shots) if (!behind(b) && this.visible(b, 155)) projectile(c, b, light)
+    for (const b of g.shots) if (!behind(b) && this.visible(b, 155)) projectile(c, b, light, dense)
     for (const w of g.arms) {
       if (w.id !== 'ice' && w.id !== 'crane') continue
       for (const pt of satellites(g, w)) satellite(c, pt, w, g, light)

@@ -1,10 +1,12 @@
-import { nightbook as t, stampNotes, gearText, relics, lands, foes, escapeHTML as esc } from './copy.js'
+import { nightbook as t, stampNotes, gearText, relics, lands, foes, library, escapeHTML as esc } from './copy.js'
+import { expansions } from './expansions.js'
 import { maps } from './routes.js'
 import { stamps, stampIds } from './nightbook.js'
 import { secrets } from './collection.js'
 import { omenIcons } from './rewards.js'
 import { readSave, slots } from './progress.js'
 import { action, pic, icon, money, heading, tag, quantity, note } from './widgets.js'
+import { paginate } from './browse.js'
 
 export function saveSlots(current) {
   return `${heading(t.slots)}
@@ -35,14 +37,21 @@ export function hunt(save, stage) {
 
 export function medals(save, id) {
   const wins = save.clearBook[id] || []
-  const summary = pic('trophy') + esc(t.pins({ n: wins.length, total: maps.length }))
+  const total = maps.filter(m => !m.pack).length
+  const n = wins.filter(i => !maps[i].pack).length
+  const badges = expansions.map(pack => {
+    const total = maps.filter(m => m.pack === pack.id).length
+    const count = wins.filter(i => maps[i].pack === pack.id).length
+    return total ? tag(library.tally({ name: library.packs[pack.id].name, n: count, total }), 'mint') : ''
+  }).join('')
+  const summary = pic('trophy') + esc(t.pins({ n, total })) + badges
   if (!wins.length) return `<div class="medal-count">${summary}</div>`
   return `<details class="medals"><summary>${summary}</summary>
     <div>${wins.slice().sort((a, b) => a - b).map(i => tag(lands[i][0], 'mint')).join('')}</div>
   </details>`
 }
 
-export function shelf(save, tab) {
+export function shelf(save, tab, index) {
   const ink = tab === 'omens'
   const entries = ink ? Object.keys(omenIcons) : stampIds
   const found = id => ink ? save.omenBook.includes(id) : save.records[id] > 0
@@ -50,12 +59,13 @@ export function shelf(save, tab) {
   const secretsFound = Object.keys(secrets).filter(key => save.secrets.includes(key)).length
   const clue = ink ? (save.relics.includes('album') ? save.relics.includes('printBlock') ? gearText.omenHint : relics.printBlock[1] :
     relics.album[1]) : t.reason({ n: secretsFound, total: Object.keys(secrets).length })
-  return `<div class="ledger-intro">${tag(quantity(done, entries.length), 'mint')}${note(clue)}</div>
-    <div class="award-list night-pages">${entries.map((id, n) => {
+  const { page, buttons } = paginate(entries, index)
+  return `<div class="ledger-intro">${tag(quantity(done, entries.length), 'mint')}${note(clue)}${buttons}</div>
+    <div class="award-list night-pages">${page.map(id => {
       const unlocked = found(id)
       const [name, detail] = ink ? gearText.omen[id] : stampNotes[id]
       const art = ink ? omenIcons[id] : stamps[id][0]
-      const hint = ink && n >= 4 && !save.relics.includes('printBlock') ? t.extraLeaf : detail
+      const hint = ink && entries.indexOf(id) >= 4 && !save.relics.includes('printBlock') ? t.extraLeaf : detail
       return `<article class="award ${unlocked ? 'lit' : ''}">${pic(art)}<div><b>${esc(name)}</b>
         <p>${esc(hint)}</p></div>${icon(unlocked ? 'check' : 'lock')}</article>`
     }).join('')}</div>`

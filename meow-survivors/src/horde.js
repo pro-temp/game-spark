@@ -3,6 +3,8 @@ import { blocked, constrain, entrance } from './terrain.js'
 import { finalCheck } from './voyage.js'
 import { hasCards } from './rewards.js'
 import { captainTime, cardTimes, chestFor, patrolFor } from './waves.js'
+import { peakCrowds, peakTypes } from './expansions/cloudPeak/catalog.js'
+import { peakFacing, gateY, zoneAt } from './expansions/cloudPeak/landscape.js'
 
 export function tuneWave(g) {
   const route = patrolFor(g)
@@ -23,8 +25,22 @@ const types = [
   [4400, 49, 13, 41], [19000, 81, 21, 45], [68500, 69, 31, 61]
 ]
 
+export const baseFoeTypes = [...types.keys()]
+const { tanuki, sprout, otter, lantern, owl, bat, panda, crane, lion, eclipse } = peakTypes
+const mountainFoes = [
+  [tanuki, 'mob', 17, 57, 12, 14], [sprout, 'mob', 14, 104, 11, 12],
+  [otter, 'mob', 32, 63, 13, 17], [lantern, 'mob', 23, 65, 13, 15],
+  [owl, 'mob', 42, 84, 17, 18], [bat, 'mob', 19, 116, 14, 13],
+  [panda, 'boss', 20800, 71, 26, 51], [crane, 'boss', 30500, 87, 24, 44],
+  [lion, 'boss', 43700, 92, 31, 56], [eclipse, 'boss', 61600, 110, 34, 61]
+]
 const bosses = new Set([12, 13, 14, 15, REAPER, 18, 19, 20])
+for (const [id, role, ...values] of mountainFoes) {
+  types[id] = values
+  if (role === 'boss') bosses.add(id)
+}
 export const isBoss = type => bosses.has(type)
+const crowdOf = g => g.peak ? peakCrowds[g.peak.zone] : g.map.crowd
 
 const mirrorHealth = minute => 2.68 + minute * .061
 const mirrorSpeed = minute => 1 + Math.floor(minute / 2) * .012
@@ -41,7 +57,8 @@ export function spawn(g, type, at, elite = false) {
   const vitality = type === REAPER ? (240000 + g.difficulty * 5400) * g.level * (1 + Math.sqrt(g.level) / 22) :
     elite ? eliteHP : hp * scale * lateWave
   const force = type === REAPER ? 4100 + g.level * 52 : damage
-  const max = Math.ceil(vitality * (g.hard ? 1.32 : 1) * (1 + g.round)
+  const formation = g.peak && boss && type !== REAPER ? 1 + .5 * g.members.length : 1
+  const max = Math.ceil(vitality * formation * (g.hard ? 1.32 : 1) * (1 + g.round)
     * (mirror ? mirrorHealth(minute) : 1) * (1 + g.s.curse))
   const unit = {
     x: at.x, y: at.y, id: ++g.serial, type, elite, boss, hp: max, max,
@@ -73,6 +90,7 @@ export function spawn(g, type, at, elite = false) {
 }
 
 function surge(g) {
+  const crowd = crowdOf(g)
   const n = Math.floor((22 + g.progress * 27) * (1 + .12 * Math.min(g.round, 4)))
   const style = patrolFor(g).style
   const a = style === 'rail' ? (g.turn ? Math.PI : 0) :
@@ -84,14 +102,14 @@ function surge(g) {
       for (let i = -4; i <= 4; i++) {
         if (Math.abs(i - gap) <= 1) continue
         const pos = offset(offset(g.p, a, 392 + row * 58), a + Math.PI / 2, i * 50)
-        spawn(g, g.map.crowd[(row + wave) % 8], pos)
+        spawn(g, crowd[(row + wave) % 8], pos)
       }
     }
     g.event('wall', g.p)
     return
   }
   if (style === 'star' && wave % 2 === 0) {
-    for (let i = 0; i < 5; i++) scouts(g, offset(g.p, a + i * TAU / 5, 375), g.map.crowd[(wave + i) % 8], 7)
+    for (let i = 0; i < 5; i++) scouts(g, offset(g.p, a + i * TAU / 5, 375), crowd[(wave + i) % 8], 7)
     g.event('ring', g.p)
     return
   }
@@ -103,7 +121,7 @@ function surge(g) {
   for (let i = 0; i < n; i++) {
     const pos = ring ? offset(g.p, a + i * TAU / n, 380) :
       offset(offset(g.p, a, 425), a + Math.PI / 2, (i - n / 2) * 33)
-    spawn(g, ring ? g.map.crowd[0] : g.map.crowd[2], pos)
+    spawn(g, ring ? crowd[0] : crowd[2], pos)
   }
   g.event(ring ? 'ring' : 'wave', g.p)
 }
@@ -112,7 +130,7 @@ function surge(g) {
 // approach from opposite sides with an opening through the middle.
 function procession(g, a, ring) {
   const rows = 2 + Math.floor(2.9 * g.progress)
-  const variety = [[0, 2], [2, 5], [1, 8], [6, 1], [0, 0], [2, 8]][g.region]
+  const variety = g.peak ? crowdOf(g) : [[0, 2], [2, 5], [1, 8], [6, 1], [0, 0], [2, 8]][g.region]
   const count = ring ? 55 : 23
   const p = g.p
   const wall = (angle, row, i) => {
@@ -157,6 +175,19 @@ function hazard(g, kind, at, radius, wind, damage, angle = 0, length = 0) {
 
 function weather(g) {
   const p = g.p
+  if (g.peak) {
+    const zone = g.peak.zone
+    if (zone === 'village' || zone === 'spring') g.drop('can', offset(p, g.rng() * TAU, 175))
+    else if (zone === 'grove') {
+      const a = peakFacing(g) === 1 ? 0 : Math.PI
+      for (const side of [-1, 1]) hazard(g, 'tide', offset({ x: p.x, y: p.y + side * 83 }, a, -350), 38, 1.38, 18, a, 700)
+    } else {
+      const count = zone === 'temple' ? 5 : 8
+      for (let i = 0; i < count; i++) hazard(g, zone === 'temple' ? 'fire' : 'comet',
+        offset(p, i * 2.4, i * 36), 59, 1.22 + i * .14, 21)
+    }
+    return
+  }
   if (g.bonus === 'lesson' && !g.story) {
     const angle = g.rng() * TAU
     for (let i = 0; i < 5; i++) g.drop('xp', constrain(g, offset(p, angle + i * .33, i * 34 + 58), 24), 3)
@@ -322,6 +353,14 @@ export function direct(g) {
   if (g.dive || g.encounter) return sideBattle(g)
   if (g.map.special === 'finale' && g.roundBosses >= 3) { g.outcome = 'won'; return }
   if (g.clockTick - g.roundStart >= g.duration * 60) return midnight(g)
+  if (g.peak) {
+    const zone = zoneAt(g, p)
+    if (zone !== g.peak.zone) {
+      g.peak.zone = zone
+      g.event('region', p, { zone })
+    }
+  }
+  const crowd = crowdOf(g)
   g.progress = (g.elapsed / g.duration) ** .7
   if (g.flags.includes('mirror') && g.elapsed >= g.nextShift) {
     const minute = Math.floor(g.elapsed / 60)
@@ -338,7 +377,7 @@ export function direct(g) {
     g.nextShift = (minute + 1) * 60
   }
   if (g.cards && g.elapsed >= g.nextSign) {
-    const courier = spawn(g, g.map.crowd[3], offset(p, g.rng() * TAU, 340), true)
+    const courier = spawn(g, crowd[3], offset(p, g.rng() * TAU, 340), true)
     courier.card = true
     courier.chest = g.signs.length >= 3 || !hasCards(g) ? 'silver' :
       g.relics.includes('lanternKey') && g.rng() < .45 ? 'dark' : 'card'
@@ -351,7 +390,8 @@ export function direct(g) {
   const n = g.enemies.length
   // A breathing spell follows each formation, then the crowd closes in.
   const pulse = .95 + .22 * Math.sin(g.elapsed * .34)
-  const pressure = (2.15 + f * 11.8 + f ** 4 * 8 + g.difficulty * .55) * pulse
+  const intensity = g.map.layout === 'abyss' ? 1.24 : g.peak && g.peak.zone === 'village' && g.elapsed < 120 ? .72 : 1
+  const pressure = (2.15 + f * 11.8 + f ** 4 * 8 + g.difficulty * .55) * pulse * intensity
   const route = patrolFor(g)
   const count = (g.hard ? 440 : 365) + g.s.extra + Math.min(160, 48 * g.round)
   g.budget = Math.min(5, g.budget + dt * pressure * (g.boss ? .34 : 1)
@@ -361,12 +401,12 @@ export function direct(g) {
   if (n < count && !rush) {
     while (g.budget >= 1) {
       g.budget--
-      const type = g.map.mixed ? (Math.floor(g.elapsed / 60) * 5 + Math.floor(g.rng() * 5)) % 12 : g.map.crowd[g.rng() < .28 ? focus : Math.floor(g.rng() * available)]
+      const type = g.map.mixed ? (Math.floor(g.elapsed / 60) * 5 + Math.floor(g.rng() * 5)) % 12 : crowd[g.rng() < .28 ? focus : Math.floor(g.rng() * available)]
       spawn(g, type, offset(p, g.rng() * TAU, 457 + g.rng() * 108))
     }
     if (g.elapsed >= g.nextPack && !g.boss) {
       const pack = Math.floor((6 + f * 12) * (1 + Math.min(1.2, g.round * .28)))
-      const type = g.region === 3 ? 6 : g.region === 1 ? 2 : 0
+      const type = g.peak ? crowd[0] : g.region === 3 ? 6 : g.region === 1 ? 2 : 0
       scouts(g, offset(p, g.rng() * TAU, 471), type, pack)
       g.nextPack = g.elapsed + (1.8 - f * .85) * (g.hard ? .85 : 1) / (1 + .15 * g.round)
     }
@@ -376,9 +416,10 @@ export function direct(g) {
   if (!rush && g.elapsed >= g.nextElite && g.elapsed < g.duration - 7) {
     g.nextElite += route.elite
     if (!g.boss) {
-      const type = g.map.crowd[(g.elites + 2) % 8]
+      const type = crowd[(g.elites + 2) % 8]
       g.elites++
       spawn(g, type, offset(p, g.rng() * TAU, 335), true)
+      if (g.peak && g.peak.zone === 'summit') spawn(g, owl, offset(p, g.rng() * TAU, 368), true)
       g.event('elite', p)
     }
   }
@@ -391,9 +432,12 @@ export function direct(g) {
     weather(g)
   }
   if (g.elapsed >= captainTime(g) && (!g.boss || rush)) {
+    if (g.map.layout === 'abyss' && g.chapter && p.y * peakFacing(g) > gateY(g.chapter - 1) - 50) return
     g.chapter++
     const visiting = g.chapter === 2 || g.chapter === 4
-    const type = g.map.special === 'finale' ? 17 + g.chapter : rush ? 12 + (g.chapter - 1) % 4 :
+    const type = g.map.layout === 'abyss' ? [panda, crane, lion][g.chapter - 1] :
+      g.map.layout === 'mountain' ? (g.chapter === 5 && !g.peak.summoned ? lion : visiting ? crane : panda) :
+      g.map.special === 'finale' ? 17 + g.chapter : rush ? 12 + (g.chapter - 1) % 4 :
       visiting ? 12 + (g.map.boss - 12 + g.chapter / 2) % 4 : g.map.boss
     const boss = spawn(g, type, offset(p, g.chapter % 2 ? -.5 : Math.PI + .5, 235))
     if (rush) boss.hp = boss.max = Math.ceil(boss.hp * (.14 + .43 * f))
@@ -426,6 +470,47 @@ function bossAttack(g, e, a, d) {
   e.cooldown = phase ? 2.45 : 3.25
   const p = g.p
   switch (e.type) {
+    case panda: {
+      if (!cycle) charge(e, a, Math.min(570, d + 180), 1.06)
+      else {
+        const axis = a + (cycle === 1 ? 0 : Math.PI / 2)
+        for (let i = -2; i <= 2; i++) {
+          if (i === e.phase - 1) continue
+          const lane = offset(offset(p, axis, -380), axis + Math.PI / 2, i * 98)
+          hazard(g, 'tide', lane, 32, 1.44, e.damage, axis, 760)
+        }
+      }
+      if (phase) volley(g, e, a, 8, 113)
+      break
+    }
+    case crane:
+      if (cycle === 2) charge(e, a, Math.min(580, d + 205), .84)
+      else for (const sign of [-1, 1]) {
+        const wing = offset(e, a + sign * 1.57, 85)
+        for (let i = 0; i < 7; i++) shoot(g, { ...wing, damage: e.damage }, a + sign * (.08 + i * .19), 184 - 11 * i)
+        hazard(g, 'fire', offset(p, a + sign * 1.57, cycle ? 125 : 0), 78, 1.45, e.damage)
+      }
+      break
+    case lion: case eclipse: {
+      const dark = e.type === eclipse
+      e.cooldown = (dark ? 2.55 : 3.18) - .32 * e.phase
+      if (cycle === 0) charge(e, a, Math.min(597, d + 193), dark ? .77 : 1)
+      if (cycle === 1 || dark && cycle === 0) {
+        const rays = dark ? 12 : 8
+        const base = e.attack * .48
+        for (let i = 0; i < rays; i++) if (i % (rays / 2)) {
+          hazard(g, 'clock', e, 19, 1.38, e.damage, base + i * TAU / rays, 592)
+        }
+      }
+      if (cycle === 2) {
+        const n = dark ? 9 : 6
+        for (let i = 0; i < n; i++) {
+          hazard(g, 'comet', offset(p, a + i * TAU / n, i ? 188 : 0), 61, 1.1 + i * .13, e.damage)
+        }
+        volley(g, e, a, dark ? 18 : 12, 141)
+      }
+      break
+    }
     case 12:
       if (cycle === 0) charge(e, a, Math.min(d + 92, 500), 1.02)
       if (cycle === 1) volley(g, e, a, phase ? 10 : 7, 141, .24)
@@ -583,6 +668,11 @@ function specials(g, e, a, d) {
   e.cooldown = 3 + g.rng() * 2
   if (e.duel && e.attack++ % 2 === 0) return rivalAttack(g, e, a, d)
   switch (e.type) {
+    case sprout: if (!e.scout) charge(e, a, Math.min(260, d + 45), .83); break
+    case otter: if (!e.scout) shoot(g, e, a, 123, 11); break
+    case lantern: if (!e.scout) volley(g, e, a, 3, 138, .37); break
+    case owl: if (!e.scout) hazard(g, 'comet', g.p, 52, 1.36, e.damage); break
+    case bat: if (!e.scout) charge(e, a + .18, 252, .94); break
     case 3: volley(g, e, a, 5, 117); break
     case 4: volley(g, e, a, 3, 147, .34); break
     case 7: hazard(g, 'fire', g.p, 47, 1.44, e.damage); break
@@ -670,9 +760,9 @@ export function advanceHorde(g) {
       e.dy = travel * Math.sin(e.heading)
       e.rush -= travel
     } else {
-      const swerve = e.type === 8 || e.type === 1 || e.type === 6 ?
+      const swerve = e.type === 8 || e.type === 1 || e.type === 6 || e.type === bat ?
         Math.sin(g.motionTime * 4 + e.angle) * .74 : 0
-      const approach = e.type === 4 && d < 204 ? clamp((d - 162) / 42, -.5, 1) : 1
+      const approach = (e.type === 4 || e.type === lantern && !e.scout) && d < 204 ? clamp((d - 162) / 42, -.5, 1) : 1
       e.dx = speed * (dx * approach - dy * swerve) / d + e.pushX * dt
       e.dy = speed * (dy * approach + dx * swerve) / d + e.pushY * dt
     }

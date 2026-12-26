@@ -1,6 +1,7 @@
 import { ui, page, escapeHTML as esc } from './copy.js'
-import { catIds, originalCats, specialCats } from './cats.js'
+import { cats, catIds, originalCats, specialCats } from './cats.js'
 import { maps, roomTile, sideTrip } from './routes.js'
+import { expansions } from './expansions.js'
 import art from 'virtual:art'
 
 export const $ = id => document.getElementById(id)
@@ -36,7 +37,9 @@ export async function loadArt() {
   fill(document)
   document.querySelector('link[rel="icon"]').href = art.tabby
   const deferred = new Set(['cover', 'bazaar', ...catIds.flatMap(catSprites),
-    ...maps.flatMap(map => [map.art, map.tile]), roomTile, sideTrip.art, sideTrip.tile])
+    ...maps.flatMap(map => [map.art, ...(map.tiles || [map.tile])]),
+    ...expansions.flatMap(pack => [pack.cover, ...pack.scenic, ...pack.combatArt, ...pack.artKeys]),
+    roomTile, sideTrip.art, sideTrip.tile])
   await Promise.all(Object.keys(art).filter(id => !deferred.has(id)).map(decoded))
 }
 
@@ -44,7 +47,21 @@ export async function loadArt() {
 // in a checkpoint. Crossing either portal happens inside a simulation step.
 let stageTiles = new Set()
 export async function loadStage(g) {
-  const next = new Set([g.map.tile])
+  const next = new Set(g.map.tiles || [g.map.tile])
+  // An out-of-pack cat can carry a signature arm into town. Include the
+  // checkpoint's attacks and rolls, even if the workshop switch changed.
+  const gear = new Set(g.loot.arms)
+  for (const hero of g.friends) gear.add(cats[hero].weapon)
+  for (const cat of [g, ...g.members]) {
+    for (const w of cat.arms) gear.add(w.id)
+    for (const b of cat.shots) gear.add(b.kind)
+    for (const z of cat.zones) gear.add(z.source)
+  }
+  for (const pack of expansions) {
+    const local = g.map.pack === pack.id
+    if (local) for (const id of pack.artKeys) next.add(id)
+    if (local || pack.gear.some(id => gear.has(id))) for (const id of pack.combatArt) next.add(id)
+  }
   if (g.room || !g.story && g.challenge !== 'watch' && g.sites.some(s => s.kind === 'tower' || s.kind === 'passage')) {
     next.add(roomTile)
   }

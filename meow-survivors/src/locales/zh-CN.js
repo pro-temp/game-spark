@@ -223,7 +223,56 @@ export const heroes = {
   skookum: ['团卷', '斯库库姆猫', '卷毛小短腿', '受击半径缩至 9；碰伤敌人减速 0.7 秒', '拉波矮脚猫 斯科库姆猫 Skookum LaMerm'],
   cheetoh: ['豹糖', '奇多猫', '阔肩豹纹', '击退 +23%；满血敌伤害 +15%', '猎豹猫 奇托猫 Cheetoh'],
 
-  reaper: ['子夜死神', '终夜来客', '午夜收割', '伤害 +20% · 开局携日食光轮', '死神 红死神 子夜死神 Reaper Red Death']
+  reaper: ['子夜死神', '终夜来客', '午夜收割', '伤害 +20% · 开局携日食光轮', '死神 红死神 子夜死神 Reaper Red Death'],
+  miko: ['初穗', '山门三花猫', '踏云符', '感应妖印 · 携朱砂符每跑 9 步触发符阵', '云巅猫隐 神社 Miko'],
+  sasa: ['竹丸', '竹谷狸花猫', '穿林', '连续跑动 2 秒后伤害 +32%', '云巅猫隐 竹妖 Sasa'],
+  yuzu: ['柚汤', '雪耳长毛猫', '泡汤', '静止每 3 秒为附近队伍回血 6 点', '云巅猫隐 温泉 Yuzu'],
+  kaede: ['绯叶', '红叶虎斑猫', '化妖', '每 35 连击化虎 8 秒 · 伤害 +55%', '云巅猫隐 枫叶 Kaede'],
+  gust: ['流岚', '银雾短毛猫', '藏风', '跑满 2 秒再停步，急速 1.5 秒', '云巅猫隐 风使 Gust'],
+  knot: ['千结', '祈福布偶猫', '同心结', '自身与附近队员护甲 +4', '云巅猫隐 御守 Knot'],
+  pilgrim: ['云笠', '行脚短尾猫', '巡山', '每道已破妖印或镇夜钟增伤 8%', '云巅猫隐 斗笠 Pilgrim'],
+  tsuki: ['朔夜', '月角灵猫', '逐月', '对首领伤害 +40%', '云巅猫隐 幽渊 月神 Tsuki']
+}
+export const peakText = {
+  name: '云巅猫隐', gate: '四爪印或常规五图全通', medal: '幽渊月章',
+  zones: { village: '山门古村', grove: '青竹幽谷', spring: '雪雾汤泉', temple: '红叶荒寺', summit: '雪巅妖坛', abyss: '幽渊猫窟' },
+  sites: { jadeSeal: '青竹结界', mistSeal: '汤泉结界', mapleSeal: '钟鼓结界', abyssDoor: '雪巅妖坛' },
+  breakSeal: ({ name }) => `击破${name}`,
+  barrier: ({ name, weapon }) => `${name} · ${weapon}`,
+  progress: ({ n }) => `破封 ${n}/3`,
+  broken: ({ name, n }) => `${name}已破 · ${n}/3`,
+  opened: '三印尽破 · 猫窟开启', summon: '妖坛苏醒', core: '破三印唤醒妖坛',
+  pad: ({ name }) => `传送 · ${name}`, cache: ({ name }) => `武器 · ${name}`,
+  stepOn: ({ name }) => `阵中停步 0.4 秒 → ${name}`,
+  door: ({ n, time }) => `第 ${n} 门 · ${time}`,
+  nextGate: ({ n }) => `前往第 ${n} 门`, passed: ({ n }) => `破门 ${n}/3`,
+  gateTime: ({ time }) => `${time} 守将现身`,
+  hint: ({ weapon, charm, result }) => `${weapon}满级 + ${charm} → ${result}`,
+  noSlot: '武器栏已满或已封印', bath: '温泉回血', cold: '冷泉减速',
+  abyssGoal: '击败双相月狮', awakened: '妖坛已醒',
+  completed: '双相月狮已降伏', cleared: '猫窟首通'
+}
+export const library = {
+  source: '来源', names: { all: '全部', base: '本体' },
+  packs: {
+    cloudPeak: {
+      name: peakText.name, gate: peakText.gate, progress: peakText.progress, tasks: peakText.sites, invite: peakText.breakSeal,
+      medal: { name: peakText.medal, goal: peakText.abyssGoal, hint: peakText.cleared },
+      targets: { seals: peakText.progress, awakened: () => peakText.awakened, final: () => peakText.abyssGoal }
+    }
+  },
+  packTitle: '扩展包', mix: '混入', back: '上一页', forward: '下一页', type: '装备类型',
+  onMap: '本图始终启用', nextRun: '下局生效',
+  restore: ({ name }) => `${name}已排除 · 工坊`,
+  tally: ({ name, n, total }) => `${name} ${n}/${total}`,
+  resetGear: '恢复全部装备', resetItems: '恢复全部补给', starter: '仅带初武',
+  choosePage: '选择地图页', more: '查看装备', noCrew: '暂无候选',
+  packCount: ({ n, total }) => `扩展 ${n}/${total}`,
+  mapPage: ({ name, title, page, count }) => [name, title, count > 1 ? `${page}/${count}` : ''].filter(Boolean).join(' · '),
+  pageNumber: ({ title, page, count }) => `${title} ${page}/${count}`,
+  mixed: ({ name }) => `${name}武器混入本体`,
+  mixHint: '混入本体武器池 · 本包地图始终启用',
+  pieces: ({ n, total }) => `武器 ${n}/${total}`, cats: ({ n, total }) => `猫咪 ${n}/${total}`
 }
 export const routeText = {
   relics: {
@@ -443,7 +492,7 @@ export const trail = {
   excluded: ({ n, cap }) => `排除 ${n}/${cap}`, unseal: '拾取解封', reserved: '次数保留',
   musicAuto: '跟随关卡', withdraw: '带回幕礼', sign: '星牌', dark: '暗星牌', dusk: '黎明降临',
   full: '升级池已满',
-  category: { regular: '常规', bonus: '奖励', challenge: '挑战', special: '特殊', hidden: '隐藏' },
+  category: { regular: '常规', bonus: '奖励', challenge: '挑战', expansion: '扩展', special: '特殊', hidden: '隐藏' },
   group: ({ label, n }) => `${label} ${n}`,
   levelGate: ({ name, level, best }) => `${name} Lv.${level}（${best}）`,
   stormGate: '击败本图后段首领或通关', plain: '固定规则',
@@ -487,8 +536,9 @@ export const lands = [
   ['月轮机关', '按序踩下 6 枚踏板'],
   ['晨曦剧场', '挑战三位守幕者'],
   ['雨宿客栈', '按序归还 5 把客房钥匙'],
-  ['无声花巷', '向右尽头拾取引路银线']
-
+  ['无声花巷', '向右尽头拾取引路银线'],
+  ['雾隐猫山', '沿山道取武器 · 进化破三印'],
+  ['幽渊猫窟', '穿三门，20:00 前击败双相月狮']
 ]
 export const rules = {
   night: ['夜巡', '守至 30:00 通关'],
@@ -500,6 +550,14 @@ export const rules = {
 }
 
 export const arms = {
+  ofuda: ['朱砂符', '落符引爆目标与周边', '千灯祓阵', '扩大符阵，追加 1 枚爆符'],
+  jadeLance: ['青竹枪', '直刺穿透，侧翼散射', '万竹穿云', '竹刺命中迸裂 · 破青竹结界'],
+  mistBowl: ['汤泉桶', '落地留泉，减速并持续伤敌', '莲华沸泉', '脚下再开疗愈泉 · 破汤泉结界'],
+  templeGong: ['红叶钟', '震退近敌，目标处回响', '金翅梵钟', '近身消弹，三重回响 · 破钟鼓结界'],
+  galeFan: ['山岚扇', '双向回旋风刃减速', '九霄风卷', '卷起风眼，聚拢周围敌人'],
+  wardCord: ['御守结', '铃索串联敌人并减速', '百结同心', '链尾和队友身边各引爆一次'],
+  trailStar: ['行山笠', '飞笠触壁弹回', '七曜巡天', '飞笠前三次命中溅射星火'],
+  lunaClaw: ['缺月刃', '双刃交叉穿透', '蚀月双牙', '追踪弯刃，目标处爆发月光'],
   paw: ['虎斑爪', '贯穿爪风', '赤焰虎爪', '双面挥爪并迸发烈焰'],
   yarn: ['毛线球', '弹跳线球', '荆棘线团', '每次弹跳引爆尖刺'],
   bell: ['铃铛', '击退减速 · 近处全伤，远处衰减', '天使之铃', '大范围回响 · 内圈消弹'],
@@ -610,7 +668,14 @@ export const foes = [
   ['镇钟守卫', '守卫镇夜钟，击败可敲钟'],
   ['戏法狸', '五列灯光留一安全空档'],
   ['绯衣鹤', '扇形飞羽后合翼疾冲'],
-  ['晨钟狮王', '旋转钟盘缺口，残血唤日轮']
+  ['晨钟狮王', '旋转钟盘缺口，残血唤日轮'],
+  ['落叶狸', '结群围攻村口'], ['疾竹精', '短距蓄力突刺'],
+  ['冰团獭', '掷出直线雪球'], ['枫灯怪', '远距扇射三枚火星'],
+  ['雪面枭', '标记脚下落冰'], ['紫晶蝠', '摆动逼近，斜向突袭'],
+  ['苍竹将军', '冲锋后横扫竹阵，穿过缺口'],
+  ['丹霞鹤姬', '双翼扇射，侧火夹击'],
+  ['白相月狮', '月轮射线后落下冰阵'],
+  ['玄相月狮', '冲锋与月轮齐发，星坠伴随弹幕']
 ]
 export const upgrades = {
   power: ['利爪', '攻击 +4.8%'], health: ['饱餐', '生命 +6.4%'], draw: ['嗅觉', '拾取 +13.5%'],
@@ -745,6 +810,10 @@ export const ui = {
 }
 
 export const relics = {
+  cloudPass: ['云门令', '山门可传送至已破结界'],
+  sealLens: ['照妖镜', '感应未破妖印与对应武器'],
+  springFlask: ['玉泉葫芦', '温泉每次回复 5 → 9'],
+  abyssEmber: ['幽渊星火', '猫窟对首领伤害 +20%'],
   ...routeText.relics,
   compass: ['猫耳罗盘', '每 90 秒吸取全图晶石鱼干；可自定武器栏上限'],
   lucky: ['招财神像', '结算鱼干 +15%；解锁工坊换装'],
@@ -842,6 +911,7 @@ export const camp = {
   oathNews: ({ name }) => `新星牌 · ${name}`,
   all: ({ n, total }) => `${n}/${total}`, progress: ({ goal, progress }) => `${goal} ${progress}`,
   requirements: {
+    cloudOpen: peakText.gate, peakSeals: '猫山破封', abyssWin: '猫窟通关',
     kills: '累计击败', rescues: '累计救援', level: '最高等级', best: '最长存活', seals: '单局敲钟', friends: '单局救援',
     evolved: '进化种类', cleared: '常规图首通', bonus: '奖励图首通', relics: '收集神器', bosses: '击败首领',
     challenge: '挑战图首通', reapers: '击败死神', lamps: '点破灯笼', rooms: '探完密室', unions: '合铸',
@@ -890,6 +960,8 @@ export const camp = {
 }
 
 export const vows = {
+  twinPaws: ['踏云同行', '带队员或救出伙伴后伤害 +18%'],
+  risingSun: ['破晓山河', '每 12 秒爆发日轮，全队无敌 1.5 秒'],
   ...signs,
   pawnshop: ['当铺掌柜', '鱼干抵命 · 8 晶石换 1 鱼干，可重复买升级'],
   ghostWalk: ['雾里猫', '移速 +35% · 穿内墙、碰破灯笼并吸补给'],
@@ -935,6 +1007,7 @@ export const forge = {
   extra: ({ source, n }) => `${source} · +${n} 鱼干`,
   giftRule: ({ parent, charm, other }) => `${parent} + ${charm} Lv.2 → ${other}`,
   pairs: {
+    skyPact: ['天月神契', '千灯祓阵齐发六道月刃 · 空出 1 栏'],
     loom: ['流火织锦', '赤焰虎爪交织弹射荆棘线团'],
     thunder: ['响雷锦鲤', '招财锦鲤折返释放 4 跳连锁闪电'],
     festival: ['银河灯会', '夏夜花火在周围点燃星雨'],
@@ -982,7 +1055,7 @@ export const trek = {
   },
   head: ({ n, name }) => `${n}. ${name}`, open: '出发', resume: '继续', next: '下一章', back: '邮局', locked: '未解锁',
   best: ({ time, n }) => `最佳 ${time} · ${n}次`,
-  target: { level: '等级', chests: '宝箱', ranked: '金爪杯', tokens: '印记', roundKills: '击败', roundLamps: '点灯', roundBosses: '首领', allies: '救援', beacons: '引路灯', seals: '敲钟', bossKills: '首领', wardens: '守卫' },
+  target: { level: '等级', chests: '宝箱', ranked: '金爪杯', tokens: '印记', roundKills: '击败', roundLamps: '点灯', roundBosses: '首领', allies: '救援', beacons: '引路灯', seals: '敲钟', bossKills: '首领', wardens: '守卫', abyssGates: '破门' },
   aim: ({ task, count }) => `${task} ${count}`, goal: ({ time, task, n }) => `${time} · ${task} ×${n}`,
   delivered: '已送达', failed: '未完成', complete: '整线完成，可重启升阶', missed: '目标未完成',
   arrived: '挑战成功', progress: '进度', pack: '已拥有', storyReturn: '冒险已暂存'

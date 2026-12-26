@@ -1,5 +1,6 @@
 import { branchIds, charmCap, limitFamilies } from './arsenal.js'
 import { armCap, weapons } from './data.js'
+import { expansions } from './expansions.js'
 
 // A union replaces two occupied slots with one. A gift leaves the parent
 // alone and equips another weapon, even when the ordinary slots are full.
@@ -7,6 +8,7 @@ export const recipes = {
   loom:     { kind: 'union', parent: 'paw', other: 'yarn' },
   thunder:  { kind: 'union', parent: 'fish', other: 'bolt', charm: 'quiver' },
   festival: { kind: 'union', parent: 'rocket', other: 'star', twins: true },
+  ...Object.assign({}, ...expansions.map(pack => pack.recipes)),
   post:     { kind: 'gift', parent: 'bell', charm: 'clover', other: 'sunbird' },
   sorbet:   { kind: 'gift', parent: 'tea', charm: 'clock', other: 'iceWolf' }
 }
@@ -41,7 +43,7 @@ export function canForge(g, id) {
   if (twins ? first.rank < armCap(parent) : !first.evolved) return false
   if (kind === 'union') {
     return (!charm || g.charms[charm] >= charmCap(charm)) &&
-      g.arms.some(w => w.id === other && w.rank >= armCap(other) && !w.union)
+      g.arms.some(w => w.id === other && w.rank >= armCap(other) && !w.union && (!recipes[id].bothEvolved || w.evolved))
   }
   return !g.signs.includes('solitary') && !g.gifts.includes(id) && g.charms[charm] >= 2 && !includesWeapon(g, other)
 }

@@ -218,6 +218,23 @@ h3 { font-size: clamp(19px,2.9vmin,26px) }
 .sheet,.select-body,.map-list { min-height: 0; overflow: auto; overscroll-behavior: contain }
 .sheet { padding: 2px 4px 5px; margin: -2px -4px -3px }
 .sheet .explain { text-align: center; margin: .4em 0 .7em }
+.source-select {
+  background: #132349; color: var(--cream); border: 1px solid #728bbf; border-radius: 5px;
+  height: 35px; padding-inline: 8px; min-width: 0; font: inherit; font-weight: 700; cursor: pointer
+}
+.list-tools,.page-step { display: flex; align-items: center; flex: none; gap: 6px }
+.list-tools { margin: 3px 0 8px; flex-wrap: wrap }
+.list-tools:empty,#cat-pages:empty { display: none }
+.list-tools .page-step { margin-left: auto }
+.page-step b { min-width: 3.1em; text-align: center; color: var(--cream); font-variant-numeric: tabular-nums }
+.page-step .tiny { padding: 4px 8px }
+.page-step .icon { width: 16px; height: 16px }
+@media(max-width:720px), (max-height:580px) {
+  .source-select { font-size: 13px; height: 32px; padding-inline: 4px }
+  .page-step,.list-tools { gap: 4px; font-size: 13px }
+  .page-step .tiny { padding: 3px 6px; min-height: 31px }
+  .roster .source-select { max-width: 87px; height: 30px; font-size: 12px; padding: 0 2px }
+}
 .foot { justify-content: center; margin-top: var(--gap); gap: 12px; flex-shrink: 0; flex-wrap: wrap }
 .foot .gold { min-width: 170px }
 .stamp,.empty-slot {
@@ -267,6 +284,7 @@ h3 { font-size: clamp(19px,2.9vmin,26px) }
   grid-template-rows: auto minmax(0,1fr); column-gap: var(--gap);
   width: min(1030px,100%); height: min(100%,630px,69vw)
 }
+.roster .head h2 { white-space: nowrap }
 .roster .cat-tools { border-bottom: 1px solid var(--line); padding-bottom: var(--gap); box-shadow: 0 1px #080e2d }
 .cat-wallet { display: flex; gap: 9px; align-items: center }
 .cat-wallet .money { font-size: 1em }

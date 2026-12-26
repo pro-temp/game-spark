@@ -65,6 +65,8 @@ export const sounds = {
 }
 
 export const casts = {
+  ofuda: 'paper', jadeLance: 'whip', mistBowl: 'bubbles', templeGong: 'bell',
+  galeFan: 'flutter', wardCord: 'deal', trailStar: 'throw', lunaClaw: 'slice',
   yarn: 'bounce', bell: 'bell', feather: 'flit', fish: 'splash',
   bolt: 'zap', ice: 'glass', tea: 'bubbles', rocket: 'whip', moon: 'spell',
   star: 'glint', crane: 'flutter', kite: 'flit', top: 'metal', blossomFan: 'flutter',
@@ -77,6 +79,8 @@ export const casts = {
   puff: 'drop', jelly: 'bubbles', octo: 'splash', eel: 'zap', sunbird: 'flutter', iceWolf: 'frost'
 }
 export const contacts = {
+  ofuda: 'glint', jadeLance: 'snap', mistBowl: 'drop', templeGong: 'metal',
+  galeFan: 'flit', wardCord: 'zap', trailStar: 'knock', lunaClaw: 'swipe',
   bolt: 'snap', eel: 'snap', ice: 'frost', iceWolf: 'frost', chime: 'frost', marble: 'glass',
   fish: 'splash', koi: 'splash', sword: 'splash', tideShell: 'splash', jelly: 'drop',
   nib: 'drop', tea: 'drop', brush: 'drop', pod: 'drop', star: 'glint', moon: 'glint',

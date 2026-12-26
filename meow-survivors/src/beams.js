@@ -63,7 +63,7 @@ function scattering(c, material, length, width, t) {
   }
 }
 
-export function beam(c, f, t) {
+export function beam(c, f, t, dense) {
   const { weapon, reach, r, soft, evolved } = f
   if (weapon === 'eel') {
     lightning(c, f, t, reach, f.angle)
@@ -91,6 +91,13 @@ export function beam(c, f, t) {
   c.bezierCurveTo(.88 * reach, width, .22 * reach, width, 0, width * .27)
   c.fillStyle = f.color + '36'
   c.fill()
+  if (dense) {
+    c.fillStyle = f.color
+    c.fillRect(0, -1.5, reach, 3)
+    sparkle(c, front, 0, Math.min(width, 13), '#fff8d5')
+    c.restore()
+    return
+  }
   sweep(c, texture, reach * .94, 0, 0, reach, width * 2.33, .56)
   const length = Math.min(front, 105 + 3.1 * width)
   sweep(c, texture, front, 0, 0, length, width * 2.84, .82)
@@ -114,6 +121,19 @@ export function lightning(c, f, t, length, angle) {
   c.save()
   c.translate(f.x, f.y)
   c.rotate(angle)
+  if (f.weapon === 'wardCord') {
+    sweep(c, 'silk', length, 0, 0, length, 25, .83)
+    const sag = Math.sin(t * Math.PI) * 9
+    c.beginPath()
+    c.moveTo(0, 0)
+    c.quadraticCurveTo(length / 2, sag * 2, length, 0)
+    c.strokeStyle = f.color
+    c.lineWidth = 4 * (1 - t)
+    c.stroke()
+    sparkle(c, length, 0, 12, '#fff1a3')
+    c.restore()
+    return
+  }
   if (f.weapon === 'yarn') {
     sweep(c, 'silk', length, 0, 0, length, 38, .84)
     c.restore()
