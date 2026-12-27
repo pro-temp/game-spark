@@ -4,7 +4,7 @@
 
 [在线开玩](https://pro-temp.github.io/game-spark/recess-riot/)　·　[篮球乱斗](https://pro-temp.github.io/game-spark/recess-riot/#hoops)　·　[足球乱斗](https://pro-temp.github.io/game-spark/recess-riot/#match)
 
-从[游戏大厅](https://pro-temp.github.io/game-spark/)下载 `Recess-Riot.html`，或双击本地构建的 `index.html`。游戏不联网，无需 Flash 插件。单独复制这一份 HTML 就能带走。手机横过来操作更方便。
+从[游戏大厅](https://pro-temp.github.io/game-spark/)下载 `Recess-Riot.html`，或双击本地构建的 `index.html`。无需 Flash 插件。离线版单独复制这一份 HTML 就能带走。手机横过来操作更方便。
 
 ## 操作
 
@@ -67,4 +67,4 @@ npm run serve
 
 [主循环](src/main.js)以 60 Hz 推进[战斗](src/game.js)。[关卡](src/levels.js)维护地点、敌人和道具。[主角](src/hero.js)、[招式](src/moves.js)、[对手](src/foes.js)、[物件](src/objects.js)、[游乐设施](src/yard.js)、[球场](src/basketball.js)和[车流](src/traffic.js)负责具体判定。[绘制入口](src/view.js)按脚下位置排序，角色和场景使用手绘矢量路径。界面文字在[中文文案](src/locales/zh-CN.js)。
 
-[音频](src/audio.js)保留原有 Web Audio 播放逻辑。新增两段由 Sound 生成的立体声音效，内含喇叭、发动机、吸盘箭和篮球声。构建时将 FLAC 内嵌到单文件，运行时无需联网。
+[音频](src/audio.js)保留原有 Web Audio 播放逻辑。新增两段由 Sound 生成的立体声音效，内含喇叭、发动机、吸盘箭和篮球声。在线版在玩家启用声音并操作后加载 FLAC。离线版内嵌相同的音频，主线、足球和篮球均可断网开局。

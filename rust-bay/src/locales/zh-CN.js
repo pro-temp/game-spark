@@ -1,6 +1,7 @@
 // 锈湾防线 · Rust Bay
 // 页面、加载提示、按钮和无障碍标签
 export const page = {
+  startupFailed: '游戏加载失败，请检查网络连接。', reload: '重新加载',
   lang: 'zh-CN',
   title: '锈湾防线 · Rust Bay',
   battlefield: '锈湾防线战场',

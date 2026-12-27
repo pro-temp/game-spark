@@ -1,27 +1,15 @@
-import { combat } from './copy.js'
-import { SEA, BASE, MUZZLE, stream } from './content.js'
-import { advance,cross,factor,gatesFor,landed,multiplier,splits,subdivisions,trajectory } from './aim.js'
-import { loadout,splitCount,wavePlan } from './armory.js'
+import { MUZZLE, stream } from './content.js'
+import { advance, trajectory } from './aim.js'
+import { loadout, wavePlan } from './armory.js'
 import { shield } from './rewards.js'
-import { targetAt, STRIP } from './terrain.js'
-import { Impacts,score } from './impact.js'
-import { Fan, dx, dy } from './fans.js'
+import { Impacts, score } from './impact.js'
+import { Fan } from './fans.js'
+import { fireSeeds } from './flight/projectiles.js'
+import { replay } from './flight/gates.js'
+import { mine } from './flight/collisions.js'
+import { moveProjectile } from './flight/trajectory.js'
 
 const beats=[500,1000,3000,5000,10000,20000,50000,100000]
-
-// Keep one physical state per projectile. Explicitly inherit the cursor,
-// per-family bonuses and original barrel when a gate replaces its parent.
-// Keep launch seeds, fan fragments and replayed shots in the same layout.
-// The hot flight loop can then read every trajectory in the same way.
-function child(p,depth=p.depth+1){
-  return {x:p.x,y:p.y,vx:p.vx,vy:p.vy,ax:p.ax,ay:p.ay,kind:p.kind,
-    drill:p.drill,blaze:p.blaze,split:p.split,next:p.next,combo:p.combo,
-    depth,age:0,shot:p.shot,wing:p.wing,extra:p.extra,seed:p.seed,
-    amplify:p.amplify,power:p.power,color:p.color,warped:p.warped,
-    crossed:p.crossed,entering:p.entering,skip:p.skip,pass:p.pass,green:p.green,tight:p.tight,
-    jumped:p.jumped,reborn:p.reborn,delayed:p.delayed,star:p.star,
-    fragment:p.fragment,passGate:p.passGate,dug:p.dug,born:p.born,glint:p.glint}
-}
 
 export class Salvo{
   constructor(game){
@@ -123,409 +111,11 @@ export class Salvo{
     }
   }
 
-  fireSeeds(){
-    for(const w of this.queue){
-      if(w.index>=w.count||this.time<w.at)continue
-      const first=w.index===0
-      const {m,game}=this
-      while(w.index<w.count&&this.time>=w.at+.12*w.index/Math.max(1,w.count-1)){
-        const j=w.index++,serial=++this.released
-        const lead=m.F02&&this.kind===0?j-j%2:j
-        const f=2*lead/Math.max(1,w.count-1)-1
-        const k=w.scatter*(this.kind===4?.34:1)
-        for(const path of w.paths){
-          const p=child(path,0)
-          p.born=this.time
-          p.glint=j%8===0
-          if(this.gun===2&&game.guide.focused)p.tight=.5
-          p.seed=serial
-          p.vx*=1+f*.014*k
-          p.vy+=(Math.sin(lead*2.4)*9+f*8)*k
-          if(this.gun===23&&w.i<2)p.vy+=w.i===0?-19:19
-          if(this.gun===3&&!game.wind)p.vy+=j%2?11:-11
-          if(m.A08&&serial%5===0)p.amplify+=.7
-          if(m.F02&&this.kind===0&&j%2)p.amplify+=.2
-          if(this.team.bore||this.gun===5||m.E12&&serial<=4||
-             m.L06&&this.team.prevKind===1&&this.kind===0&&serial<=.3*this.load.counts.reduce((a,b)=>a+b,0))p.pass=1
-          advance(p,67/Math.hypot(path.vx,path.vy))
-          this.live.push(p)
-          this.count(p.shot,1)
-          if(!j)game.emit('release',p,this.load.n)
-        }
-      }
-      if(first)this.launched++
-    }
-  }
-
-  spread(p,n,star=false,reinforce=false){
-    const {game,m}=this
-    const simple=p.kind===9||p.kind===2&&!m.G04&&!m.L07
-    const compact=simple&&(star||n===2&&p.split&&!reinforce&&!m.D03)&&
-      this.stats.total>=3600&&!p.entering&&!this.probeHoles&&this.gun!==14
-    if(compact){
-      const last=this.live[this.live.length-1]
-      if(!this.batch||last!==this.batch||!this.batch.accepts(p,n)){
-        this.batch=new Fan(p,child)
-        this.hasFans=true
-        this.live.push(this.batch)
-        this.added--
-      }
-      this.added+=n
-    }
-    const tight=reinforce||this.kind===4
-    const firstStar=star&&this.kind===2&&m.L07?{hits:0,mask:0}:null
-    const width=tight?15:star?72:p.drill?46:89
-    const offset=game.random()
-    let scale=p.tight
-    if(m.L01&&this.stats.total>=2000&&!star)scale*=.7
-    if(m.G05&&star)scale*=.5
-    if(m.C07&&p.color==='gold'&&!star&&n>2&&!reinforce)scale*=.65
-    if(m.D04&&n===2&&!star)scale*=.5
-    if(this.gun===6&&!star&&n>2&&p.color&&!reinforce)scale*=.5
-    if(m.F10&&this.kind===1&&p.dug)scale*=.5
-    scale=Math.max(.2,scale)
-    for(let j=0;j<n;j++){
-      const radial=2*(j+offset)/n-1
-      const glint=(this.stats.total+j)%41===0
-      const v=1+(game.random()-.5)*(tight?.042:star?.083:.125)*scale
-      const fixed=star&&this.kind===9
-      const vx=fixed?p.vx*dx[j]:m.D04&&n===2&&!star?p.vx:p.vx*v
-      const vy=fixed?p.vy+dy[j]:p.vy*v+width*radial*scale
-      if(compact){
-        this.batch.add(p,vx,vy,star?j:p.fragment,glint)
-        continue
-      }
-      const q=child(p)
-      q.glint=glint
-      q.vx=vx;q.vy=vy
-      // A fan unfurls from the centre of the gate outwards. Spacing siblings
-      // in time avoids one opaque block while preserving the muzzle cadence.
-      if(n>3&&!tight&&!star&&this.kind!==8&&!p.extra&&!p.delayed){
-        q.delayed=(.168*radial*radial+.075*((offset+j*.618)%1))*(this.load.n===1?.67:1)
-      }
-      if(star){
-        q.split=true
-        q.fragment=j
-        q.star=firstStar
-        if(this.kind===0)q.power*=.8
-        if(this.kind===2&&m.G04&&j===Math.floor(n/2)){q.vx=p.vx;q.vy=p.vy;q.amplify+=.6}
-      }else{
-        if(m.D02&&reinforce&&j)q.pass=1
-        if(m.D03&&n===2&&j&&!reinforce)q.amplify+=.4
-        if(m.F04&&this.kind===0&&!reinforce&&n>2&&(j+1)%6===0)q.pass=1
-        if(m.H02&&this.kind===4&&(j+1)%4===0)q.vy+=j%8===3?25:-25
-      }
-      this.live.push(q)
-    }
-    this.count(p.shot,n-1)
-  }
-
-  mirror(p,n){
-    const {game}=this
-    const above=this.gun===25
-    const end=this.impact.wall
-    const q=child(p)
-    q.extra=true
-    q.next=game.gates.length
-    q.ax=0
-    q.born=this.time
-    if(above){
-      q.power*=.60
-      q.x=end.x+end.w*(.2+.6*game.random())
-      q.y=82;q.vx=this.dir*10;q.vy=305;q.ay=534
-      q.delayed=.55
-    }else{
-      q.x=this.side?3:game.level.width-3
-      q.y=end.y+end.h*(.47+.39*game.random())
-      q.vx=-this.dir*580;q.vy=-29;q.ay=135
-      q.delayed=.72
-    }
-    if(this.see('mirror'))game.emit(above?'crown':'mirror',q)
-    this.count(p.shot,1)
-    this.spread(q,n)
-  }
-
-  gate(p,g){
-    const {stats:s,game,team:t,m}=this
-    const first=!this.passed.has(g.id)
-    if(first){this.passed.add(g.id);s.route.push(g)}
-    if(g.type==='add'&&!first)return false
-    if(g.type==='bell'&&first){
-      s.bell=true
-      s.lucky=game.port.bells%3===2
-      if(s.lucky)this.load.unit*=1.5
-      game.emit('fortune',g,s.lucky)
-    }
-    if(g.type==='drill'){p.passGate=true;p.dug=0}
-    if(g.type==='petal'&&this.see('petal')){
-      shield(t,.06);game.emit('boon',p,combat.petal)
-    }
-    if(first&&g.type==='magma')this.blast(p,g.x,g.y,184)
-    if(m.H12&&Math.abs(game.wind)>=60&&this.see('wind'))shield(t,.06)
-    if(this.gun===16){
-      if(!p.shot&&g.type!=='warp')this.beacon=g.id
-      if(p.shot===1&&this.beacon===g.id)p.pass=1
-    }
-    p.combo++
-    if(p.combo>s.combo){
-      s.combo=p.combo
-      if(s.combo>1)game.emit('combo',g,s.combo)
-      if(s.combo===3&&m.D11)shield(t,.08)
-    }
-    if(this.see('gate'+g.id+'-'+p.shot))game.emit('gate',p,g)
-    if(multiplier(g)){
-      if(!this.firstGate)this.firstGate=g.type
-      this.gateFamilies[g.type].add(p.seed)
-      t.colors|=g.type==='gold'?1:2
-      if(!this.missions[p.shot].includes(g.type))this.missions[p.shot].push(g.type)
-      if(m.I08&&this.manual&&p.shot&&this.missions[p.shot-1].length&&!this.missions[p.shot-1].includes(g.type))p.amplify+=.25
-      if(m.C06&&Math.abs(p.y-g.y)>g.h/2-10)p.amplify+=.35
-      if(m.C12)p.power*=.9
-      if(this.gun===27){
-        if(this.rainbow<0&&p.shot===0){this.rainbow=g.id;game.emit('bridge',p)}
-        if(g.id===this.rainbow&&p.shot>0){p.drill=true;p.power*=1+p.shot*.5}
-      }
-      if(this.kind===8){
-        const key=p.shot*game.gates.length+g.id
-        if(!this.wells.has(key)){
-          this.wells.set(key,{until:this.time+.30,y:p.y,vy:p.vy})
-          game.emit('blackhole',p)
-        }
-        const well=this.wells.get(key)
-        p.y=well.y+(p.y-well.y)*.2
-        p.vy=well.vy+(p.vy-well.vy)*.2
-        p.delayed=Math.max(0,well.until-this.time)
-        p.tight=.2;p.power*=1.6
-      }
-      const n=factor(m,p,g)
-      if(!p.extra){
-        if(this.gun===25||this.gun===26&&p.shot===1)this.mirror(p,n)
-      }
-      const from=this.live.length
-      this.spread(p,n)
-      if(this.gun===29&&!p.extra){
-        // Store the actual fan, including per-child scatter, so a replay
-        // re-enters the same course against the newly excavated terrain.
-        const log=this.snapshots[p.shot]
-        for(let i=from;i<this.live.length;i++)log.push(child(this.live[i],this.live[i].depth))
-      }
-      return true
-    }
-    if(g.factor||g.type==='add'){
-      this.spread(p,g.factor||g.value+1,false,g.type==='add')
-      return true
-    }
-    return false
-  }
-
-  mine(body,x,y,r){
-    if(this.probeHoles&&!this.beforeDig.has(body))this.beforeDig.set(body,body.cells.slice())
-    const n=body.carve(x,y,r)
-    this.stats.mined+=n
-    if(n)this.drilled.add(body)
-    return n
-  }
-
-  blast(p,x,y,r){
-    let hits=0
-    for(const b of this.game.field.rocks){
-      if(x+r<b.x||x-r>=b.x+b.w||y+r<b.y||y-r>=b.y+b.h)continue
-      if(this.mine(b,x,y,r))hits++
-    }
-    if(hits>=2&&this.m.G09&&this.kind===3)this.impact.scorch=Math.min(.3,this.impact.scorch+.1)
-    this.game.emit('blast',{x,y},r)
-    this.ignite(p,x,y,r)
-  }
-
-  ignite(p,x,y,r){
-    const extra=this.m.E06?65:25
-    for(const gem of this.game.field.crystals){
-      if(!gem.active||(gem.x-x)**2+(gem.y-y)**2>(r+extra)**2)continue
-      gem.active=false
-      this.stats.gems++
-      if(this.game.port&&!this.side)this.game.emit('treasure',gem)
-      if(this.m.L05&&this.see('crystal')){
-        const copy=child(p)
-        copy.x=gem.x;copy.y=gem.y;copy.extra=true
-        this.count(p.shot,1)
-        this.spread(copy,12,false,true)
-      }
-      this.blast(p,gem.x,gem.y,this.m.E07?215:171)
-    }
-  }
-
-  revive(p,body){
-    p.reborn=true;p.power*=.8
-    if(body)p.skip|=body.bit
-    const end=this.impact.wall
-    const flight=Math.max(.32,Math.abs(end.x+end.w*.5-p.x)/1130)
-    p.y=body?Math.max(90,body.y-35):SEA-60
-    p.vx=(end.x+end.w*.5-p.x)/flight
-    p.vy=(435-p.y-310)/flight
-    p.ay=620/(flight*flight)
-    p.ax=0
-    if(this.see('bird'+p.shot))this.game.emit('rebirth',p)
-  }
-
-  rock(p,b){
-    if(p.skip&b.bit)return false
-    const first=!(p.crossed&b.bit)
-    const {stats:s,m,game}=this
-    if(first){p.crossed|=b.bit;p.dug++}
-    s.rockHits++
-    if(p.shot===0)s.firstRock=true
-    let r=(this.kind===3?(m.G07?130:99):p.drill?(m.F08&&this.kind===1?48:32):19)
-    r*=(1+.45*p.blaze)*(1+.07*this.team.gear.drill)
-    if(m.E01)r*=1+.2*m.E01
-    if(m.E02){
-      if(!this.firstCliff){this.firstCliff=b;this.digs=0}
-      if(this.firstCliff===b&&this.digs++<8)r*=2
-    }
-    if(m.E03&&game.team.aim.height<=25)r*=1.45
-    if(m.E10&&b.floating&&(p.x-b.x-b.w/2)**2+(p.y-b.y-b.h*.76)**2<42**2)r*=1.6
-    if(m.D06&&p.blaze)r*=1.35
-    if(this.gun===11&&!p.shot)r*=2
-    const breach=this.surge===1&&this.see('breaker'+p.shot)
-    if(breach){
-      r=Math.max(148,r)
-      game.emit('breach',p)
-    }
-    if(this.kind===3||breach){
-      this.blast(p,p.x,p.y,r)
-      if(this.kind===3&&this.load.awakened&&this.see('melt'+p.shot)){
-        for(const d of [108,211])this.blast(p,p.x+this.dir*d,p.y,83)
-      }
-      if(this.kind===3&&m.G08&&this.see('secondBlast'))this.blast(p,p.x+this.dir*80,p.y,70)
-      if(this.kind===3&&m.G10){
-        const n=this.detonations.get(b)||0
-        if(n<3&&(s.padded||0)<4){
-          shield(this.team,.02)
-          this.detonations.set(b,n+1)
-          s.padded=(s.padded||0)+1
-        }
-      }
-    }else{
-      this.mine(b,p.x,p.y,r)
-      this.ignite(p,p.x,p.y,r)
-      game.emit('rock',p)
-    }
-    if(p.drill||p.green>0){
-      p.entering|=b.bit
-      if(!p.drill)p.green-=r
-      return false
-    }
-    if(p.pass&&first&&(this.team.bore||this.gun!==5||this.m.E12||this.m.F04||this.m.L06||this.dir*(p.x-game.level.width/2)<0)){
-      p.pass--;p.skip|=b.bit
-      p.entering|=b.bit
-      return false
-    }
-    if(this.kind===7&&!p.reborn){this.revive(p,b);return false}
-    return true
-  }
-
-  checkExit(p){
-    const {field}=this.game
-    if(this.probeHoles){
-      // Count an existing tunnel only if a cell at this point existed when
-      // the round began. A tunnel from a previous turn must not pay again.
-      for(const b of field.strips[Math.floor(p.x/STRIP)]){
-        if(!this.drilled.has(b)||this.pierced.has(b)||p.x<b.x||p.x>=b.x+b.w||p.y<b.y||p.y>=b.y+b.h)continue
-        const cell=Math.floor((p.y-b.y)/b.dy)*b.cols+Math.floor((p.x-b.x)/b.dx)
-        if(this.beforeDig.get(b)[cell]&&!b.cells[cell])p.entering|=b.bit
-      }
-    }
-    let mask=p.entering
-    while(mask){
-      const bit=mask&-mask
-      const body=field.rocks[31-Math.clz32(bit)]
-      if(this.dir>0?p.x>=body.x+body.w:p.x<body.x){
-        this.pierced.add(body)
-        p.entering&=~bit
-      }
-      mask&=~bit
-    }
-  }
-
   move(p,dt){
     if(p.delayed>0){p.delayed=Math.max(0,p.delayed-dt);return true}
-    const {game}=this
-    const {field}=game
     if(this.time-p.born>7)return false
     p.age+=dt
-    const checkSplit=this.divides&&!p.split
-    if(!p.entering){
-      const x=p.x+(p.vx+p.ax*dt/2)*dt
-      const y=p.y+(p.vy+p.ay*dt/2)*dt
-      // Integrate an empty arc in one step. Use the original sub-steps if
-      // the segment could cross a gate, a split point or any solid cell.
-      if(x>=0&&x<field.width&&Math.abs(x-p.x)<STRIP&&
-        (p.next>=game.gates.length||this.dir*(x-game.gates[p.next].x)<0)&&
-        (!checkSplit||this.dir*(x-game.splitX)<0)&&
-        Math.max(y,p.y)<Math.min(field.sky[Math.floor(x/STRIP)],field.sky[Math.floor(p.x/STRIP)])){
-        p.x=x;p.y=y;p.vx+=p.ax*dt;p.vy+=p.ay*dt
-        if(this.probeGems)this.ignite(p,p.x,p.y,this.m.E06?15:55)
-        return true
-      }
-    }
-    return this.trace(p,dt,checkSplit)
-  }
-
-  trace(p,dt,checkSplit){
-    const {game}=this,{field}=game
-    const steps=subdivisions(p,dt),h=dt/steps
-    for(let j=0;j<steps;j++){
-      advance(p,h)
-      if(p.next<game.gates.length&&(p.x-game.gates[p.next].x)*this.dir>=0){
-        const door=game.gates[p.next]
-        if(this.gun===14&&p.shot&&!this.openDoor&&!this.firstGate&&multiplier(door)&&
-          (p.x-door.x)*this.dir>=0){
-          this.openDoor=true
-          game.gates=gatesFor(game)
-        }
-        const g=cross(game,p)
-        if(g&&this.gate(p,g))return false
-      }
-      if(checkSplit&&splits(game,p)){
-        this.spread(p,p.kind===0?3:splitCount(this.team,this.kind),true)
-        if(this.see('star'+p.shot))game.emit('star',p)
-        return false
-      }
-      if(p.x<0||p.x>=field.width)return false
-      if(p.y<field.roof[Math.floor(p.x)])continue
-      if(landed(field,p)){
-        if(this.kind===7&&!p.reborn){this.revive(p,null);return true}
-        if(this.gun===24&&!p.jumped){
-          p.jumped=true
-          p.vy=-Math.sqrt(2*p.ay*40*(p.shot+1))
-          p.y=(p.y>=SEA?SEA:BASE)-1
-          return true
-        }
-        this.stats.missed++
-        if(this.stats.missed%15===1)game.emit(p.y>=SEA?'splash':'ground',p)
-        return false
-      }
-      const body=targetAt(field,this.side,p.x,p.y)
-      if(body){
-        if(body.side>=0){this.impact.hit(p);return false}
-        if(this.rock(p,body))return false
-      }
-    }
-    if(this.probeGems)this.ignite(p,p.x,p.y,this.m.E06?15:55)
-    if(p.entering||this.probeHoles)this.checkExit(p)
-    return true
-  }
-
-  replay(){
-    this.rewound=true
-    this.front=this.snapshots[1].length?this.snapshots[1][0].x:this.snapshots[0][0].x
-    this.game.emit('rewind',{x:this.front,y:285})
-    for(const i of [1,0])for(const p of this.snapshots[i]){
-      p.extra=true;p.power*=.8
-      p.delayed+=i===1?.46:.93
-      p.born=this.time
-      this.count(i,1)
-      this.live.push(p)
-    }
+    return moveProjectile(this,p,dt)
   }
 
   complete(){
@@ -535,7 +125,7 @@ export class Salvo{
       return 'aim'
     }
     if(this.gun===29&&!this.rewound&&!hit.stopped&&this.snapshots.some(a=>a.length)){
-      this.replay()
+      replay(this)
       return
     }
     if(!hit.first)return 'done'
@@ -559,7 +149,7 @@ export class Salvo{
           hit.take(p,hit.direct*.65)
           const lo=Math.min(p.x,game.level.width/2),hi=Math.max(p.x,game.level.width/2)
           for(const b of this.game.field.rocks)if(b.x<hi&&b.x+b.w>lo){
-            for(let x=b.x;x<=b.x+b.w;x+=24)this.mine(b,x,p.y,42)
+            for(let x=b.x;x<=b.x+b.w;x+=24)mine(this,b,x,p.y,42)
           }
           gained=shield(this.team,.08)
         }
@@ -602,7 +192,7 @@ export class Salvo{
     this.time+=dt
     this.batch=null
     this.added=0
-    if(!this.impact.stopped)this.fireSeeds()
+    if(!this.impact.stopped)fireSeeds(this)
     const {live}=this
     const n=live.length
     let next=0,packed=0

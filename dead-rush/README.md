@@ -288,6 +288,10 @@ npm ci
 npm run build
 ```
 
-修改源码后先构建，再刷新页面。构建完成后自动替换单文件入口，运行中的局域网服务会读到新版本。使用 Three.js、esbuild 和 sharp，Three.js 的 MIT 许可已内嵌于入口文件。
+[主循环](src/main.js)负责开局、界面切换与固定步进。[输入](src/controls.js)、[长期进度](src/profile.js)与[战役存档](src/save-slot.js)分开管理。进入战役、试射或回放前先加载战斗贴图，准备好后才会询问是否覆盖原有存档。
+
+[战斗入口](src/game.js)保留 Game 和 STEP，依次调用[角色与技能](src/operator.js)、[敌人和警示](src/targets.js)、[齐射](src/volley.js)、[弹道与碰撞](src/projectiles.js)和[伤害结算](src/damage.js)。更改调用约定前也要查看[旧片录制](../pv/work/shoot.js)、[战斗镜头](../pv/ascension/battle.js)与[演出](../pv/ascension/cinema.js)。
+
+修改源码后先构建，再刷新页面。构建完成后自动替换单文件入口，运行中的局域网服务会读到新版本。使用 Three.js、esbuild 和 sharp，Three.js 的 MIT 许可已内嵌于入口文件。在线资源和离线下载的区别见[构建说明](../README.md#在本地构建)。
 
 [四章战役素材和登场音](assets/campaign.md)　[基础美术和生成记录](assets/ART.md)　[首领和精英贴图](assets/boss-prompts.md)　[开大立绘与生成记录](assets/ultimate-prompts.md)　[高阶主角美术](assets/champions.md)

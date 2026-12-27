@@ -1,3 +1,4 @@
+import { SampleBank } from '../../shared/media.ts'
 import street from '../assets/street.flac'
 import court from '../assets/court.flac'
 
@@ -28,6 +29,7 @@ export class Audio {
   constructor(muted) {
     this.muted=muted
     this.ctx=null
+    this.bank=new SampleBank({street,court},'FLAC')
     this.song=-2
     this.beat=0
   }
@@ -41,12 +43,7 @@ export class Audio {
       this.output=ctx.createGain()
       this.output.gain.value=.64
       this.output.connect(compressor)
-      this.samples={}
-      for (const [name,bytes] of Object.entries({street,court})) {
-        ctx.decodeAudioData(bytes.slice().buffer).then(buffer=>{
-          this.samples[name]=buffer
-        }).catch(error=>console.warn('FLAC',name,error.message))
-      }
+      this.bank.prepare(ctx)
       this.noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
       const data=this.noise.getChannelData(0)
       for (let i=0;i<data.length;i++) data[i]=Math.random()*2-1
@@ -57,7 +54,10 @@ export class Audio {
 
   mute(muted) {
     this.muted=muted
-    if (!muted) this.unlock()
+    if (!muted) {
+      if (this.ctx) this.bank.prepare(this.ctx)
+      this.unlock()
+    }
     if (this.ctx) this.output.gain.setTargetAtTime(muted?0:.64,this.ctx.currentTime,.012)
   }
 
@@ -98,11 +98,11 @@ export class Audio {
     const t=this.ctx.currentTime
     if (effects[id]) {
       const [name,start,length,gain]=effects[id]
-      if (!this.samples[name]) return
+      if (!this.bank.buffers[name]) return
       const source=this.ctx.createBufferSource()
       const volume=this.ctx.createGain()
       volume.gain.value=gain
-      source.buffer=this.samples[name]
+      source.buffer=this.bank.buffers[name]
       source.connect(volume).connect(this.output)
       source.start(t,start,length)
       return

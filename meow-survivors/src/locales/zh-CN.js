@@ -1,4 +1,5 @@
 export const page = {
+  startupFailed: '游戏加载失败，请检查网络连接。', reload: '重新加载',
   lang: 'zh-CN', title: '喵喵幸存者', subtitle: 'MEOW SURVIVORS',
   description: '选猫出战，自动攻击，生存突围。',
   start: '开始', arena: '夜巡战场', loading: '载入中…', failed: '载入失败，请刷新重试。',

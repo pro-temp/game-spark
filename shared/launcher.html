@@ -1,0 +1,25 @@
+<dialog id="bundleError" aria-labelledby="bundleMessage" oncancel="event.preventDefault()"
+  style="margin:auto;padding:24px;border:1px solid #597287;border-radius:16px;background:#142536;color:#fff;text-align:center;font:16px/1.5 system-ui;max-width:90vw">
+  <p id="bundleMessage" style="margin:0 0 16px;color:inherit;font:inherit">{{startupFailed}}</p>
+  <button type="button" style="padding:10px 22px;min-height:44px;border:0;border-radius:9px;background:#9df4e4;color:#0a2530;font:700 16px/1.5 system-ui;cursor:pointer">{{reload}}</button>
+</dialog>
+<script src="GAME_BUNDLE" id="gameBundle" onerror="document.getElementById('bundleError').showModal()"></script>
+<script>
+{
+  const error = document.getElementById('bundleError')
+  const retry = error.querySelector('button')
+  retry.onclick = async () => {
+    // Refresh a cached 404 before reloading the page. A new release may
+    // also have changed the script name since this document was served.
+    retry.disabled = true
+    try {
+      const url = error.dataset.asset || document.getElementById('gameBundle').src
+      const response = await fetch(url, { cache: 'reload' })
+      if (response.ok) await response.arrayBuffer()
+      location.reload()
+    } catch {
+      retry.disabled = false
+    }
+  }
+}
+</script>

@@ -27,7 +27,7 @@ import { profile } from './boss-patterns.js'
 import { schools } from './schools.js'
 import { instruments, instrumentsTick, currentOrder } from './situation.js'
 import { campaignDraft } from './draft.js'
-import { buildStage, medalNames, campaignLength, routeFor, ordinaryCards } from './campaign.js'
+import { buildStage, medalCount, medalNames, campaignLength, routeFor, ordinaryCards } from './campaign.js'
 import { enemyArt } from './ui-art.js'
 import { chapters, gods, rivals } from './atlas.js'
 import { runScore } from './checkpoint.js'
@@ -78,6 +78,13 @@ export function showProgress(prefs) {
   }
 }
 
+const portraits={assault,frost,guard,volt,phoenix,eclipse,tide,chrono,fox}
+function cutImage(id) {
+  const image=$('cutin').querySelector('img.'+id)
+  if(!image.hasAttribute('src'))image.src=portraits[id]
+  return image
+}
+
 export function revealHero(id,cleared,unlocked,active) {
   const hero=heroes[id], wave=hero.unlock
   const final=isDifficulty(wave)
@@ -85,7 +92,7 @@ export function revealHero(id,cleared,unlocked,active) {
   section.style.setProperty('--accent',hero.color)
   section.classList.toggle('earned',unlocked)
   // Share the decoded cut-in rather than storing a second full-size asset.
-  section.querySelector('.revealArt').replaceChildren($('cutin').querySelector('img.'+id).cloneNode())
+  section.querySelector('.revealArt').replaceChildren(cutImage(id).cloneNode())
   const title=final?heroMenu.exclusive(difficulties[wave].name):heroMenu.champion
   $('revealKicker').innerHTML=icon(unlocked?'crown':'lock')+esc(unlocked?heroMenu.available(title):heroMenu.preview(title))
   set($('revealName'),hero.name)
@@ -109,10 +116,25 @@ export function revealHero(id,cleared,unlocked,active) {
   set($('revealBack'),unlocked?heroMenu.continue(heroes[active].name):heroMenu.back)
 }
 
+// Fetch a poster on first selection. Keep the previous one visible until
+// the replacement is ready, including when cycling between heroes quickly.
+let selectedCover
+function showCover(id) {
+  const covers=document.querySelectorAll('[data-cover]')
+  const next=selectedCover=document.querySelector('[data-cover="'+id+'"]')
+  const display=()=>{
+    if (next===selectedCover) for (const img of covers) img.classList.toggle('chosen',img===next)
+  }
+  if (next.naturalWidth) return display()
+  next.onload=display
+  next.src=next.dataset.src
+}
+
 export function showOperator(id,trial=false) {
   const hero=heroes[id], group=$('squad')
   document.documentElement.style.setProperty('--hero',hero.color)
-  for(const img of document.querySelectorAll('[data-cover]'))img.classList.toggle('chosen',img.dataset.cover===id)
+  showCover(id)
+  cutImage(id)
   for(const button of group.children) button.setAttribute('aria-pressed',String(button.dataset.operator===id))
   const passive=hero.bonus ? heroMenu.bonus(hero.bonus,hero.passive) : heroMenu.passive(hero.passive)
   $('loadout').innerHTML='<div>'+icon(hero.icon)+'<strong>'+esc(hero.skill)+'</strong><span>'+esc(hero.action)+'</span></div><small>'+esc(passive)+'</small>'
@@ -132,15 +154,14 @@ export function showOperator(id,trial=false) {
 }
 export function decorate() {
   instruments()
-  const art={assault,frost,guard,volt,phoenix,eclipse,tide,chrono,fox}
   for(const {reward} of Object.values(difficulties)){
-    document.documentElement.style.setProperty('--'+reward+'-face','url("'+art[reward]+'")')
+    document.documentElement.style.setProperty('--'+reward+'-face','url("'+portraits[reward]+'")')
   }
   $('difficulty').innerHTML=Object.keys(difficulties).map(id=>
     '<button data-difficulty="'+id+'" style="--accent:'+difficulties[id].color+'"></button>').join('')
   for (const id of heroIds) {
     const image=new Image()
-    image.src=art[id]
+    if(portraits[id].startsWith('data:'))image.src=portraits[id]
     image.alt=''
     image.className=id
     $('cutin').querySelector('.cut-hero').append(image)
@@ -159,9 +180,7 @@ export function decorate() {
     cinders.append(spark)
   }
 }
-export function medalCount(mask) {
-  return medalNames.filter((_,i)=>mask & (1<<i)).length
-}
+export { medalCount }
 export function showRecord(prefs) {
   $('gauntlet').title=prefs.bestTime?archivesText.best(stopwatch(prefs.bestTime)):archivesText.gauntlet
   set($('medalCount'),medalCount(prefs.medals)+' / 6')
@@ -247,7 +266,7 @@ function portrait(el,id,right) {
 // menu. If a player starts immediately the fight takes ownership instead.
 export async function preparePortraits() {
   const panel=$('cutin')
-  const images=Array.from(panel.querySelectorAll('img'))
+  const images=Array.from(panel.querySelectorAll('img[src]'))
   await Promise.all(images.map(image=>image.decode()))
   const frame=()=>new Promise(requestAnimationFrame)
   for (const image of images) {

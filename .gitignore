@@ -10,6 +10,11 @@ Thumbs.db
 .index.tmp
 .qa/
 /.site/
+/*/.web/
+/*/.dev-report.json
+/*/.dev-report.json.tmp
+/*/index.html.tmp
+/sky-salvo/dev.html.tmp
 dead-rush/screenshots/lan-*.png
 
 # Keep movie exports locally. Publish shareable copies on GitHub Releases.

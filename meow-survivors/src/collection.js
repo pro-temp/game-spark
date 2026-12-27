@@ -1,6 +1,6 @@
 import { weapons, cats, charmIds, weaponIds, MAX_WEAPONS } from './data.js'
 import { maps, morphRelics, stageIndex } from './routes.js'
-import { disabledGear, expansionProgress, expansions, gearPacks, packById } from './expansions.js'
+import { disabledGear, expansionProgress, expansions, expansionTable, gearPacks, packById } from './expansions.js'
 
 // Lifetime records only grow. Read eligibility from these once per patrol,
 // so a suspended run keeps its own loot table even after a visit to camp.
@@ -60,7 +60,7 @@ const keepsakes = {
 }
 export const oaths = {
   ...lights, ...shadows, ...keepsakes,
-  ...Object.assign({}, ...expansions.map(pack => pack.oathRules)),
+  ...expansionTable(pack => pack.oathRules),
   silk: ['orangeYarn', 1], feast: ['fiveCans', 1], comet: ['hurryWins', 2], shade: ['rival', 1],
   relay: ['teamRace', 1], tideWard: ['guardians', 4], ghost: ['nightShift', 1],
   alchemy: ['alchemyLab', 1], cycle: ['longHaul', 1], oathbound: ['mascot', 1],

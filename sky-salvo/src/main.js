@@ -1,5 +1,6 @@
 import { notices, errors, archiveText } from './copy.js'
-import sources from 'virtual:art'
+import atlas from 'virtual:art'
+import { openAtlas } from '../../shared/media.ts'
 import { backdropURL } from './embedded.js'
 import { Battle } from './battle.js'
 import { View } from './view.js'
@@ -21,12 +22,14 @@ import { victoryDust } from './tides.js'
 
 async function boot() {
   const art={}
-  const images=Promise.all(Object.entries(sources).map(async ([key,src])=>{
+  // CSS backgrounds load only when the selected sea or dialog uses one.
+  for(const [key,src] of Object.entries(atlas.urls))art[key]={src:backdropURL(src)}
+  const images=openAtlas(atlas).then(sources=>Promise.all(atlas.frames.map(async ([key])=>{
     const image=new Image()
-    image.src=themes.includes(key)?backdropURL(src):src
+    image.src=sources[key]
     await image.decode()
     art[key]=image
-  }))
+  })))
   const settings=readLog()
   document.documentElement.classList.toggle('still',!settings.motion)
   let port=settings.port

@@ -1,7 +1,7 @@
 import { TAU, bearing, offset, distance2, weapons } from './data.js'
 import { areaOf, persistence } from './forge.js'
 import { aimRange, limitFamilies } from './arsenal.js'
-import { peakMoves } from './expansions/cloudPeak/weapons.js'
+import { expansionMoves } from './expansions.js'
 
 // Each moving object is simulated on the fixed clock. Placed threads retain
 // their world coordinates until the next stop, including across a checkpoint.
@@ -31,7 +31,9 @@ export function excursion(g, w, origin, target, base, extra, tools) {
     for (let i = 0; i < count; i++) send(angle + i * TAU / count, i)
   }
   const from = (a, radius) => offset(origin, a, radius)
-  if (peakMoves[id]) return peakMoves[id]({ g, w, origin, target, angle, n, area, power, fire, fan, lob, pulse, launch, closest })
+  if (expansionMoves[id]) {
+    return expansionMoves[id]({ g, w, origin, target, angle, n, area, power, fire, fan, lob, pulse, launch, closest, aimRange })
+  }
   switch (id) {
     case 'kite':
       fan(n + 1, .36, (a, i) => {

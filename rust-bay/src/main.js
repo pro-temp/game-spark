@@ -91,7 +91,7 @@ function command(id) {
     orders.push(id)
     return
   }
-  sound.unlock()
+  sound.unlock(id === 'sound')
   if (id !== 'pause') sound.play('ui', 0.48)
   switch (id) {
     case 'take': takeOver(); break

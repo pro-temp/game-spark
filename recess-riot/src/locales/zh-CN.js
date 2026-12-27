@@ -1,4 +1,5 @@
 export const page = {
+  startupFailed: '游戏加载失败，请检查网络连接。', reload: '重新加载',
   lang:'zh-CN',
   title:'外星插班生',
   intro:'阿噗和老爸来地球参加亲子运动会。跑过十二站，抢回飞碟钥匙！',

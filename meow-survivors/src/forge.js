@@ -1,6 +1,6 @@
 import { branchIds, charmCap, limitFamilies } from './arsenal.js'
 import { armCap, weapons } from './data.js'
-import { expansions } from './expansions.js'
+import { expansionTable } from './expansions.js'
 
 // A union replaces two occupied slots with one. A gift leaves the parent
 // alone and equips another weapon, even when the ordinary slots are full.
@@ -8,7 +8,7 @@ export const recipes = {
   loom:     { kind: 'union', parent: 'paw', other: 'yarn' },
   thunder:  { kind: 'union', parent: 'fish', other: 'bolt', charm: 'quiver' },
   festival: { kind: 'union', parent: 'rocket', other: 'star', twins: true },
-  ...Object.assign({}, ...expansions.map(pack => pack.recipes)),
+  ...expansionTable(pack => pack.recipes),
   post:     { kind: 'gift', parent: 'bell', charm: 'clover', other: 'sunbird' },
   sorbet:   { kind: 'gift', parent: 'tea', charm: 'clock', other: 'iceWolf' }
 }

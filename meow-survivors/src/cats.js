@@ -3,6 +3,8 @@ import { expansions } from './expansions.js'
 // Row order within each sheet matches the four painted running sequences.
 const cat = (hp, speed, weapon, color, trait) => ({ hp, speed, weapon, color, trait })
 
+export const catSprites = id => [id, id + 0, id + 1, id + 2, id + 3]
+
 export const originalCats = {
   tabby: cat(110, 186, 'paw', '#ffac50', { feast: 6 }),
   british: cat(146, 164, 'yarn', '#94bcff', { armor: 3 }),

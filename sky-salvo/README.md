@@ -149,7 +149,7 @@
 
 ### 正式构建
 
-大厅启动、离线下载和 Pages 发布都使用 `sky-salvo/index.html`。首次克隆后从 Game Spark 根目录执行以下命令，已有依赖时可以跳过第一条。
+本地入口 `sky-salvo/index.html` 可以离线运行。大厅上线时启动分包版，下载按钮提供完整的 `Sky-Salvo.html`。首次克隆后从 Game Spark 根目录执行以下命令，已有依赖时可以跳过第一条。
 
 ```powershell
 npm --prefix sky-salvo ci
@@ -157,7 +157,7 @@ npm --prefix sky-salvo run build
 node tools/games.mjs check sky-salvo
 ```
 
-[构建脚本](build.mjs) 将资源编码为 WebP，和页面、样式、逻辑一起打包到单文件入口。改动应落在源码或素材上。构建后用浏览器打开生成的页面，验证选关、输入、完成回合、暂停和刷新后的记录。触屏布局另查横竖屏切换。
+[构建脚本](build.mjs)用[图集脚本](atlas.mjs)切分并编码 WebP。在线版按需加载海域背景与配乐，离线版把全部素材打包到单文件。改动应落在源码或素材上。构建后用浏览器打开生成的页面，验证选关、输入、完成回合、暂停和刷新后的记录。触屏布局另查横竖屏切换。
 
 双击入口即可游玩，无需安装 Node.js。开发时也可在根目录运行 `npm --prefix sky-salvo run serve`，用 [本机预览](http://127.0.0.1:8788/) 打开最新构建。服务只监听本机，仅提供单文件游戏。按 Ctrl+C 停止。
 
@@ -165,7 +165,7 @@ node tools/games.mjs check sky-salvo
 
 运行 `npm --prefix sky-salvo run dev`，打开[开发预览](http://127.0.0.1:8789/)，从海图进入「弹雨试射场」。只需单文件时运行 `npm --prefix sky-salvo run build:dev`，双击 `sky-salvo/dev.html`。开发版有独立的航海记录。两个 HTML 都由 Git 忽略，构建开发版不会覆盖正式入口。
 
-[构建脚本](build.mjs)按 `--dev` 设置编译常量 `import.meta.DEV`。默认构建会移除试射入口、地图、专用弹量、换图和重建逻辑。新增试射功能也应只进开发构建。发布前用 `node tools/pages.mjs` 确认喵堡只收录 `sky-salvo/index.html`。
+[构建脚本](build.mjs)按 `--dev` 设置编译常量 `import.meta.DEV`。默认构建会移除试射入口、地图、专用弹量、换图和重建逻辑。新增试射功能也应只进开发构建。发布前用 `node tools/pages.mjs` 确认仅收录正式版的在线资源和离线下载，排除开发入口与试射场。
 
 开发版可在海图直达任意关卡。试射场的「配装」能指定任意炮、弹药和强化，或按实战概率抽取。选择「实战弹量」可复核普通关的基础数值。训练弹量下五种常规弹的基础弹仓依次是 100、60、50、70、60，六种稀有弹都是 40。
 
@@ -181,12 +181,12 @@ node tools/games.mjs check sky-salvo
 | 龙王、宝船和星潮立绘 | [潮汐与破招](src/tides.js)、[龙王演出](src/dragon.js)、[宝船计分](src/treasure.js)、[搭档出场](src/surge.js) |
 | 港口与远征 | [鱼币、设施与星潮](src/harbor.js)、[王旗](src/banners.js)、[图鉴和觉醒](src/mastery.js)、[岛屿与引擎](src/voyage.js)、[巡航](src/pilot.js) |
 | 炮组、强化、伤害 | [装备和抽取](src/armory.js)、[卡池](src/cards.js)、[发牌和结算](src/rewards.js)、[命中](src/impact.js) |
-| 输入与轨迹 | [预测](src/aim.js)、[控制](src/controls.js)、[飞行](src/flight.js)、[密集分裂](src/fans.js)、[地形](src/terrain.js) |
+| 输入与轨迹 | [预测](src/aim.js)、[控制](src/controls.js)、[飞行步进](src/flight.js)、[发射](src/flight/projectiles.js)、[弹道](src/flight/trajectory.js)、[倍率门](src/flight/gates.js)、[碰撞](src/flight/collisions.js)、[密集分裂](src/fans.js)、[地形](src/terrain.js) |
 | 场景、画面和声音 | [视图](src/view.js)、[绘制](src/paint.js)、[场景](src/scenery.js)、[炮台](src/turrets.js)、[粒子和弹幕](src/effects.js)、[稀有演出](src/spectacle.js)、[音频](src/audio.js) |
-| 交互和存档 | [操作面板](src/hud.js)、[卡面说明和数值预览](src/descriptions.js)、[弹窗](src/dialogs.js)、[进度](src/progress.js) |
+| 交互和存档 | [操作面板](src/hud.js)、[卡面说明和数值预览](src/descriptions.js)、[弹窗导航](src/dialogs.js)、[菜单](src/dialogs/menus.js)、[港口与图鉴](src/dialogs/harbor.js)、[战斗选牌](src/dialogs/combat.js)、[结算](src/dialogs/results.js)、[备份与恢复](src/dialogs/archive.js)、[进度](src/progress.js) |
 
 战斗伤害用完整整数显示。超过 999999999 时显示九个 9 的爆裂效果，实际结算和纪录保留真实数值。点结算页的「查看实际伤害」即可展开。远征里按当前岛的倍率精确换算并四舍五入到整数。
 
-暂停菜单的「调音台」可以试听开炮、爆炸、龙吟和天雷，分别调配乐与音效音量，或选定一首循环曲。音乐与音效全部使用 CC0 素材，打包进单文件，运行时无需联网。
+暂停菜单的「调音台」可以试听开炮、爆炸、龙吟和天雷，分别调配乐与音效音量，或选定一首循环曲。音乐与音效全部使用 CC0 素材。离线下载文件已内嵌所有音频。
 
 [音频来源、作者与许可](assets/audio/README.md)　[原创美术与提示词](assets/ART.md)　[仓库入口](../README.md)

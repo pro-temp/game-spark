@@ -2,126 +2,45 @@ import { page, common, saveText, menuText, escapeHTML as esc } from './copy.js'
 import { heroes, heroIds, champions, canDeploy } from './heroes.js'
 import { difficulties, canStart, campaignName } from './difficulty.js'
 import { setupRange, refill, refreshGun, switchGun, cycle, summon, gallery, tryStatue } from './range.js'
-import { centers } from './gates.js'
-import { supports } from './route.js'
-import { Game, STEP, clamp, EDGE } from './game.js'
+import { Game, STEP } from './game.js'
 import { Sound } from './audio.js'
 import { Effects } from './effects.js'
 import { View } from './view.js'
+import { offerReload } from '../../shared/media.ts'
 import { $, decorate, preparePortraits, showOperator, showProgress, revealHero, draft, orders, stopwatch, medalCount, showRecord, archives, format, hud, instruction, inventory, result } from './hud.js'
 import { icon } from './icons.js'
 import { openCodex, closeCodex } from './codex.js'
-import { checkpointKey, checkpoint, parseCheckpoint, restore, addDiscoveries, recordType, runScore, runLabel } from './checkpoint.js'
+import { checkpointKey, restore, addDiscoveries, runScore } from './checkpoint.js'
+import { profileKey, loadProfile, saveProfile, mergeProgress, mergeBestTime, recordScore } from './profile.js'
+import { SaveSlot } from './save-slot.js'
+import { Controls } from './controls.js'
 
-const prefs={ high:0, carried:0, direct:0, carriedWave:0, directWave:0, victories:0,
-  difficulty:'normal',hardWins:0,hellWins:0,hardHigh:0,hellHigh:0,
-  awards:{}, completed:[], discoveries:[], sightings:[], cleared:0, bestTime:0, medals:0, support:null, operator:'assault', music:true, sfx:true, shake:!matchMedia('(prefers-reduced-motion: reduce)').matches }
-const key='dead-rush-1'
-try {
-  const saved=localStorage.getItem(key)
-  if (saved) Object.assign(prefs,JSON.parse(saved))
-} catch(error) {
-  console.warn(saveText.unavailable,error)
-}
-const records=['high','carried','direct','carriedWave','directWave','victories','hardWins','hellWins','hardHigh','hellHigh']
-for(const field of records){
-  if(!Number.isSafeInteger(prefs[field])||prefs[field]<0)prefs[field]=0
-}
-if(!prefs.awards||typeof prefs.awards!=='object')prefs.awards={}
-for(const field of ['completed','discoveries','sightings'])if(!Array.isArray(prefs[field]))prefs[field]=[]
-if (!Number.isSafeInteger(prefs.cleared) || prefs.cleared<0) prefs.cleared=0
-const validTime=n=>Number.isFinite(n) && n>0
-if (!validTime(prefs.bestTime)) prefs.bestTime=0
-const validMedals=n=>Number.isInteger(n) && n>=0 && n<=63
-if (!validMedals(prefs.medals)) prefs.medals=0
-if(!canStart(prefs.difficulty,prefs))prefs.difficulty='normal'
-if (!supports.some(s=>s.id===prefs.support && medalCount(prefs.medals)>=s.cost)) prefs.support=null
-if (!canDeploy(prefs.operator,prefs)) prefs.operator='assault'
-
-function save() {
-  try { localStorage.setItem(key,JSON.stringify(prefs)) }
-  catch(error) { console.warn(saveText.temporary,error) }
-}
-
+const prefs=loadProfile()
+const slot=new SaveSlot(prefs)
+const controls=new Controls()
 const audio=new Sound(), fx=new Effects(audio)
 let g=new Game(fx), replay=null, remember=0
-// Only replace or remove the snapshot this run last wrote or loaded.
-// A second tab can resume the same game and advance while this one is paused.
-let activeSlot=null, saveError=null
-let state='menu', view, drag=null
+let state='menu', view
 let previous=0, elapsed=0, lastHud=0, recovering=false, sceneReady
-const held=new Set()
 let pendingUnlock=null
 decorate()
 showRecord(prefs)
 showProgress(prefs)
 showOperator(prefs.operator)
-refreshSlot()
+slot.refresh()
 
-function refreshSlot(){
-  let raw=null, data=null
-  try{
-    raw=localStorage.getItem(checkpointKey)
-    if(raw)data=parseCheckpoint(raw)
-  }catch(error){console.warn(saveText.read,error)}
-  if(data&&(!canStart(data.game.run.difficulty,prefs)||!canDeploy(data.game.operator,prefs)))data=null
-  $('resumeRun').hidden=!data
-  $('resumeLabel').textContent=data?heroes[data.game.operator].name+' · '+runLabel(data.game):''
-  return {raw,data}
-}
-function clearSlot(expected=activeSlot){
-  if(expected===null)return true
-  try{
-    if(localStorage.getItem(checkpointKey)!==expected){refreshSlot();return false}
-    localStorage.removeItem(checkpointKey)
-  }catch(error){
-    console.warn(saveText.remove,error)
-    alert(saveText.permissions)
-    return false
-  }
-  activeSlot=null
-  $('resumeRun').hidden=true
-  return true
-}
-function saveStatus(message,failed=false){
-  saveError=failed?message:null
-  const status=$('saveStatus')
-  status.textContent=message
-  status.toggleAttribute('data-failed',failed)
-}
-function saveCheckpoint(){
-  try{
-    if(localStorage.getItem(checkpointKey)!==activeSlot){
-      saveStatus(saveText.changed,true)
-      return false
-    }
-    const raw=checkpoint(g)
-    if(!parseCheckpoint(raw))throw Error(saveText.invalid)
-    localStorage.setItem(checkpointKey,raw)
-    activeSlot=raw
-    saveStatus(saveText.saved)
-    return true
-  }catch(error){
-    console.warn(saveText.failed,error)
-    saveStatus(saveText.quota,true)
-    return false
-  }
-}
 function saveRun(){
   if(state!=='draft'||!g.safePoint)return
-  if(!saveCheckpoint()){alert(saveText.stay(saveError));return}
-  const {raw,data}=refreshSlot()
-  if(raw!==activeSlot||!data){alert(saveText.unreadable);return}
+  if(!slot.saveAndVerify(g))return
   audio.play('ready')
   menu()
 }
-function resumeRun(){
+async function resumeRun(){
   if(recovering||state!=='menu')return
-  const {raw,data}=refreshSlot()
-  if(!data)return
   audio.unlock()
-  init()
-  if(!view)return
+  if(!view && !await loadScene())return
+  const {raw,data}=slot.refresh()
+  if(!data)return
   const restored=new Game(fx)
   try{restore(restored,data)}
   catch(error){
@@ -129,8 +48,7 @@ function resumeRun(){
     alert(saveText.kept)
     return
   }
-  activeSlot=raw
-  saveStatus(saveText.loaded)
+  slot.loaded(raw)
   g=restored
   remember=0;pendingUnlock=null
   fx.clear()
@@ -139,35 +57,22 @@ function resumeRun(){
   screen('draft')
 }
 
-// A second tab running the range must not overwrite a wave won in this tab.
 window.addEventListener('storage',e=>{
   if(e.key===checkpointKey){
-    if(refreshSlot().raw!==activeSlot&&g.run&&state==='draft')saveStatus(saveText.changed,true)
+    slot.changed(g.run&&state==='draft')
     return
   }
-  if(e.key!==key || !e.newValue)return
-  let saved
-  try { saved=JSON.parse(e.newValue) }
-  catch(error) { console.warn(saveText.remote,error);return }
+  if(e.key!==profileKey || !e.newValue)return
+  const medals=prefs.medals
+  const saved=mergeProgress(prefs,e.newValue)
   if(!saved)return
-  for(const k of records){
-    if(Number.isSafeInteger(saved[k]))prefs[k]=Math.max(saved[k],prefs[k])
-  }
-  if(['completed','discoveries','sightings'].every(k=>Array.isArray(saved[k])))addDiscoveries(prefs,saved)
-  if(Number.isSafeInteger(saved.cleared) && saved.cleared>prefs.cleared) {
-    prefs.cleared=saved.cleared
-  }
-  if(validMedals(saved.medals) && (saved.medals & ~prefs.medals)) {
-    prefs.medals|=saved.medals
+  if(prefs.medals!==medals) {
     showRecord(prefs)
     if(state==='draft') draft(g,prefs)
   }
   showProgress(prefs)
   if(state==='archive') showArchives()
-  if(validTime(saved.bestTime) && (!prefs.bestTime || saved.bestTime<prefs.bestTime)) {
-    prefs.bestTime=saved.bestTime
-    showRecord(prefs)
-  }
+  if(mergeBestTime(prefs,saved))showRecord(prefs)
 })
 
 function trackClears() {
@@ -175,7 +80,7 @@ function trackClears() {
   const r=g.run,n=r.completed.length+r.sightings.length+r.discoveries.length
   if(remember!==n){
     remember=n
-    if(addDiscoveries(prefs,r))save()
+    if(addDiscoveries(prefs,r))saveProfile(prefs)
   }
   // Persist on the killing blow, even if the player leaves during the
   // finishing animation. The carried endless run must never count again.
@@ -185,7 +90,7 @@ function trackClears() {
   prefs.cleared=Math.max(prefs.cleared,g.cleared)
   prefs.medals|=g.medals
   if(won){
-    clearSlot()
+    slot.clear()
     r.recorded=true
     prefs.victories++
     if(r.difficulty!=='normal')prefs[r.difficulty+'Wins']++
@@ -193,7 +98,7 @@ function trackClears() {
   pendingUnlock=locked.find(id=>canDeploy(id,prefs))
   showRecord(prefs)
   showProgress(prefs)
-  save()
+  saveProfile(prefs)
 }
 
 // Both preview and promotion are separate screens. Only promotion can
@@ -214,8 +119,8 @@ function reveal(id,earned,resume=()=>screen('draft')) {
     g.charge=100
     fx.clear()
     showOperator(id)
-    save()
-    if(g.safePoint)saveCheckpoint()
+    saveProfile(prefs)
+    if(g.safePoint)slot.save(g)
     resume()
   }
   $('revealBack').onclick=resume
@@ -230,7 +135,7 @@ function selectOperator(id) {
   if (state==='fight' && g.mode==='range') {
     $('racks').hidden=true
     if(g.measure){
-      if(!trial)save()
+      if(!trial)saveProfile(prefs)
       start('range',id,{...g.exercise,scores:[0,0,0]})
       return
     }
@@ -241,7 +146,7 @@ function selectOperator(id) {
     fx.ring(g.hero.x,0,2.8,heroes[id].color)
     hud(g,fx)
   }
-  if(!trial)save()
+  if(!trial)saveProfile(prefs)
 }
 function titleIcon(button,name,title) {
   button.innerHTML=icon(name)
@@ -260,25 +165,10 @@ function record() {
     if (g.done!=='win' || (prefs.bestTime && prefs.bestTime<=g.duelTime)) return false
     prefs.bestTime=g.duelTime
     showRecord(prefs)
-    save()
+    saveProfile(prefs)
     return true
   }
-  if(!g.run)return false
-  const k=recordType(g)
-  const fresh=runScore(g)>prefs[k]
-  let changed=fresh
-  if(fresh)prefs[k]=runScore(g)
-  if(g.mode==='endless'&&g.runClears>0&&prefs[k+'Wave']<g.cleared){
-    prefs[k+'Wave']=g.cleared;changed=true
-  }
-  if(changed)save()
-  return fresh
-}
-function clearControls() {
-  drag=null
-  held.clear()
-  g.input.axis=0
-  g.input.target=null
+  return recordScore(prefs,g)
 }
 function music() {
   audio.arena=g.run?g.run.arena:g.lab
@@ -293,18 +183,18 @@ function brief(){
   const route=g.route
   if(queued===route)return
   queued=route
-  sceneReady.then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(state==='draft'&&g.route===route&&!recovering){
       view.prepare(g,fx)
       if(g.flow.id)audio.prepareArt(g.flow.id)
       if(g.run&&g.run.alternate)audio.prepareArt(g.run.alternate.id)
     }
-  })))
+  }))
 }
 function screen(next) {
   audio.stopArt()
   state=next
-  clearControls()
+  controls.clear(g.input)
   if(next!=='fight')audio.stopCall()
   if(next!=='fight')$('game').classList.remove('vision')
   document.getElementById('game').dataset.scene=next
@@ -372,33 +262,24 @@ function modal(type,caption,heading,content,mainAction,other=[]) {
 }
 function menu() {
   record()
-  refreshSlot()
+  slot.refresh()
   showOperator(prefs.operator)
   screen('menu')
 }
 function prepareWave(){
   // The unlock screen can stay open indefinitely before the next draft.
-  if(g.safePoint)saveCheckpoint()
+  if(g.safePoint)slot.save(g)
   if(pendingUnlock)reveal(pendingUnlock,true)
   else screen('draft')
 }
-function start(mode,trial=prefs.operator,options=null,difficulty=prefs.difficulty) {
+async function start(mode,trial=prefs.operator,options=null,difficulty=prefs.difficulty) {
   audio.unlock()
   audio.play('click')
   if (recovering || (mode==='gauntlet' && prefs.cleared<6)) return
   if(mode==='story'&&!canStart(difficulty,prefs))return
-  if (!sceneReady) init()
-  if (!view) return
-  if(mode==='story'||mode==='endless'){
-    const {raw,data}=refreshSlot()
-    if(data){
-      if(!confirm(saveText.overwrite(runLabel(data.game)))||!clearSlot(raw))return
-    }else{
-      if(state==='pause'&&!confirm(saveText.restart))return
-      activeSlot=raw
-    }
-    saveStatus(saveText.auto)
-  }
+  // Do not confirm overwriting the previous run until the game can start.
+  if (!view && !await loadScene()) return
+  if((mode==='story'||mode==='endless')&&!slot.startNew(state==='pause'))return
   record()
   remember=0
   fx.clear()
@@ -418,9 +299,7 @@ function start(mode,trial=prefs.operator,options=null,difficulty=prefs.difficult
   }
   screen('draft')
 }
-async function pick(i) {
-  if (state!=='draft' || recovering) return
-  await sceneReady
+function pick(i) {
   if (state!=='draft' || recovering) return
   if(i!=='pivot'&&!g.picks[i])return
   if (g.wave>1) fx.clear()
@@ -450,7 +329,7 @@ function pause() {
       prefs[prop]=!prefs[prop]
       button.classList.toggle('on',prefs[prop])
       settings()
-      save()
+      saveProfile(prefs)
     }
     document.querySelector('.toggles').append(button)
   }
@@ -463,7 +342,7 @@ function finish() {
   if (g.gauntlet) {
     modal(g.done,menuText.gauntletScore(g.cleared),won?menuText.perfect:menuText.over,result(g,record()),retry,[home])
   } else {
-    if(!won)clearSlot()
+    if(!won)slot.clear()
     const caption=(g.mode==='story'?campaignName(g):common.endless)+('　/　'+(g.run.final?common.well:common.wave(g.wave)))
     const secondary=won?[retry,home]:[home]
     if(g.downfall&&g.downfall.trial){
@@ -488,16 +367,12 @@ function leave(){
   if(g.run&&g.wave>1){
     if(g.canSettle){
       if(!confirm(saveText.settle(g.cleared)))return
-      clearSlot()
+      slot.clear()
       const caption=menuText.defended(g.run.won?menuText.carried:menuText.direct,g.runClears)
       modal('win',caption,menuText.settled,result(g,record(),prefs),[page.home,menu,'home'])
       return
     }
-    const {raw,data}=refreshSlot()
-    const saved=raw===activeSlot&&data
-    if(g.safePoint&&saved&&saveError===null){menu();return}
-    const msg=saved?saveText.leave(runLabel(data.game)):saveText.unsaved
-    if(!confirm(msg))return
+    if(!slot.confirmLeave(g))return
   }
   menu()
 }
@@ -518,11 +393,11 @@ function book(testing){
       closeCodex();audio.stopCall()
       start('range',testing?g.operator:prefs.operator,options)
     },
-    replay(index){
+    async replay(index){
       if(recovering)return
-      init()
-      if(!view)return
-      closeCodex();audio.stopCall();fx.clear()
+      closeCodex()
+      if(!view && !await loadScene())return
+      audio.stopCall();fx.clear()
       replay={testing,game:g,summonLabel:$('summon').textContent}
       g=new Game(fx)
       g.reset('range',testing?replay.game.operator:prefs.operator)
@@ -611,7 +486,7 @@ $('difficulty').onclick=e=>{
   audio.unlock()
   audio.play('click')
   showProgress(prefs)
-  save()
+  saveProfile(prefs)
   button.blur()
 }
 $('start').onclick=()=>start('story')
@@ -633,7 +508,7 @@ function showArchives() {
     if(!item || item.disabled)return
     prefs.support=prefs.support===item.dataset.support?null:item.dataset.support
     audio.play('ready')
-    save()
+    saveProfile(prefs)
     showRecord(prefs)
     showArchives()
   }
@@ -646,7 +521,7 @@ $('logbook').onclick=()=>{
 $('hunt').onclick=()=>{
   if(g.gauntlet||g.run&&g.run.kind!=='bounty')return
   g.route.hunt=!g.route.hunt
-  if(g.safePoint)saveCheckpoint()
+  if(g.safePoint)slot.save(g)
   audio.play(g.route.hunt?'ready':'click')
   if(g.run)draft(g,prefs)
   else orders(g)
@@ -654,7 +529,7 @@ $('hunt').onclick=()=>{
 $('redraw').onclick=()=>{
   if(!g.canRedraw)return
   g.redraw()
-  if(g.safePoint)saveCheckpoint()
+  if(g.safePoint)slot.save(g)
   draft(g,prefs)
 }
 $('help').onclick=()=>{
@@ -667,7 +542,7 @@ $('sound').onclick=()=>{
   prefs.music=prefs.sfx=!(prefs.music||prefs.sfx)
   settings()
   audio.play('click')
-  save()
+  saveProfile(prefs)
 }
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=async()=>{
@@ -679,12 +554,8 @@ document.addEventListener('fullscreenchange',()=>{
   titleIcon($('full'),on?'exit':'full',on?menuText.exit:page.fullscreen)
 })
 
-const directions=['ArrowLeft','ArrowRight','KeyA','KeyD']
-function steer() {
-  g.input.axis=Number(held.has('ArrowRight')||held.has('KeyD'))-Number(held.has('ArrowLeft')||held.has('KeyA'))
-}
 window.addEventListener('keydown',e=>{
-  if (e.altKey||e.metaKey||e.ctrlKey||state==='codex'||$('pivotPreview').open) return
+  if ($('preparing').open||e.altKey||e.metaKey||e.ctrlKey||state==='codex'||$('pivotPreview').open) return
   if(replay){if(!e.repeat&&['Escape','Space','Enter'].includes(e.code))endReplay();return}
   if(state==='fight'&&g.divine.intro>0&&['Space','Enter'].includes(e.code)){
     e.preventDefault();g.divine.intro=0;return
@@ -699,11 +570,7 @@ window.addEventListener('keydown',e=>{
     if(e.code==='KeyQ'||e.code==='KeyE') {cycle(g,e.code==='KeyQ'?-1:1);return}
     if(e.code==='Escape'&&!$('racks').hidden){$('racks').hidden=true;return}
   }
-  if (state==='fight' && directions.includes(e.code)) {
-    held.add(e.code)
-    drag=null
-    g.input.target=null
-    steer()
+  if (state==='fight' && controls.press(g.input,e.code)) {
     e.preventDefault()
     return
   }
@@ -730,59 +597,15 @@ window.addEventListener('keydown',e=>{
     else if (state==='loss'||state==='win') $('actions').firstElementChild.click()
   }
 })
-window.addEventListener('keyup',e=>{ held.delete(e.code);steer() })
-
-// Keep free dragging relative on touch. For a deliberate tap on a projected
-// target use its lane in world space, with the gate in front as drawn.
-function aimAt(x,y,touch) {
-  const s=g.gates.s
-  if (s>0 && y>=view.py(s,2.14) && y<=view.py(s,.038)) {
-    const width=view.scale(s,1.3)*view.xScale*2.05
-    for (const lane of centers) if (Math.abs(x-view.px(lane,s,1.3))<=width) return lane
-  }
-  if(g.run||g.exercise)for(const p of g.route.nodes){
-    const radius=Math.max(19,view.scale(p.s,1.1)*1.31)
-    if(Math.abs(x-view.px(p.x,p.s,1))<radius&&Math.abs(y-view.py(p.s,1.6))<radius*1.4)return p.x
-  }
-  let target=null
-  for (const m of g.targets) {
-    if (!m.pod && !m.marked) continue
-    if (target && m.s>=target.s) continue
-    const size=view.scale(m.s,1.1)
-    if (Math.abs(x-view.px(m.x,m.s,1))<size*1.32 &&
-        Math.abs(y-view.py(m.s,1.44))<size*2) target=m
-  }
-  if (target) return target.x
-  if(!g.cores.slotsHidden)for (const m of g.cores.slots) {
-    if (!m) continue
-    const box=view.statues.bounds[m.slot]
-    if (Math.abs(x-box.x)<box.width*.42 && y>=box.bottom-box.height && y<box.bottom) return m.x
-  }
-  return touch?g.hero.x:view.target(x)
-}
+window.addEventListener('keyup',e=>controls.release(g.input,e.code))
 $('world').addEventListener('pointerdown',e=>{
-  if(state!=='fight'||drag||e.button!==0) return
+  if(state!=='fight'||controls.drag||e.button!==0) return
   if(replay){endReplay();return}
   if(g.divine.intro>0){g.divine.intro=0;return}
-  $('world').setPointerCapture(e.pointerId)
-  const dest=aimAt(e.clientX,e.clientY,e.pointerType==='touch')
-  drag={id:e.pointerId,x:e.clientX,dest}
-  g.input.target=dest
+  controls.beginDrag(g,view,e)
 })
-$('world').addEventListener('pointermove',e=>{
-  if(!drag||e.pointerId!==drag.id) return
-  const sensitivity=(e.pointerType==='touch'?1.6:1)/(view.scale(0,.6)*view.xScale)
-  const next=clamp(drag.dest+(e.clientX-drag.x)*sensitivity,-EDGE,EDGE)
-  drag.x=e.clientX
-  drag.dest=next
-  g.input.target=next
-})
-$('world').addEventListener('lostpointercapture',e=>{
-  if(drag && e.pointerId===drag.id) {
-    drag=null
-    if(g.input.axis) g.input.target=null
-  }
-})
+$('world').addEventListener('pointermove',e=>controls.moveDrag(g.input,view,e))
+$('world').addEventListener('lostpointercapture',e=>controls.endDrag(g.input,e.pointerId))
 window.addEventListener('blur',pause)
 document.addEventListener('visibilitychange',()=>{if (document.hidden) pause();music()})
 window.addEventListener('resize',()=>{
@@ -798,23 +621,49 @@ $('world').addEventListener('webglcontextlost',e=>{
 })
 $('world').addEventListener('webglcontextrestored',()=>{recovering=false})
 
-function init() {
-  if(sceneReady) return
-  // On high-DPI screens the scene already renders above CSS resolution.
-  // Avoid paying for a second layer of multisampling on those displays.
+// The menu and the codex do not need the WebGL battle textures. A range,
+// replay, resume and normal run all pass this boundary before simulation.
+async function loadScene() {
+  const panel=$('preparing')
+  if (panel.open) return false
   const canvas=$('world')
   const context=canvas.getContext('webgl2',{
     antialias:devicePixelRatio<1.25,powerPreference:'high-performance',alpha:false
   })
   if (!context) {
     modal('error',menuText.renderer,menuText.cannotStart,'<p>'+esc(menuText.webgl)+'</p>',[page.home,menu])
-    return
+    return false
   }
-  view=new View(canvas,$('labels'),context)
-  view.motion=prefs.shake
-  preparePortraits().catch(error=>console.warn(menuText.artError,error))
-  const shaders=view.renderer.compileAsync(view.scene,view.camera)
-  sceneReady=Promise.all([view.bridge.ready,view.cast.ready,view.statues.ready,shaders]).then(()=>view.draw(g,fx))
+  panel.showModal()
+  let cancelled=false
+  panel.oncancel=()=>{cancelled=true;menu()}
+  try {
+    if(!sceneReady)sceneReady=prepareScene(canvas,context)
+    const scene=await sceneReady
+    if(cancelled)return false
+    if(recovering){menu();return false}
+    scene.motion=prefs.shake
+    scene.resize()
+    view=scene
+    return true
+  } catch(error) {
+    if(!cancelled){
+      console.error(error)
+      if(error instanceof Event && error.target instanceof HTMLImageElement && offerReload(error.target.src)) return false
+      modal('error',page.title,menuText.assetsFailed,'<p>'+esc(menuText.reloadHint)+'</p>',
+        [page.reload,()=>location.reload()])
+    }
+    return false
+  } finally {
+    if(!cancelled)panel.close()
+  }
+}
+
+async function prepareScene(canvas,context){
+  const scene=new View(canvas,$('labels'),context)
+  const shaders=scene.renderer.compileAsync(scene.scene,scene.camera)
+  await Promise.all([scene.bridge.ready,scene.cast.ready,scene.statues.ready,shaders])
+  return scene
 }
 
 let nFrames=0, windowMs=0
@@ -862,4 +711,4 @@ function frame(now) {
 settings()
 screen('menu')
 requestAnimationFrame(frame)
-window.addEventListener('load',()=>requestAnimationFrame(init))
+window.addEventListener('load',()=>preparePortraits().catch(error=>console.warn(menuText.artError,error)))

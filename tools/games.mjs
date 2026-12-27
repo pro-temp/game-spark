@@ -43,7 +43,7 @@ function* files(dir, recursive) {
 }
 
 async function check(ids) {
-  const docs = ['README.md', 'AGENTS.md', 'docs/assets.md', '.agents/skills/game-spark-iterate/SKILL.md']
+  const docs = ['README.md', 'AGENTS.md', 'docs/assets.md', 'docs/game-architecture.md', '.agents/skills/game-spark-iterate/SKILL.md']
   const scripts = [...files('tools', false)].filter(path => path.endsWith('.mjs'))
   scripts.push('lobby/lobby.js')
   const generated = new Set(discover().filter(id => exists(id + '/src/game.html') &&
@@ -76,6 +76,7 @@ async function check(ids) {
     if (!game.readme) errors.push(id + '/README.md 缺失')
     const paths = [...files(id, false)]
     if (exists(id + '/src')) paths.push(...files(id + '/src', true))
+    if (exists(id + '/art')) paths.push(...files(id + '/art', true))
     scripts.push(...paths.filter(path => /\.[cm]?js$/i.test(path)))
     if (exists(id + '/assets')) paths.push(...files(id + '/assets', true))
     docs.push(...paths.filter(path => /\.md$/i.test(path)))

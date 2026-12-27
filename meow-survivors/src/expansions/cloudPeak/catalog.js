@@ -2,12 +2,12 @@
 // corresponding cell two rows below the base form.
 export const peakWeapons = {
   ofuda:      { power: 30, interval: .92, color: '#ff8767', charm: 'book' },
-  jadeLance:  { power: 28, interval: .78, color: '#8affab', charm: 'shoe' },
-  mistBowl:   { power: 21, interval: 1.48, color: '#89faff', charm: 'heart' },
+  jadeLance:  { power: 28, interval: .78, color: '#8affab', charm: 'shoe', stopsAtWalls: true },
+  mistBowl:   { power: 21, interval: 1.48, color: '#89faff', charm: 'heart', poolHeal: .8 },
   templeGong: { power: 29, interval: 1.34, color: '#ffac52', charm: 'scarf' },
-  galeFan:    { power: 21, interval: .88, color: '#73ffea', charm: 'clock' },
+  galeFan:    { power: 21, interval: .88, color: '#73ffea', charm: 'clock', close: true },
   wardCord:   { power: 29, interval: 1.04, color: '#e3a1ff', charm: 'magnet' },
-  trailStar:  { power: 25, interval: .95, color: '#ffe887', charm: 'clover' },
+  trailStar:  { power: 25, interval: .95, color: '#ffe887', charm: 'clover', close: true },
   lunaClaw:   { power: 37, interval: .91, color: '#be9bff', charm: 'eye' }
 }
 

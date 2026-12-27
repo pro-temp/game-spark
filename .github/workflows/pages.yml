@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - name: 构建单文件游戏
+      - name: 构建在线资源与单文件离线版
         run: |
           npm --prefix dead-rush ci --no-audit --no-fund
           npm --prefix dead-rush run build

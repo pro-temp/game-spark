@@ -1,6 +1,5 @@
-import { gearText, nightbook as book, trail, ui, arms, charms, foes, lands, heroes, relics, expedition as trip, forge, camp, trek, patrol, peakText, escapeHTML as esc } from './copy.js'
-import { peakWeapons } from './expansions/cloudPeak/catalog.js'
-import { activePad, gateY, peakFacing, springs, hotSpring } from './expansions/cloudPeak/landscape.js'
+import { gearText, nightbook as book, trail, ui, arms, charms, foes, lands, heroes, relics, expedition as trip, forge, camp, trek, patrol, escapeHTML as esc } from './copy.js'
+import { expansionSites, expansionEvents } from './expansions.js'
 import { objective, progressOf } from './voyage.js'
 import { secrets } from './collection.js'
 import { formName } from './camp.js'
@@ -22,12 +21,9 @@ export function placeIcon(site) {
   return dropIcon(site)
 }
 export function placeName(site) {
+  const rule = expansionSites[site.kind]
+  if (rule) return rule.name(site, clock)
   switch (site.kind) {
-    case 'cloudPad': return peakText.pad({ name: peakText.zones[site.zone] })
-    case 'peakCache': return peakText.cache({ name: arms[site.id][0] })
-    case 'cloudSeal': return peakText.barrier({ name: peakText.sites[site.id], weapon: arms[site.weapon][2] })
-    case 'altar': return peakText.sites[site.id]
-    case 'abyssGate': return peakText.door({ n: site.index + 1, time: clock(site.at) })
     case 'duel': return book.rival({ name: foes[site.type][0] })
     case 'lever': return book.lever
     case 'mark': return trail.mark({ n: site.index + 1 })
@@ -67,9 +63,6 @@ export function pack(g) {
 
 function message(e) {
   switch (e.kind) {
-    case 'sealBreak': return e.count === 3 ? peakText.opened : peakText.broken({ name: peakText.sites[e.id], n: e.count })
-    case 'gateOpen': return e.count === 3 ? peakText.completed : peakText.passed({ n: e.count })
-    case 'region': case 'travel': return peakText.zones[e.zone]
     case 'trial': return trail.trial
     case 'rated': return trail.rated({ n: e.n, name: trail.grades[e.grade] })
     case 'omenCard': return gearText.omen[e.card][0]
@@ -105,32 +98,6 @@ function message(e) {
   }
 }
 
-function peakHint(g) {
-  if (g.map.layout === 'abyss') {
-    if (g.boss || g.abyssGates === 3) return ''
-    if (g.abyssGates && g.p.y * peakFacing(g) > gateY(g.abyssGates - 1) - 50) return peakText.nextGate({ n: g.abyssGates + 1 })
-    const time = g.map.patrol.captains[g.abyssGates] * 60
-    if (g.elapsed < 7) return lands[g.stage][1]
-    return time - g.elapsed < 30 ? peakText.gateTime({ time: clock(time) }) : ''
-  }
-  if (g.dawn) return ''
-  const pad = g.sites.find(s => s.kind === 'cloudPad' && activePad(g, s) && distance2(s, g.p) < 99 ** 2)
-  if (pad) return peakText.stepOn({ name: peakText.zones[pad.zone] })
-  const near = g.sites.find(s => !s.done && (s.kind === 'cloudSeal' || s.kind === 'peakCache' || s.kind === 'altar') &&
-    distance2(s, g.p) < 235 ** 2)
-  const seal = near || g.pin
-  if (seal && seal.kind === 'cloudSeal') {
-    const [weapon, , result] = arms[seal.weapon]
-    return peakText.hint({ weapon, charm: charms[peakWeapons[seal.weapon].charm][0], result })
-  }
-  if (near && near.kind === 'altar') return g.peak.seals.length < 3 ? peakText.core : peakText.summon
-  if (near && near.kind === 'peakCache' && distance2(g.p, near) < 46 ** 2) return peakText.noSlot
-  if (g.peak.zone === 'spring' && springs.some(x => (g.p.x * peakFacing(g) - x) ** 2 + g.p.y ** 2 < 132 ** 2)) {
-    return hotSpring(g.tick) ? peakText.bath : peakText.cold
-  }
-  return g.time < 7 ? lands[g.stage][1] : ''
-}
-
 export class Hud {
   signature = ''
   note = ''
@@ -159,9 +126,10 @@ export class Hud {
 
   notify(g) {
     for (const e of g.events) {
-      const note = message(e)
+      const event = expansionEvents[e.kind]
+      const note = event ? event.message(e) : message(e)
       if (!note) continue
-      const priority = ['midnight', 'cycle', 'secret', 'awaken', 'inside', 'sealBreak', 'gateOpen'].includes(e.kind) ? 5 :
+      const priority = event ? event.priority : ['midnight', 'cycle', 'secret', 'awaken', 'inside'].includes(e.kind) ? 5 :
         ['boss', 'revive', 'barrier', 'chance'].includes(e.kind) ? 3 : e.kind === 'combo' ? 1 : 2
       if (priority < this.priority && this.until > g.motionTime) continue
       this.note = note
@@ -200,7 +168,7 @@ export class Hud {
     const timer = side && side.duel ? book.rival({ name: foes[side.duel][0] }) :
       side && (g.dive ? trail.timer : trail.hunt)({ time: clock(Math.ceil(side.limit - side.ticks / 60)) })
     $('objective').textContent = timer || (g.dawn ? trip.chase : g.room ? patrol.room :
-      g.map.layout === 'mountain' ? peakText.progress({ n: g.peak.seals.length }) :
+      g.map.objective ? g.map.objective.progress(g) :
       g.mode === 'endless' ? ui.nextRound({ n: g.round + 1 }) : goal ? task : '')
     $('kills').textContent = g.kills
     $('fish').textContent = g.fish
@@ -213,7 +181,7 @@ export class Hud {
     const beacon = g.challenge === 'relay' && g.sites.find(s => s.kind === 'beacon' && s.index === g.beacons)
     const hint = g.challenge === 'relay' ? patrol.beaconHint : g.challenge === 'watch' ? patrol.watchHint :
       g.map.hidden ? trail.hiddenTip : g.challenge || g.map.special ? lands[g.stage][1] : g.story ? patrol.chapter : ''
-    const tip = g.peak ? peakHint(g) : g.room ? patrol.explore :
+    const tip = g.map.hint ? g.map.hint(g, clock) : g.room ? patrol.explore :
       beacon && g.elapsed < beacon.at && distance2(g.p, beacon) < 95 ** 2 ? patrol.timeToLight({ n: beacon.index + 1, time: clock(beacon.at) }) :
       g.time < 7 ? hint : ''
     $('tip').textContent = this.settings.tips ? tip : ''

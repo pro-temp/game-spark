@@ -2,7 +2,7 @@
 
 [在线开玩](https://pro-temp.github.io/game-spark/rust-bay/)　·　[实机演示](https://pro-temp.github.io/game-spark/rust-bay/#demo)
 
-率领步兵守住围栏缺口，击退从港区涌入的感染者和巨人。点[游戏大厅](https://pro-temp.github.io/game-spark/)第三张卡的「开始游戏」，或双击构建后的 `rust-bay/index.html`。可将同一份 HTML 另存为 `Rust-Bay.html`，断网后游玩。需要支持 WebGL 2 的浏览器。
+率领步兵守住围栏缺口，击退从港区涌入的感染者和巨人。点[游戏大厅](https://pro-temp.github.io/game-spark/)第三张卡的「开始游戏」，或双击构建后的 `rust-bay/index.html`。要断网游玩，请用大厅下载按钮保存 `Rust-Bay.html`，或复制本地构建的 `index.html`。需要支持 WebGL 2 的浏览器。
 
 [蓝门增员](screenshots/surge.webp)　[近防炮模型](screenshots/bastion.webp)　[第 1000 关](screenshots/skyline.webp)
 
@@ -67,7 +67,7 @@ node tools/games.mjs check rust-bay
 npm --prefix rust-bay run serve
 ```
 
-服务监听 [127.0.0.1:8790](http://127.0.0.1:8790/)。[实机演示](http://127.0.0.1:8790/#demo)与正式游戏共用入口。要验证离线版，断网后直接打开生成的 HTML。构建不依赖其他两款游戏的文件。构建入口和本机录制内容不提交。完整大厅的打包方式见[仓库说明](../README.md#在本地构建)。
+服务监听 [127.0.0.1:8790](http://127.0.0.1:8790/)。[实机演示](http://127.0.0.1:8790/#demo)与正式游戏共用入口。要验证离线版，断网后直接打开生成的 HTML。[构建脚本](build.mjs)使用仓库公共工具，只需安装本游戏依赖。在线版按关卡加载[地面贴图](src/yard.js)，开启音效后加载[声音](src/audio.js)。构建入口和本机录制内容不提交。完整大厅的打包方式见[仓库说明](../README.md#在本地构建)。
 
 - [战斗主循环](src/main.js)按每秒 60 步推进[队伍、金币和建造](src/game.js)、[敌群和巨人](src/tide.js)、[瞄准与弹道](src/volley.js)。[演示](src/demo.js)只提供移动目标。
 - [关卡配置](src/harbor.js)和[增援队列](src/reinforce.js)独立于[存档](src/log.js)。[武器](src/arsenal.js)与[危险区](src/hazards.js)共用整数伤害。兵力、伤害、耐久和货币采用 BigInt。仅在绘制进度条时转换比率，在[界面](src/numbers.js)缩写数值。

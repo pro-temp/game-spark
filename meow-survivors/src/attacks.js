@@ -5,7 +5,10 @@ import { cooldown } from './traits.js'
 import { areaOf, velocity, persistence } from './forge.js'
 import { aimRange, bellScale, branchIds } from './arsenal.js'
 import { tickCharms } from './omens.js'
-import { peakTarget, hitSeal } from './expansions/cloudPeak/landscape.js'
+import { expansionWeapons } from './expansions.js'
+
+const extraArms = Object.keys(expansionWeapons)
+const stopAtWalls = new Set(['bamboo', 'sword', ...extraArms.filter(id => expansionWeapons[id].stopsAtWalls)])
 
 export function closest(g, point, range, skip) {
   let target = null, best = range * range
@@ -18,7 +21,7 @@ export function closest(g, point, range, skip) {
 }
 
 export function burst(g, center, r, damage, w, color, knock = 55, chill = 0, source = w ? w.id : '', clearRadius = 0) {
-  if (w && w.evolved && (source === 'templeGong' || source === 'mistBowl')) hitSeal(g, w, center, r)
+  if (g.map.onBurst && w && w.evolved) g.map.onBurst(g, w, source, center, r)
   let down = 0
   for (const e of g.enemies) {
     if (e.hp <= 0) continue
@@ -336,7 +339,7 @@ function moveShots(g) {
     }
     b.x += Math.cos(b.angle) * b.speed * dt
     b.y += Math.sin(b.angle) * b.speed * dt
-    if (b.kind === 'jadeLance' && evo && g.map.layout === 'mountain') hitSeal(g, b.w, b, b.r)
+    if (g.map.onShot && evo) g.map.onShot(g, b)
     if (b.rebound && (blocked(g, b) || distance2(b, g.p) > 390 ** 2)) {
       b.angle = bearing(b, g.p) + (g.rng() - .5) * 1.25
       b.hit.clear()
@@ -344,7 +347,7 @@ function moveShots(g) {
       if (b.rebound > 5) continue
       bounce(g, b)
     }
-    if ((b.kind === 'bamboo' || b.kind === 'sword' || b.kind === 'jadeLance') && blocked(g, b)) continue
+    if (stopAtWalls.has(b.kind) && blocked(g, b)) continue
     for (const e of g.enemies) {
       if (e.hp <= 0 || distance2(e, b) > (e.r + b.r) ** 2 || b.hit.has(e.id)) continue
       b.hit.add(e.id)
@@ -389,10 +392,10 @@ function updateZones(g) {
         z.tick -= dt
         if (z.tick <= 0) {
           burst(g, z, z.r, z.power, z.w, color, 0, source === 'jelly' ? 1.5 : .45, source)
-          if (source === 'mistBowl' && z.w.evolved) {
+          if (weapons[source].poolHeal && z.w.evolved) {
             const team = g.member ? g.leader : g
             for (const cat of [team, ...team.members]) {
-              if (!cat.outcome && distance2(cat.p, z) < z.r ** 2) cat.heal(.8)
+              if (!cat.outcome && distance2(cat.p, z) < z.r ** 2) cat.heal(weapons[source].poolHeal)
             }
           }
           z.tick = .46
@@ -419,7 +422,7 @@ function updateZones(g) {
 // Avoid spending a close defence on an enemy that has not reached it.
 // Wide sweeps get a shorter head start than aimed shots and delayed drops.
 const closeArms = new Set(['ice', 'top', 'blossomFan', 'fork', 'marble', 'parasol', 'drum', 'pod', 'dragon',
-  'helm', 'puff', 'octo', 'galeFan', 'trailStar'])
+  'helm', 'puff', 'octo', ...extraArms.filter(id => expansionWeapons[id].close)])
 const sweepingArms = new Set(['fish', 'kite', 'sakura', 'sunMirror', 'chime', 'horseshoe', 'nacre', 'jelly'])
 
 function acquisition(g, w) {
@@ -439,7 +442,7 @@ export function attack(g) {
     if (w.delay > 0) continue
     const moving = w.id === 'ribbon' || w.id === 'broom' || w.id === 'candle'
     const t = moving ? { x: p.x + p.dx, y: p.y + p.dy } : g.dawn ? g.boss :
-      peakTarget(g, w) || closest(g, p, acquisition(g, w))
+      g.map.target && g.map.target(g, w) || closest(g, p, acquisition(g, w))
     if (!t) continue
     w.casts++
     cast(g, w, p, t)

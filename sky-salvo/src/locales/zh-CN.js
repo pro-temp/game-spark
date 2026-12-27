@@ -3,6 +3,7 @@
 
 // 页面、加载提示、按钮和无障碍标签
 export const page = {
+  startupFailed: '游戏加载失败，请检查网络连接。', reload: '重新加载',
   lang: 'zh-CN',
   title: '喵堡齐射 · Sky Salvo',
   battlefield: '拖动调整弹道，瞄准对面的城堡',
@@ -136,7 +137,7 @@ export const combat = {
 
 // 加载与存档提示
 export const errors = {
-  load: '载入失败，请使用新版浏览器重新打开。',
+  load: '资源载入失败，请重新加载。',
   decode: '音效解码失败', music: '配乐载入失败',
   read: '当前浏览器未能载入航海记录', save: '此浏览器暂不支持保存进度'
 }

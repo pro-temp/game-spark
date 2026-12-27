@@ -1,3 +1,4 @@
+import { decodeSound } from '../../shared/media.ts'
 import pylon from '../assets/call-pylon.flac'
 import newt from '../assets/call-newt.flac'
 import centipede from '../assets/call-centipede.flac'
@@ -15,10 +16,11 @@ const calls=[pylon,newt,centipede,queen,whale,conductor,smelter,weaver,choir,wol
 const cache=[]
 export async function bossCall(ctx,index){
   if(!cache[index]){
-    const encoded=calls[index]
-    const raw=atob(encoded.slice(encoded.indexOf(',')+1))
-    const buffer=Uint8Array.from(raw,c=>c.charCodeAt(0))
-    cache[index]=ctx.decodeAudioData(buffer.buffer)
+    cache[index]=decodeSound(ctx,calls[index]).catch(error=>{
+      // A failed online download must not poison later encounters.
+      delete cache[index]
+      throw error
+    })
   }
   return cache[index]
 }

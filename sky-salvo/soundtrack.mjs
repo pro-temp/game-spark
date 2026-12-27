@@ -6,7 +6,7 @@ const root='assets/audio/'
 
 // Reassemble the lossless sections before encoding. Wrap the song with a
 // frame from each end so the loop points are well inside the decoded stream.
-async function music(files) {
+async function music(files,media) {
   const rate=44100
   const encoder=new Mp3Encoder(2,rate,128)
   const parts=[]
@@ -35,18 +35,18 @@ async function music(files) {
   }
   output.push(encoder.flush())
   // Raw LAME frames have 576 encoder and 529 decoder samples of delay.
-  return {data:Buffer.concat(output.map(chunk=>Buffer.from(chunk))).toString('base64'),
+  return {data:media.add('mp3',Buffer.concat(output.map(chunk=>Buffer.from(chunk)))),
     start:(pad+1105)/rate,length:frames/rate}
 }
 
-export async function soundtrack(){
+export async function soundtrack(media){
   const files=(await readdir(root)).filter(file=>file.endsWith('.flac')).sort()
   const clips={},tracks={}
   for(const file of files){
-    if(!file.includes('-'))clips[file.slice(0,-5)]=(await readFile(root+file)).toString('base64')
+    if(!file.includes('-'))clips[file.slice(0,-5)]=media.add('flac',await readFile(root+file))
   }
   for(const name of ['voyage','hope','pursuit']){
-    tracks[name]=await music(files.filter(file=>file.startsWith(name+'-')))
+    tracks[name]=await music(files.filter(file=>file.startsWith(name+'-')),media)
   }
   return {clips,tracks}
 }
