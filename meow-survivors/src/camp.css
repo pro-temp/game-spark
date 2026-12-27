@@ -11,7 +11,7 @@
 }
 .pack-row:has([aria-checked=true]) { border-color: var(--mint); background: linear-gradient(105deg,#1b505a,#15344c) }
 .pack-detail { flex: 1; text-align: left; justify-content: flex-start; min-width: 0; color: var(--sun); align-self: stretch }
-.pack-detail img { width: clamp(62px,20vw,152px); height: clamp(80px,16vh,122px); object-fit: cover }
+.pack-detail img { width: clamp(62px,20vw,152px); height: clamp(80px,16vh,122px); object-fit: cover; object-position: center 20% }
 .pack-detail b { font-size: 1.25em }
 .pack-detail small { display: block; margin-top: 5px }
 .pack-switch { padding: 8px 12px; color: var(--cream); min-height: 49px }

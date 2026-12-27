@@ -54,6 +54,9 @@ button,a {
   transition: filter .14s, transform .14s, background-color .14s, border-color .14s;
 }
 button > *,a > * { pointer-events: none }
+[data-tip] { pointer-events: auto; -webkit-touch-callout: none }
+[data-tip]:focus-visible { outline: 2px solid var(--mint); outline-offset: 1px; border-radius: 4px }
+[data-tip].tip-active { outline: 2px solid var(--sun); outline-offset: 0; border-radius: 4px; filter: brightness(1.16) }
 button:disabled { opacity: .57; cursor: default }
 @media (hover:hover) {
   button:enabled:hover,a:hover { filter: brightness(1.18) }
@@ -158,6 +161,27 @@ button:focus-visible,a:focus-visible { outline: 2px solid var(--mint); outline-o
 .notify::after {
   content: ""; position: absolute; width: 9px; height: 9px; top: 4px; right: 5px;
   background: #ff5848; border: 1.5px solid #ffe59a; border-radius: 50%; box-shadow: 0 0 7px #ff6637
+}
+#hint {
+  --arrow: 50%;
+  position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none;
+  width: max-content; max-width: min(260px, calc(100vw - 16px)); padding: 5px 10px;
+  border: 1.5px solid var(--rim); border-radius: 5px;
+  background: linear-gradient(#1e3166f7, #0e183af7); color: var(--cream);
+  font-size: 13px; font-weight: 800; line-height: 1.35; text-align: center;
+  letter-spacing: .02em; text-shadow: 0 1px #070d26;
+  box-shadow: 0 0 0 1px #080e28, 0 6px 16px #030922bf
+}
+#hint::after {
+  content: ""; position: absolute; left: var(--arrow); bottom: -5px;
+  width: 8px; height: 8px; background: #0e183a;
+  border-right: 1.5px solid var(--rim); border-bottom: 1.5px solid var(--rim);
+  transform: translateX(-50%) rotate(45deg)
+}
+#hint.below::after {
+  bottom: auto; top: -5px; background: #1e3166;
+  border-right: 0; border-bottom: 0;
+  border-left: 1.5px solid var(--rim); border-top: 1.5px solid var(--rim)
 }
 #message:not(:empty) {
   z-index: 10; position: absolute; bottom: max(10%, var(--safe-b)); left: 50%; transform: translateX(-50%);

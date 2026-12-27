@@ -106,6 +106,164 @@ export const tag = (text, cls = '') => `<span class="tag ${cls}">${esc(text)}</s
 export const key = (k, v) => `<div class="stat"><small>${esc(k)}</small><b>${esc(v)}</b></div>`
 export const action = (id, text, cls = '', attrs = '') =>
   `<button type="button" class="${cls}" data-act="${id}" ${attrs}>${text}</button>`
+export const tip = (text, focusable = true) =>
+  `data-tip="${esc(text)}" title=""` + (focusable ? ` tabindex="0" role="img" aria-label="${esc(text)}"` : '')
+
+const HOLD_MS = 320
+const MOVE_SLOP = 10
+const AUTO_HIDE_MS = 2200
+let hintTarget = null, hintHold = 0, hintAuto = 0, hintSuppress = 0, suppressClick = false, hintPress = null, lastTouch = 0
+
+const tipOf = node => node instanceof Element ? node.closest('[data-tip]') : null
+const hoverPointer = e => e.pointerType === 'mouse' || (e.pointerType === 'pen' && e.buttons === 0)
+
+function clearHintDisplay() {
+  clearTimeout(hintAuto)
+  hintAuto = 0
+  if (hintTarget) {
+    hintTarget.classList.remove('tip-active')
+    hintTarget.removeAttribute('aria-describedby')
+    hintTarget = null
+  }
+  const box = $('hint')
+  if (box) box.hidden = true
+}
+
+export function hideHint() {
+  clearTimeout(hintHold)
+  hintHold = 0
+  hintPress = null
+  clearHintDisplay()
+}
+
+function showHint(el, touch) {
+  const box = $('hint')
+  const text = el.dataset.tip
+  if (!box || !text || !el.isConnected) return hideHint()
+  const rect = el.getBoundingClientRect()
+  if (!rect.width && !rect.height) return hideHint()
+  if (hintTarget && hintTarget !== el) clearHintDisplay()
+  else clearTimeout(hintAuto)
+  hintTarget = el
+  el.classList.add('tip-active')
+  el.setAttribute('aria-describedby', 'hint')
+  box.textContent = text
+  box.classList.remove('below')
+  box.hidden = false
+  const pad = 8, gap = touch ? 14 : 9
+  const w = box.offsetWidth, h = box.offsetHeight
+  const cx = rect.left + rect.width / 2
+  const left = Math.max(pad, Math.min(innerWidth - w - pad, cx - w / 2))
+  const above = rect.top - h - gap
+  const below = above < pad && innerHeight - rect.bottom > rect.top
+  const top = below ? Math.min(innerHeight - h - pad, rect.bottom + gap) : Math.max(pad, above)
+  const inset = Math.min(w / 2, 10)
+  const arrow = Math.max(inset, Math.min(w - inset, cx - left))
+  box.classList.toggle('below', below)
+  box.style.left = Math.round(left) + 'px'
+  box.style.top = Math.round(top) + 'px'
+  box.style.setProperty('--arrow', Math.round(arrow) + 'px')
+}
+
+export function initHints() {
+  document.addEventListener('pointerover', e => {
+    if (!hoverPointer(e)) return
+    const el = tipOf(e.target)
+    if (el && el !== hintTarget) showHint(el, false)
+  })
+  document.addEventListener('pointerout', e => {
+    if (!hoverPointer(e) || !hintTarget) return
+    if (tipOf(e.target) !== hintTarget) return
+    const next = tipOf(e.relatedTarget)
+    if (next === hintTarget) return
+    if (next) showHint(next, false)
+    else clearHintDisplay()
+  })
+  document.addEventListener('focusin', e => {
+    const el = tipOf(e.target)
+    if (el && el.matches(':focus-visible')) showHint(el, false)
+  })
+  document.addEventListener('focusout', e => {
+    if (hintTarget && tipOf(e.target) === hintTarget) clearHintDisplay()
+  })
+  document.addEventListener('pointerdown', e => {
+    suppressClick = false
+    clearTimeout(hintSuppress)
+    if (e.pointerType === 'mouse') return
+    lastTouch = performance.now()
+    if (!e.isPrimary) return hideHint()
+    const el = tipOf(e.target)
+    if (!el) {
+      if (hintTarget) hideHint()
+      return
+    }
+    const already = hintTarget === el
+    if (hintTarget && !already) clearHintDisplay()
+    clearTimeout(hintHold)
+    clearTimeout(hintAuto)
+    hintPress = { id: e.pointerId, el, x: e.clientX, y: e.clientY, held: false, already }
+    hintHold = setTimeout(() => {
+      if (!hintPress || hintPress.id !== e.pointerId || !hintPress.el.isConnected) return
+      hintPress.held = true
+      showHint(hintPress.el, true)
+    }, HOLD_MS)
+  }, { passive: true })
+  document.addEventListener('pointermove', e => {
+    if (!hintPress || e.pointerId !== hintPress.id) return
+    if (!hintPress.held) {
+      if (Math.hypot(e.clientX - hintPress.x, e.clientY - hintPress.y) > MOVE_SLOP) {
+        clearTimeout(hintHold)
+        hintHold = 0
+        hintPress = null
+      }
+      return
+    }
+    const over = tipOf(document.elementFromPoint(e.clientX, e.clientY))
+    if (over && over !== hintTarget) {
+      hintPress.el = over
+      showHint(over, true)
+    }
+  }, { passive: true })
+  document.addEventListener('pointerup', e => {
+    if (!hintPress || e.pointerId !== hintPress.id) return
+    lastTouch = performance.now()
+    const state = hintPress
+    clearTimeout(hintHold)
+    hintHold = 0
+    hintPress = null
+    if (state.held) {
+      suppressClick = true
+      clearTimeout(hintSuppress)
+      hintSuppress = setTimeout(() => { suppressClick = false }, 400)
+      hintAuto = setTimeout(clearHintDisplay, AUTO_HIDE_MS)
+      return
+    }
+    if (!state.el.closest('button, a')) {
+      if (state.already && hintTarget === state.el) clearHintDisplay()
+      else {
+        showHint(state.el, true)
+        hintAuto = setTimeout(clearHintDisplay, AUTO_HIDE_MS)
+      }
+    }
+  })
+  document.addEventListener('pointercancel', e => {
+    if (hintPress && e.pointerId === hintPress.id) hideHint()
+  })
+  document.addEventListener('click', e => {
+    if (!suppressClick) return
+    suppressClick = false
+    clearTimeout(hintSuppress)
+    e.preventDefault()
+    e.stopPropagation()
+  }, true)
+  document.addEventListener('contextmenu', e => {
+    if (hintPress || (tipOf(e.target) && performance.now() - lastTouch < 1000)) e.preventDefault()
+  })
+  document.addEventListener('scroll', hideHint, true)
+  window.addEventListener('resize', hideHint)
+  window.addEventListener('blur', hideHint)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hideHint() })
+}
 
 const paths = {
   back: '<path d="m11 5-7 7 7 7M4 12h16"/>',

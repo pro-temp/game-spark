@@ -16,7 +16,7 @@ import { requirements } from './forge.js'
 import { matchText, starterInfo, recipeBook, requirement, catCondition, mapCats, openingCard } from './camp.js'
 import { goals, goalIds, complete, unclaimed, unlocked, openMap, openMode, invested, canBuyTalent } from './progress.js'
 import { offers, canRecruit, listedCats } from './recruitment.js'
-import { $, fill, pic, money, stamp, tag, key, action, icon, round, primary, heading, bookTabs, quantity, note, clock, titleMark } from './widgets.js'
+import { $, fill, pic, money, stamp, tag, key, action, icon, round, primary, heading, bookTabs, quantity, note, clock, titleMark, tip } from './widgets.js'
 
 export function initHome() {
   $('mark').innerHTML = titleMark()
@@ -138,7 +138,7 @@ export function catSelection(save, matches, hero) {
   })
   const first = starterInfo(hero)
   const pairs = first.pairs.map(id =>
-    `${icon('plus')}<span title="${esc(charms[id][0])}">${pic(id)}</span>`).join('')
+    `${icon('plus')}<span ${tip(charms[id][0])}>${pic(id)}</span>`).join('')
   return `<section class="profile" style="--hue:${c.color}">
       <div class="cat-art">${icon('paw')}${pic(hero)}</div>
       <div class="bio">
@@ -192,11 +192,11 @@ export function flipStage(save, stage, step) {
 }
 
 // The theatre awards a choice of relics instead of placing them on the ground.
-function relicLine(save, stage) {
+function relicLine(save, stage, focusable = false) {
   const ids = relicsFor(maps[stage])
   if (!ids.length) return ''
   return `<span class="relic-line">${ids.map(id =>
-    `<span title="${esc(relics[id][0])}" class="stamp ${save.relics.includes(id) ? 'evo' : 'missing'}">${pic(id)}</span>`).join('')}</span>`
+    `<span ${tip(relics[id][0], focusable)} class="stamp ${save.relics.includes(id) ? 'evo' : 'missing'}">${pic(id)}</span>`).join('')}</span>`
 }
 
 function destination(save, stage, info) {
@@ -274,7 +274,7 @@ export function mapPicker(save, config) {
           ${pic(info ? info.art : m.art, 'scenic')}
           <h3>${esc(lands[stage][0])}<time>${esc(ui.minutes({ n: m.minutes }))}</time></h3>
           <div class="row guardian">${pic(targetIcon)}<small>${esc(targetLabel)}</small><b>${esc(target)}</b></div>
-          ${relicLine(save, stage)}${hunt(save, stage)}
+          ${relicLine(save, stage, true)}${hunt(save, stage)}
           ${sealedItem ? action('showExcluded', icon('lock') + esc(library.restore({ name: (arms[sealedItem] || charms[sealedItem])[0] })),
             'hunt-mark excluded-link', `data-id="${sealedItem}"`) : ''}
         </div>

@@ -10,7 +10,7 @@ import { objective, progressOf } from './voyage.js'
 import { oathIcons, armSlots, shadowOaths } from './collection.js'
 import { recipient } from './party.js'
 import { matchText, itemName, storyProgress, tacticButton, storyNews, formName } from './camp.js'
-import { pic, portrait, money, stamp, tag, key, action, icon, primary, heading, round, clock, quantity, note } from './widgets.js'
+import { pic, portrait, money, stamp, tag, key, action, icon, primary, heading, round, clock, quantity, note, tip } from './widgets.js'
 
 const perkIcon = id => blessingIcons[blessings.indexOf(id)]
 const signIcon = id => oathIcons[id]
@@ -70,7 +70,7 @@ function cardMarkup(g, item, i, choose, sealing) {
   const { id, kind, rank } = item
   const ban = sealing && sealable(item)
   const attrs = `data-index="${i}"` + (ban ? ` aria-label="${esc(ui.banName({ name: title }))}"` : '')
-  const recipe = choose && pair ? `<span class="pair ${have ? 'has' : ''}" title="${esc(name)}">
+  const recipe = choose && pair ? `<span class="pair ${have ? 'has' : ''}" ${tip(name, false)}>
     ${icon('plus')}${(kind === 'arm' ? requirements(id) : [pair]).map(key => pic(key)).join('')}${have ? icon('check') : ''}</span>` : ''
   const content = `${choose && i < 9 ? `<span class="slot-index">${i + 1}</span>` : ''}
     <span class="card-art">${pic(image)}${ban ? icon('ban') : ''}</span>
@@ -199,7 +199,7 @@ export function atlas(g) {
     return `left:${x}%;top:${y}%`
   }
   const buttons = sites.map((s, i) => action('pin', pic(placeIcon(s)),
-    'point' + (s === g.pin ? ' tracking' : ''), `data-index="${i}" style="${at(s)}" aria-label="${esc(placeName(s))}" ${s.done ? 'disabled' : ''}`))
+    'point' + (s === g.pin ? ' tracking' : ''), `data-index="${i}" style="${at(s)}" ${tip(placeName(s), false)} aria-label="${esc(placeName(s))}" ${s.done ? 'disabled' : ''}`))
   const list = sites.map((s, i) => action('pin', pic(placeIcon(s)) + esc(placeName(s)) + `<small>${s.done ? icon('check') : g.bans.includes(s.id) ? trail.unseal : s === g.pin ?
     trip.tracking : stepsAway(s, g.p)}</small>`,
   'place' + (s === g.pin ? ' tracking' : ''), `data-index="${i}" ${s.done ? 'disabled' : ''}`))
@@ -266,7 +266,7 @@ function details(g) {
     ...g.perks.map(id => tag(pacts[id][0], 'mint')), ...g.signs.map(id => tag(vows[id][0], 'tint')),
     ...g.augments.map(a => tag(trail.boon({ name: gearText.omen[a.card][0], n: Math.ceil((a.end - g.tick) / 60) }), 'mint')),
     ...g.arms.filter(w => w.mastery).map(w => tag((mastery[w.id] || trail.lesson)[0], 'tint'))]
-  const badges = g.relics.map(id => `<span class="stamp evo" title="${esc(relics[id][0])}">${pic(id)}</span>`)
+  const badges = g.relics.map(id => `<span class="stamp evo" ${tip(relics[id][0])}>${pic(id)}</span>`)
   return `<div class="stats">${stats.map(row => key(...row)).join('')}</div>
     <div class="abilities">${talents.join('')}</div>
     ${badges.length ? `<div class="abilities relics">${badges.join('')}</div>` : ''}`
@@ -299,7 +299,7 @@ function damageBoard(g) {
     const pct = total ? 100 * w.damage / total : 0
     const value = w.limit ? ui.plus({ n: w.limit }) : w.evolved || w.crowned ? ui.evolved : ui.lv({ n: w.rank })
     return `<div class="gear-line">
-        ${g.members.length ? `<span title="${esc(heroes[hero][0])}">${pic(hero)}</span>` : ''}
+        ${g.members.length ? `<span ${tip(heroes[hero][0])}>${pic(hero)}</span>` : ''}
         ${stamp(weaponIcon(w), '', w.evolved || w.union || w.crowned ? 'evo' : '')}
         <div><b>${esc(weaponName(w))}</b> <small>${esc(value)}</small>
           <div class="damage"><i style="width:${pct}%;background:${weapons[w.id].color}"></i></div></div>

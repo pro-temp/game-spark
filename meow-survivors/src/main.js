@@ -1,6 +1,6 @@
 import { nightbook as book, trail, page, ui, heroes, expedition as trip, trek, camp } from './copy.js'
 import { STEP, maps, modifiers, modeFor, talents } from './data.js'
-import { $, heading, loadArt, loadParty, loadStage, fill } from './widgets.js'
+import { $, heading, loadArt, loadParty, loadStage, fill, initHints, hideHint } from './widgets.js'
 import { freshSave, readSave, switchSlot, persist, unlocked, openMode, openMap, buy, refund, invested, settle, collect, recruit } from './progress.js'
 import { offers, canRecruit, pendingPairs } from './recruitment.js'
 import { modeOptions, routesFor, stageIndex, musicStages } from './routes.js'
@@ -41,6 +41,7 @@ function notice(text) {
 }
 
 function dialog(body, cls = '') {
+  hideHint()
   $('overlay').innerHTML = `<section class="panel ${cls}" role="dialog" aria-modal="true">${body}</section>`
   const panel = $('overlay').firstElementChild
   const h = panel.querySelector('h2,h3')
@@ -49,6 +50,7 @@ function dialog(body, cls = '') {
 }
 
 function show(screen, remember = true) {
+  hideHint()
   if (game.screen === 'home' && screen !== 'home') $('message').textContent = ''
   if (remember && game.screen !== screen) game.history.push(game.screen)
   const active = screen === 'play'
@@ -262,6 +264,7 @@ function keySelect(list, current, delta) {
 }
 
 function selectCat(query, hero) {
+  hideHint()
   const matches = menus.matchingCats(save, query, false, game.lists.roster.source)
   const keepSelection = (!query || query === game.query) && matches.includes(hero)
   if (matches.length) game.config.hero = keepSelection ? hero : matches[0]
@@ -907,6 +910,7 @@ function loadingFailed(error) {
 }
 
 loadArt().then(() => {
+  initHints()
   menus.initHome()
   $('loading').hidden = true
   if (location.hash === '#demo') start(true)
